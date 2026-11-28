@@ -125,15 +125,7 @@ export function ProductImageForm({
       ) : (
         <>
           <input type="hidden" name="storagePath" value={initialValues.storagePath} />
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-foreground">Depolama Yolu</label>
-            <p className="truncate rounded-md border border-black/10 bg-black/[.02] px-4 py-2.5 text-xs text-foreground/60">
-              {initialValues.storagePath}
-            </p>
-            <p className="mt-1 text-xs text-foreground/50">
-              Dosyayı değiştirmek için bu görseli silip yeniden yükleyin.
-            </p>
-          </div>
+          <p className="text-xs text-[var(--admin-muted)]">Dosyayı değiştirmek için bu görseli silip yeniden yükleyin.</p>
         </>
       )}
 

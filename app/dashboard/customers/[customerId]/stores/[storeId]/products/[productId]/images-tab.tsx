@@ -34,14 +34,14 @@ async function ImagePreview({ storagePath, altText }: { storagePath: string; alt
 
   if (!result.url) {
     return (
-      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md border border-black/10 bg-black/5 text-center text-[10px] text-foreground/40">
+      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md border border-[var(--admin-border)] bg-[var(--admin-border-soft)] text-center text-[10px] text-[var(--admin-muted)]">
         Önizleme yüklenemedi
       </div>
     );
   }
 
   return (
-    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md border border-black/10 bg-black/5">
+    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md border border-[var(--admin-border)] bg-[var(--admin-border-soft)]">
       {/* unoptimized — a signed URL is single-use-ish/short-lived and not on next.config.ts's remotePatterns allowlist. */}
       <Image src={result.url} alt={altText} fill unoptimized sizes="64px" className="object-cover" />
     </div>
@@ -81,16 +81,12 @@ export async function ImagesTab({
 
   return (
     <div>
-      <p className="text-sm text-foreground/60">
-        Ürün görselleri. store_editor+ ekleyip düzenleyebilir; kalıcı silme store_admin+&apos;e ayrılmış.
-      </p>
-
-      <div className="mt-4 rounded-lg border border-black/10 p-4">
+      <div className="rounded-lg border border-[var(--admin-border)] p-4">
         {rows.length === 0 ? (
-          <p className="text-sm text-foreground/60">Henüz görsel yok.</p>
+          <p className="text-sm text-[var(--admin-muted)]">Henüz görsel yok.</p>
         ) : (
-          <ul className="divide-y divide-black/10">
-            {rows.map((image) => {
+          <ul className="divide-y divide-[var(--admin-border-soft)]">
+            {rows.map((image, index) => {
               const updateAction = updateProductImageAction.bind(null, customerId, storeId, productId, image.id);
               const setPrimary = setPrimaryImageAction.bind(null, customerId, storeId, productId, image.id);
               const deleteAction = deleteProductImageAction.bind(null, customerId, storeId, productId, image.id);
@@ -100,18 +96,17 @@ export async function ImagesTab({
                   <div className="flex flex-1 min-w-[220px] items-start gap-3">
                     <ImagePreview storagePath={image.storage_path} altText={image.alt_text ?? ""} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium text-foreground">
-                        {image.storage_path}{" "}
+                      <p className="truncate font-medium text-[var(--admin-text)]">
+                        {image.alt_text?.trim() || `Görsel ${index + 1}`}{" "}
                         {image.is_primary ? <Badge variant="solid">Birincil</Badge> : null}
                       </p>
-                      {image.alt_text ? <p className="text-xs text-foreground/50">{image.alt_text}</p> : null}
-                      <p className="text-xs text-foreground/50">Sıra: {image.sort_order}</p>
+                      <p className="text-xs text-[var(--admin-muted)]">Sıra: {image.sort_order}</p>
 
                       <details className="mt-1">
-                        <summary className="cursor-pointer list-none text-xs text-foreground/60 underline-offset-2 hover:text-foreground hover:underline">
+                        <summary className="cursor-pointer list-none text-xs text-[var(--admin-muted)] underline-offset-2 hover:text-[var(--admin-text)] hover:underline">
                           Düzenle
                         </summary>
-                        <div className="mt-2 max-w-md rounded-md border border-black/10 p-3">
+                        <div className="mt-2 max-w-md rounded-md border border-[var(--admin-border)] p-3">
                           <ProductImageForm
                             mode="edit"
                             initialValues={{
@@ -132,7 +127,7 @@ export async function ImagesTab({
                       <form action={setPrimary}>
                         <button
                           type="submit"
-                          className="rounded px-2 py-1 text-xs text-foreground/60 underline-offset-2 hover:text-foreground hover:underline"
+                          className="rounded px-2 py-1 text-xs text-[var(--admin-muted)] underline-offset-2 hover:text-[var(--admin-text)] hover:underline"
                         >
                           Birincil Yap
                         </button>
@@ -141,7 +136,7 @@ export async function ImagesTab({
                     <form action={deleteAction}>
                       <button
                         type="submit"
-                        className="rounded px-2 py-1 text-xs text-red-600 underline-offset-2 hover:underline"
+                        className="rounded px-2 py-1 text-xs text-[#991b1b] underline-offset-2 hover:underline"
                       >
                         Sil
                       </button>
@@ -153,7 +148,7 @@ export async function ImagesTab({
           </ul>
         )}
 
-        <div className="mt-4 border-t border-black/10 pt-4">
+        <div className="mt-4 border-t border-[var(--admin-border)] pt-4">
           <h2 className="text-sm font-semibold tracking-tight">Yeni Görsel</h2>
           <div className="mt-3">
             <ProductImageForm mode="create" showIsPrimary action={createAction} submitLabel="+ Görsel Ekle" />
