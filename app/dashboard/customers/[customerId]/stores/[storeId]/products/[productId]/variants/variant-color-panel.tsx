@@ -108,13 +108,13 @@ export async function VariantColorPanel({
   const generalImages = images.filter((image) => !image.variant_id);
 
   return (
-    <section className="mb-8 rounded-xl border border-[#E4E4E7] bg-[#F6F6F7] p-5 text-[#17171A]">
+    <section className="mb-8 rounded-xl border border-[var(--admin-border)] bg-[#F6F6F7] p-5 text-[var(--admin-text)]">
       <h2 className="text-sm font-semibold tracking-tight">Renkler ve Varyantlar</h2>
 
       {/* Faz 26 — tek adımda kurulum: grup + değerler + varyantlar tek transaction'da. */}
-      <div className="mt-3 rounded-lg border border-[#E4E4E7] bg-white p-4">
+      <div className="mt-3 rounded-lg border border-[var(--admin-border)] bg-white p-4">
         <p className="text-sm font-medium">{groups.length === 0 ? "Seçenek ekle (ör. Renk)" : "Seçenek ekle"}</p>
-        <p className="mt-0.5 text-xs text-[#71717A]">
+        <p className="mt-0.5 text-xs text-[var(--admin-muted)]">
           Değerleri virgülle yazın; her değer için satılabilir bir varyant otomatik oluşur (fiyat üründen, stok 0 — sonra aşağıdan girin).
         </p>
         <div className="mt-3">
@@ -126,19 +126,19 @@ export async function VariantColorPanel({
         </div>
       </div>
 
-      <p className="mt-4 text-xs text-[#71717A]">
+      <p className="mt-4 text-xs text-[var(--admin-muted)]">
         Bir renge bağlı görsel varsa, mağazada o renk seçilince galeri o görsellere geçer. Hiçbir renge bağlanmamış görseller ürünün genel
         görselleridir ve her renkte gösterilir.
       </p>
 
       {missing.length > 0 ? (
-        <div className="mt-4 rounded-lg border border-[#D95F00]/40 bg-[#D95F00]/[0.07] p-4">
-          <p className="text-sm font-medium text-[#8A3C00]">
+        <div className="mt-4 rounded-lg border border-[#fed7aa] bg-[#fff7ed] p-4">
+          <p className="text-sm font-medium text-[#7c2d12]">
             {variants.length === 0
               ? `Bu üründe ${missing.length} ${groups.map((g) => g.name.toLocaleLowerCase("tr")).join(" / ")} seçeneği var ama hiç varyant oluşturulmamış; siparişlerde hangi seçeneğin alındığı kaydedilmiyor.`
               : `${missing.length} seçenek kombinasyonunun varyantı eksik; bu seçenekler mağazada satın alınamaz.`}
           </p>
-          <p className="mt-1 text-xs text-[#8A3C00]/80">
+          <p className="mt-1 text-xs text-[#7c2d12]">
             Fiyat ve eski fiyat üründen kopyalanır. Her biri için gerçek stok adedini girin — ürünün mevcut stoğu otomatik bölünmez.
           </p>
           <CreateMissingVariantsForm
@@ -175,7 +175,7 @@ export async function VariantColorPanel({
                       : "Bağlı görsel yok — mağazada fotoğraf yer tutucusu görünür";
 
             return (
-              <li key={variant.id} className="rounded-lg border border-[#E4E4E7] bg-white p-4">
+              <li key={variant.id} className="rounded-lg border border-[var(--admin-border)] bg-white p-4">
                 <div className="flex flex-wrap items-start gap-4">
                   <div className="flex min-w-[180px] items-start gap-2.5">
                     <span
@@ -185,7 +185,7 @@ export async function VariantColorPanel({
                     />
                     <div>
                       <p className="text-sm font-semibold">{label}</p>
-                      <p className={`text-xs ${variant.stock === 0 && variant.is_active ? "font-medium text-[#B34C00]" : ownImages.length > 0 ? "text-green-700" : "text-[#71717A]"}`}>{status}</p>
+                      <p className={`text-xs ${variant.stock === 0 && variant.is_active ? "font-medium text-[#92400e]" : ownImages.length > 0 ? "text-green-700" : "text-[var(--admin-muted)]"}`}>{status}</p>
                     </div>
                   </div>
                   <div className="min-w-[280px] flex-1">
@@ -206,17 +206,17 @@ export async function VariantColorPanel({
                 </div>
 
                 <div className="mt-3 border-t border-[#F0F0F2] pt-3">
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-[#71717A]">Bu renge ait görseller</p>
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--admin-muted)]">Bu renge ait görseller</p>
                   <div className="mt-2 flex flex-wrap items-start gap-2">
                     {ownImages.map((image) => (
-                      <div key={image.id} className="relative h-16 w-16 overflow-hidden rounded-md border border-[#E4E4E7] bg-[#F6F6F7]">
+                      <div key={image.id} className="relative h-16 w-16 overflow-hidden rounded-md border border-[var(--admin-border)] bg-[#F6F6F7]">
                         {image.url ? <Image src={image.url} alt={image.alt_text ?? ""} fill unoptimized sizes="64px" className="object-cover" /> : null}
                         <form action={linkImageToVariantAction.bind(null, customerId, storeId, productId, image.id, null)} className="absolute right-0.5 top-0.5">
                           <button
                             type="submit"
                             aria-label="Görselin bu renkle bağını kaldır"
                             title="Bağı kaldır (genel görsel olur)"
-                            className="flex h-5 w-5 items-center justify-center rounded-full bg-white/90 text-[#17171A] shadow hover:text-red-600"
+                            className="flex h-5 w-5 items-center justify-center rounded-full bg-white/90 text-[var(--admin-text)] shadow hover:text-red-600"
                           >
                             <X size={12} aria-hidden="true" />
                           </button>
@@ -226,22 +226,22 @@ export async function VariantColorPanel({
 
                     <details className="group">
                       <summary
-                        className="flex h-16 w-16 cursor-pointer list-none items-center justify-center rounded-md border border-dashed border-[#D4D4D8] text-[#71717A] hover:border-[#D95F00] hover:text-[#D95F00]"
+                        className="flex h-16 w-16 cursor-pointer list-none items-center justify-center rounded-md border border-dashed border-[#D4D4D8] text-[var(--admin-muted)] hover:border-[var(--admin-text)] hover:text-[var(--admin-text)]"
                         aria-label="Bu renge görsel ekle"
                       >
                         <Plus size={18} aria-hidden="true" />
                       </summary>
-                      <div className="mt-2 w-[min(100%,520px)] rounded-lg border border-[#E4E4E7] bg-white p-3 shadow-sm">
+                      <div className="mt-2 w-[min(100%,520px)] rounded-lg border border-[var(--admin-border)] bg-white p-3 shadow-sm">
                         {linkableImages.length > 0 ? (
                           <>
-                            <p className="text-xs text-[#71717A]">Ürünün mevcut görsellerinden seç (başka renge bağlıysa bu renge taşınır):</p>
+                            <p className="text-xs text-[var(--admin-muted)]">Ürünün mevcut görsellerinden seç (başka renge bağlıysa bu renge taşınır):</p>
                             <ul className="mt-2 flex flex-wrap gap-2">
                               {linkableImages.map((image) => (
                                 <li key={image.id}>
                                   <form action={linkImageToVariantAction.bind(null, customerId, storeId, productId, image.id, variant.id)}>
                                     <button
                                       type="submit"
-                                      className="relative block h-16 w-16 overflow-hidden rounded-md border-2 border-transparent bg-[#F6F6F7] hover:border-[#D95F00]"
+                                      className="relative block h-16 w-16 overflow-hidden rounded-md border-2 border-transparent bg-[#F6F6F7] hover:border-[var(--admin-text)]"
                                       title={image.variant_id ? "Başka renge bağlı — bu renge taşı" : "Genel görsel — bu renge bağla"}
                                     >
                                       {image.url ? <Image src={image.url} alt={image.alt_text ?? ""} fill unoptimized sizes="64px" className="object-cover" /> : null}
@@ -255,7 +255,7 @@ export async function VariantColorPanel({
                             </ul>
                           </>
                         ) : null}
-                        <p className="mt-3 text-xs text-[#71717A]">ya da bu renge yeni görsel yükle:</p>
+                        <p className="mt-3 text-xs text-[var(--admin-muted)]">ya da bu renge yeni görsel yükle:</p>
                         <div className="mt-2">
                           <ProductImageForm
                             mode="create"

@@ -61,7 +61,7 @@ export function CategoryPicker({
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           placeholder="Kategori ara…"
-          className="mb-2 w-full rounded-md border border-black/15 bg-white px-3 py-1.5 text-sm text-foreground focus-visible:border-[#B34C00] focus-visible:outline-none"
+          className="mb-2 w-full rounded-md border border-black/15 bg-white px-3 py-1.5 text-sm text-foreground focus-visible:border-[var(--admin-text)] focus-visible:outline-none"
         />
       ) : null}
 
@@ -75,7 +75,7 @@ export function CategoryPicker({
             return (
               <li key={option.id} className="flex items-center gap-2 rounded px-1 py-1 hover:bg-black/[0.03]">
                 <label className="flex min-w-0 flex-1 items-center gap-2 text-sm text-foreground">
-                  <input type="checkbox" checked={isSelected} onChange={() => toggle(option.id)} className="h-4 w-4 rounded border-black/20 accent-[#B34C00]" />
+                  <input type="checkbox" checked={isSelected} onChange={() => toggle(option.id)} className="h-4 w-4 rounded border-black/20 accent-[var(--admin-text)]" />
                   <span className="truncate">{option.label}</span>
                 </label>
                 {isSelected ? (
@@ -85,7 +85,7 @@ export function CategoryPicker({
                     aria-label={isPrimary ? `${option.label} ana kategori` : `${option.label} ana kategori yap`}
                     aria-pressed={isPrimary}
                     title={isPrimary ? "Ana kategori (breadcrumb ve SEO bunu kullanır)" : "Ana kategori yap"}
-                    className={`shrink-0 rounded p-0.5 ${isPrimary ? "text-[#B34C00]" : "text-foreground/30 hover:text-[#B34C00]"}`}
+                    className={`shrink-0 rounded p-0.5 ${isPrimary ? "text-[var(--admin-text)]" : "text-foreground/30 hover:text-[var(--admin-text)]"}`}
                   >
                     <Star size={15} fill={isPrimary ? "currentColor" : "none"} aria-hidden="true" />
                   </button>

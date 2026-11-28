@@ -6,7 +6,7 @@ import { initialColorVariantFormState, type ColorVariantFormState } from "./colo
 type BoundAction = (prevState: ColorVariantFormState, formData: FormData) => Promise<ColorVariantFormState>;
 
 const cellInput =
-  "w-full rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-sm text-[#17171A] focus-visible:border-[#D95F00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D95F00]/20";
+  "w-full rounded-md border border-[var(--admin-border)] bg-white px-2.5 py-1.5 text-sm text-[var(--admin-text)] focus-visible:border-[var(--admin-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-text)]/20";
 
 function Messages({ state }: { state: ColorVariantFormState }) {
   return (
@@ -38,15 +38,15 @@ export function CreateMissingVariantsForm({
     <form action={formAction} className="mt-3 space-y-3">
       <ul className="grid gap-2 sm:grid-cols-2">
         {combos.map((combo) => (
-          <li key={combo.key} className="flex items-center gap-3 rounded-lg border border-[#E4E4E7] bg-white p-3">
+          <li key={combo.key} className="flex items-center gap-3 rounded-lg border border-[var(--admin-border)] bg-white p-3">
             {combo.swatch ? (
               <span className="h-4 w-4 shrink-0 rounded-full border border-black/15" style={{ backgroundColor: combo.swatch }} aria-hidden="true" />
             ) : null}
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium text-[#17171A]">{combo.label}</span>
-              <span className="block font-mono text-[11px] text-[#71717A]">{combo.sku}</span>
+              <span className="block text-sm font-medium text-[var(--admin-text)]">{combo.label}</span>
+              <span className="block font-mono text-[11px] text-[var(--admin-muted)]">{combo.sku}</span>
             </span>
-            <label className="flex items-center gap-1.5 text-xs text-[#71717A]">
+            <label className="flex items-center gap-1.5 text-xs text-[var(--admin-muted)]">
               Stok
               <input
                 name={`stock_${combo.key}`}
@@ -55,7 +55,7 @@ export function CreateMissingVariantsForm({
                 step={1}
                 required
                 placeholder="adet"
-                className="w-20 rounded-md border border-[#E4E4E7] px-2 py-1.5 text-sm text-[#17171A] focus-visible:border-[#D95F00] focus-visible:outline-none"
+                className="w-20 rounded-md border border-[var(--admin-border)] px-2 py-1.5 text-sm text-[var(--admin-text)] focus-visible:border-[var(--admin-text)] focus-visible:outline-none"
               />
             </label>
           </li>
@@ -65,7 +65,7 @@ export function CreateMissingVariantsForm({
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex h-9 items-center rounded-md bg-[#D95F00] px-4 text-sm font-semibold text-white hover:bg-[#B34C00] disabled:opacity-60"
+        className="inline-flex h-9 items-center rounded-md bg-[var(--admin-text)] px-4 text-sm font-semibold text-white hover:bg-black disabled:opacity-60"
       >
         {pending ? "Oluşturuluyor…" : "Eksik varyantları oluştur"}
       </button>
@@ -90,11 +90,11 @@ export function VariantInlineForm({
   return (
     <form action={formAction} className="grid grid-cols-2 gap-2 sm:grid-cols-[1.2fr_1fr_1fr_0.8fr_auto_auto] sm:items-end">
       <input type="hidden" name="isActiveField" value="1" />
-      <label className="text-[11px] text-[#71717A]">
+      <label className="text-[11px] text-[var(--admin-muted)]">
         Varyant SKU
         <input name="sku" defaultValue={initial.sku} required className={`${cellInput} mt-1 font-mono`} />
       </label>
-      <label className="text-[11px] text-[#71717A]">
+      <label className="text-[11px] text-[var(--admin-muted)]">
         Fiyat
         <input
           name="price"
@@ -111,15 +111,15 @@ export function VariantInlineForm({
               setPrice("");
               setCompareAtPrice("");
             }}
-            className="mt-0.5 text-[10px] text-[#B34C00] underline-offset-2 hover:underline"
+            className="mt-0.5 text-[10px] text-[var(--admin-text)] underline-offset-2 hover:underline"
           >
             Ürün fiyatına dön
           </button>
         ) : (
-          <span className="mt-0.5 block text-[10px] text-[#A1A1AA]">ürün fiyatını izliyor</span>
+          <span className="mt-0.5 block text-[10px] text-[var(--admin-muted)]">ürün fiyatını izliyor</span>
         )}
       </label>
-      <label className="text-[11px] text-[#71717A]">
+      <label className="text-[11px] text-[var(--admin-muted)]">
         Eski fiyat
         <input
           name="compareAtPrice"
@@ -130,18 +130,18 @@ export function VariantInlineForm({
           className={`${cellInput} mt-1`}
         />
       </label>
-      <label className="text-[11px] text-[#71717A]">
+      <label className="text-[11px] text-[var(--admin-muted)]">
         Stok
         <input name="stock" type="number" min={0} step={1} required defaultValue={initial.stock} className={`${cellInput} mt-1`} />
       </label>
-      <label className="flex h-[34px] items-center gap-1.5 text-xs text-[#17171A]">
-        <input type="checkbox" name="isActive" defaultChecked={initial.isActive} className="h-4 w-4 rounded border-[#D4D4D8] accent-[#D95F00]" />
+      <label className="flex h-[34px] items-center gap-1.5 text-xs text-[var(--admin-text)]">
+        <input type="checkbox" name="isActive" defaultChecked={initial.isActive} className="h-4 w-4 rounded border-[#D4D4D8] accent-[var(--admin-text)]" />
         Aktif
       </label>
       <button
         type="submit"
         disabled={pending}
-        className="h-[34px] rounded-md border border-[#E4E4E7] bg-white px-3 text-xs font-medium text-[#17171A] hover:border-[#D95F00] disabled:opacity-60"
+        className="h-[34px] rounded-md border border-[var(--admin-border)] bg-white px-3 text-xs font-medium text-[var(--admin-text)] hover:border-[var(--admin-text)] disabled:opacity-60"
       >
         {pending ? "…" : "Kaydet"}
       </button>
@@ -199,12 +199,12 @@ export function OptionSetupForm({
         </label>
       ) : null}
       <label className="block text-xs font-medium text-[#3F3F46]">
-        Değerler <span className="font-normal text-[#71717A]">(virgülle ayırın)</span>
+        Değerler <span className="font-normal text-[var(--admin-muted)]">(virgülle ayırın)</span>
         <input name="values" placeholder="Siyah, Coyote (Çöl)" required className={`${cellInput} mt-1`} />
       </label>
       {isNewGroup && hasVariants ? (
-        <label className="flex items-start gap-2 rounded-md border border-[#D95F00]/40 bg-[#D95F00]/[0.06] p-2.5 text-xs text-[#8A3C00]">
-          <input type="checkbox" name="confirmExpand" className="mt-0.5 h-4 w-4 accent-[#D95F00]" />
+        <label className="flex items-start gap-2 rounded-md border border-[#fed7aa] bg-[#fff7ed] p-2.5 text-xs text-[#7c2d12]">
+          <input type="checkbox" name="confirmExpand" className="mt-0.5 h-4 w-4 accent-[var(--admin-text)]" />
           <span>
             Kombinasyonları genişlet — bu ürünün mevcut varyantları silinmez ama yeni grup için değer taşımadıkları için mağazada seçilemez
             hâle gelir; yerlerine her kombinasyon için yeni varyant oluşur.
@@ -215,7 +215,7 @@ export function OptionSetupForm({
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex h-9 items-center rounded-md bg-[#D95F00] px-4 text-sm font-semibold text-white hover:bg-[#B34C00] disabled:opacity-60"
+        className="inline-flex h-9 items-center rounded-md bg-[var(--admin-text)] px-4 text-sm font-semibold text-white hover:bg-black disabled:opacity-60"
       >
         {pending ? "Oluşturuluyor…" : existingGroups.length > 0 ? "Seçenek ekle" : "Seçenekleri oluştur"}
       </button>
