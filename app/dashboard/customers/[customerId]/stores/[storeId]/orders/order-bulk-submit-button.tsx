@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
+import { adminButtonClasses } from "@/components/dashboard/ui/button-classes";
 
 interface OrderBulkSubmitButtonProps {
   label: string;
@@ -31,10 +32,8 @@ interface OrderBulkSubmitButtonProps {
 export function OrderBulkSubmitButton({ label, pendingLabel, variant = "outline", formAction, scopeLabel }: OrderBulkSubmitButtonProps) {
   const { pending } = useFormStatus();
 
-  const className =
-    variant === "primary"
-      ? "h-8 rounded-md bg-brand-accent px-3 text-xs font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-      : "h-8 rounded-md border border-black/15 px-3 text-xs text-foreground/80 hover:border-black/30 disabled:cursor-not-allowed disabled:opacity-50";
+  // Admin Yenileme Faz 2 — yalnız görünüm: panelin ortak düğme sınıfları (davranış aynı).
+  const className = adminButtonClasses(variant === "primary" ? "primary" : "secondary");
 
   return (
     <button

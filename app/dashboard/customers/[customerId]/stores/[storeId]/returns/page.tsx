@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStoreEditorAccess } from "@/lib/auth/require-store-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { OrdersTabs } from "@/components/dashboard/orders-tabs";
 import { RETURN_KIND_LABELS, RETURN_REASON_LABELS, RETURN_STATUS_LABELS } from "@/lib/commerce/returns/state";
 import { refundDaysLeft } from "@/lib/commerce/returns/eligibility";
 import { parseTrDay } from "@/lib/commerce/reports/sales";
@@ -65,7 +64,6 @@ export default async function ReturnsListPage({
         ← {store.name}
       </Link>
       <h1 className="mt-2 text-xl font-semibold tracking-tight">İptal &amp; İade</h1>
-      <OrdersTabs customerId={customerId} storeId={storeId} active="returns" />
       <p className="mt-3 max-w-3xl text-xs text-foreground/60">
         Müşterilerin Siparişlerim sayfasından açtığı talepler. Yasal sayaç: ödeme, ürün iade için kargoya teslim edildiği (iptalde onaylandığı)
         günden itibaren 14 gün içinde iade edilmeli. İade ayarları: Mağaza → Ayarlar → İade ayarları.

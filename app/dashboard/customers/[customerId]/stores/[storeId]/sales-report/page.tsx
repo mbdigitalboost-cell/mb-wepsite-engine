@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStoreEditorAccess } from "@/lib/auth/require-store-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { OrdersTabs } from "@/components/dashboard/orders-tabs";
 import { loadCountedItems, loadReportRows, resolveReportParams } from "@/lib/commerce/reports/load-sales";
 import {
   GROUPING_LABELS,
@@ -87,7 +86,6 @@ export default async function SalesReportPage({
         ← {store.name}
       </Link>
       <h1 className="mt-2 text-xl font-semibold tracking-tight">Satış Raporu</h1>
-      <OrdersTabs customerId={customerId} storeId={storeId} active="report" />
 
       <div className="mt-4 flex flex-wrap items-center gap-1.5">
         {PRESETS.map((preset) => (

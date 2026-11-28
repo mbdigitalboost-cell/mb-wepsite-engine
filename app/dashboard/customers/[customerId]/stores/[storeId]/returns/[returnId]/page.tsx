@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { requireStoreEditorAccess } from "@/lib/auth/require-store-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { OrdersTabs } from "@/components/dashboard/orders-tabs";
 import { RETURN_KIND_LABELS, RETURN_REASON_LABELS, RETURN_STATUS_LABELS } from "@/lib/commerce/returns/state";
 import { refundDaysLeft } from "@/lib/commerce/returns/eligibility";
 import { maskIban } from "@/lib/commerce/returns/iban";
@@ -101,7 +100,6 @@ export default async function ReturnDetailPage({
       <h1 className="mt-2 text-xl font-semibold tracking-tight">
         {RETURN_KIND_LABELS[record.kind]} talebi #{record.return_number}
       </h1>
-      <OrdersTabs customerId={customerId} storeId={storeId} active="returns" />
 
       {sp.ok && OKS[sp.ok] ? <p className="mt-4 rounded-lg border border-green-300 bg-green-50/60 px-4 py-3 text-sm text-green-900">{OKS[sp.ok]}</p> : null}
       {sp.hata ? (
