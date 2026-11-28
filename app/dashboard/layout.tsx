@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { AdminShell } from "@/components/dashboard/shell/admin-shell";
+import { loadShellData } from "@/components/dashboard/shell/load-shell-data";
 import { requireSession } from "@/lib/auth/require-session";
-import { getCurrentMemberships, isAdminMembership } from "@/lib/auth/get-memberships";
+import { getCurrentMemberships } from "@/lib/auth/get-memberships";
 import { getAalStatus, needsMfaChallenge } from "@/lib/auth/mfa";
+import { adminFontClassName } from "./_fonts/admin-fonts";
+import "./admin-theme.css";
 
 export const metadata: Metadata = {
   title: "Panel",
@@ -54,11 +57,17 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
   }
 
   const memberships = await getCurrentMemberships(user.id);
-  const isAdmin = isAdminMembership(memberships);
+
+  // Admin Yenileme Faz 1 — yeni kabuk. Kabuk verisi (erişilebilir mağazalar/
+  // siteler, renk, yayın sitesi, bekleyen sipariş sayısı) kullanıcı oturumlu
+  // istemciyle (RLS) burada bir kez yüklenir; "hangi mağazadayım" istemcide
+  // adresten seçilir. Yukarıdaki oturum/MFA/şifre kontrolleri değişmedi ve
+  // kabuktan ÖNCE çalışır; kabuk yetki vermez.
+  const shellData = await loadShellData(memberships, user.email ?? null);
 
   return (
-    <DashboardShell userEmail={user.email ?? null} isAdmin={isAdmin}>
-      {children}
-    </DashboardShell>
+    <div className={`admin-root ${adminFontClassName}`}>
+      <AdminShell data={shellData}>{children}</AdminShell>
+    </div>
   );
 }

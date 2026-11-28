@@ -1,0 +1,65 @@
+/*
+ * Admin Yenileme Faz 1 — panel tasarım değişkenleri (Yön A · sade ve ferah).
+ *
+ * Yalnız `.admin-root` altında geçerlidir (app/dashboard/layout.tsx). `--admin-`
+ * öneki mağaza (`--font-store-`) ve marka (`--color-brand-`) tokenlarıyla
+ * karışmaz. Değerler tasarım dokümanı §7 tablosundan birebir.
+ *
+ * Bu dosyada hiçbir mağazanın rengi yoktur: mağaza rengi veriden gelir ve
+ * yalnız değiştiricideki küçük karede kullanılır.
+ */
+.admin-root {
+  --admin-bg: #f6f6f7;
+  --admin-surface: #ffffff;
+  --admin-border: #e5e7eb;
+  --admin-border-soft: #f3f4f6;
+  --admin-text: #1f2937;
+  --admin-muted: #6b7280;
+  --admin-topbar: #1f2023;
+  --admin-nav: #ebebec;
+
+  --admin-radius-card: 12px;
+  --admin-radius-control: 8px;
+  --admin-topbar-height: 60px;
+  --admin-nav-width: 236px;
+
+  --admin-font: var(--font-admin-latin), var(--font-admin-latin-ext), Arial, system-ui, sans-serif;
+
+  /*
+   * Panel açık temadır. Sayfa içleri hâlâ genel `background`/`foreground`
+   * tokenlarını kullanıyor; işletim sistemi koyu temadayken bunlar koyuya
+   * dönüp açık zeminde okunmaz hâle gelmesin diye panel kökünde sabitlenir.
+   */
+  --background: #ffffff;
+  --foreground: #171717;
+  --font-sans: var(--admin-font);
+  color-scheme: light;
+
+  min-height: 100vh;
+  background: var(--admin-bg);
+  color: var(--admin-text);
+  font-family: var(--admin-font);
+}
+
+/* Klavye odağı: koyu üst çubukta da açık menüde de görünür. */
+.admin-root .admin-focus:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.admin-root .admin-topbar .admin-focus:focus-visible {
+  outline-color: #93c5fd;
+}
+
+@keyframes admin-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.admin-root .admin-drawer-panel {
+  animation: admin-drawer-in 180ms ease-out;
+}
