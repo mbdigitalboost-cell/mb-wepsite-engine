@@ -100,7 +100,9 @@ export function buildStoreNav(base: string): NavItem[] {
       icon: "marketing",
       placement: "main",
       matchPrefixes: [`${base}/tracking`],
-      subs: [{ label: "Takip ve reklam", href: `${base}/tracking` }],
+      // Kullanıcı geri bildirimi (2026-11-28): Meta/Google kod alanları "Pazarlama" adı
+      // altında bulunamıyordu; alt öğe ne olduğunu adıyla söyler.
+      subs: [{ label: "Meta ve Google reklam kodları", href: `${base}/tracking` }],
     },
     { key: "reports", label: "Raporlar", href: `${base}/sales-report`, icon: "reports", placement: "main", matchPrefixes: [`${base}/sales-report`], subs: [] },
     {

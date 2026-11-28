@@ -13,6 +13,7 @@ import { loadEmptyDrafts } from "@/lib/commerce/draft-products-server";
 import { DuplicateProductButton } from "./duplicate-product-button";
 import { ProductSearchInput } from "./product-search-input";
 import { BulkActionControls } from "./bulk-action-controls";
+import { toIlikePattern, toSafeOrValue } from "@/lib/utils/postgrest-search";
 
 interface ProductRow {
   id: string;
@@ -55,23 +56,8 @@ const SORT_OPTIONS: Record<string, { column: "name" | "price" | "stock" | "creat
   created_at_asc: { column: "created_at", ascending: true },
 };
 
-/**
- * PostgREST `.or()` treats `,()."` as syntax characters and `ilike`
- * treats `%`/`_` as wildcards — a raw search term containing any of them
- * would otherwise corrupt the filter (or, worse, let a user widen their
- * own search unexpectedly). `%`/`_` are backslash-escaped for ILIKE, then
- * the whole pattern is wrapped in double quotes (PostgREST's own escape
- * mechanism for values containing reserved filter characters), with `"`
- * and `\` themselves escaped first so the quoting can't be broken out of.
- */
-function toSafeOrValue(pattern: string): string {
-  const escaped = pattern.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-  return `"${escaped}"`;
-}
-
-function toIlikePattern(term: string): string {
-  return `%${term.replace(/[%_]/g, (match) => `\\${match}`)}%`;
-}
+// Arama kaçışı (toIlikePattern / toSafeOrValue) ortak dosyada: lib/utils/postgrest-search.ts.
+// Sipariş araması da aynı yardımcıları kullanır; davranış aynı.
 
 /** Preserves every filter param except the ones overridden — used by pagination links and filter-clear links. */
 function buildQuery(sp: ProductsSearchParams, overrides: Partial<ProductsSearchParams>): string {

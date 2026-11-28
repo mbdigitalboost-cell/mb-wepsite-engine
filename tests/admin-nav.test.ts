@@ -85,3 +85,9 @@ test("menü modelinde site adı, alan adı ya da ikon kütüphanesi yok (saf)", 
   const source = readFileSync(new URL("../components/dashboard/shell/nav-model.ts", import.meta.url), "utf8");
   assert.doesNotMatch(source, /lucide-react|from "react"|@\//);
 });
+
+test("Meta/Google kodları menüde adıyla görünür", () => {
+  const m = buildStoreNav("/b").find((i) => i.key === "marketing")!;
+  assert.deepEqual(m.subs, [{ label: "Meta ve Google reklam kodları", href: "/b/tracking" }]);
+  assert.equal(m.href, "/b/tracking");
+});
