@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
-import { Button } from "@/components/ui/button";
+import { adminButtonClasses } from "@/components/dashboard/ui/button-classes";
 
 /**
  * Faz 37 — "Yeni Ürün": gönderim sürerken devre dışı (çift tıklamayla iki
@@ -11,8 +11,8 @@ import { Button } from "@/components/ui/button";
 export function NewProductButton({ label = "Yeni Ürün" }: { label?: string }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" size="sm" disabled={pending} aria-busy={pending}>
+    <button type="submit" disabled={pending} aria-busy={pending} className={adminButtonClasses("primary")}>
       {pending ? "Açılıyor…" : label}
-    </Button>
+    </button>
   );
 }

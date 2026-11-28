@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { adminButtonClasses, adminFieldClasses } from "@/components/dashboard/ui/button-classes";
 
 interface BulkActionControlsProps {
   categories: Array<{ id: string; name: string }>;
@@ -40,7 +40,7 @@ export function BulkActionControls({ categories, scopeLabel }: BulkActionControl
         name="bulkAction"
         value={action}
         onChange={(event) => setAction(event.target.value)}
-        className="h-8 w-auto rounded-md border border-black/15 bg-transparent px-2 text-xs text-foreground transition-colors focus-visible:border-brand-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/20"
+        className={adminFieldClasses}
       >
         <option value="activate">Seçilenleri Aktif Yap</option>
         <option value="deactivate">Seçilenleri Pasif Yap</option>
@@ -52,7 +52,7 @@ export function BulkActionControls({ categories, scopeLabel }: BulkActionControl
         <select
           name="bulkCategoryId"
           defaultValue=""
-          className="h-8 w-auto rounded-md border border-black/15 bg-transparent px-2 text-xs text-foreground transition-colors focus-visible:border-brand-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/20"
+          className={adminFieldClasses}
         >
           <option value="">Yeni kategori seçin</option>
           {categories.map((category) => (
@@ -63,10 +63,9 @@ export function BulkActionControls({ categories, scopeLabel }: BulkActionControl
         </select>
       ) : null}
 
-      <Button
+      <button
         type="submit"
-        size="sm"
-        variant="outline"
+        className={adminButtonClasses("secondary")}
         onClick={(event) => {
           // Faz 29 — her toplu işlemde: hangi müşteri, kaç ürün.
           const form = (event.currentTarget as HTMLButtonElement).form;
@@ -98,7 +97,7 @@ export function BulkActionControls({ categories, scopeLabel }: BulkActionControl
         }}
       >
         Uygula
-      </Button>
+      </button>
     </>
   );
 }

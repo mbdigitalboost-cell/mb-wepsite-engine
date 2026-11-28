@@ -27,7 +27,7 @@ export function DuplicateProductButton({ action }: DuplicateProductButtonProps) 
     <button
       type="submit"
       formAction={action}
-      className="shrink-0 rounded px-2 py-1 text-xs text-foreground/70 underline-offset-2 hover:underline"
+      className="admin-focus shrink-0 rounded px-2 py-1 text-xs text-[var(--admin-muted)] underline-offset-2 hover:text-[var(--admin-text)] hover:underline"
     >
       Kopyala
     </button>

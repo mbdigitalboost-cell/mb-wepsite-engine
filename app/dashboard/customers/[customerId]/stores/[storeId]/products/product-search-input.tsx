@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { inputClasses } from "@/lib/utils/input-classes";
+import { adminFieldClasses } from "@/components/dashboard/ui/button-classes";
 
 /**
  * Admin Panel İşlevsellik devir metni, Kısım C — "debounce'lu client
@@ -47,7 +47,7 @@ export function ProductSearchInput({ basePath, initialValue }: { basePath: strin
       type="text"
       value={value}
       onChange={(event) => setValue(event.target.value)}
-      className={inputClasses}
+      className={`${adminFieldClasses} w-full`}
     />
   );
 }
