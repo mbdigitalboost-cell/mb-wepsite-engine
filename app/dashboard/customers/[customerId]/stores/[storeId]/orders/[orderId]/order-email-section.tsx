@@ -39,7 +39,7 @@ export async function OrderEmailSection({
   const message = resendStatus ? RESEND_MESSAGES[resendStatus] : undefined;
 
   return (
-    <section className="mt-6 rounded-lg border border-black/10 p-4" id="eposta">
+    <section className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5" id="eposta">
       <h2 className="text-sm font-semibold tracking-tight">E-postalar</h2>
       {!customerEmail ? <p className="mt-2 text-xs text-foreground/50">Müşteri e-posta adresi vermedi; müşteriye e-posta gönderilemez.</p> : null}
       {message ? <p className={`mt-2 text-sm ${message.ok ? "text-green-700" : "text-red-700"}`}>{message.text}</p> : null}
