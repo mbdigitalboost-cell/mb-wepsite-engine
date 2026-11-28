@@ -314,7 +314,7 @@ export default async function StoreOrdersPage({
         <NoticeBox tone={sp.shipmentErrors ? "danger" : "success"}>
           <p>
             {sp.shipmentCreated} sipariş Basit Kargo&apos;ya iletildi
-            {Number(sp.shipmentSkipped ?? 0) > 0 ? `, ${sp.shipmentSkipped} sipariş atlandı (uygun durumda değil ya da zaten Basit Kargo'da).` : "."}
+            {Number(sp.shipmentSkipped ?? 0) > 0 ? `, ${sp.shipmentSkipped} sipariş atlandı (uygun durumda değil, zaten Basit Kargo'da ya da test siparişi).` : "."}
           </p>
           {sp.shipmentErrors ? (
             <ul className="mt-2 list-disc space-y-1 pl-5">

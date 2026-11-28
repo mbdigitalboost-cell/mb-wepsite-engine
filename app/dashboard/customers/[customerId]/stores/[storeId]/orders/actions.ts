@@ -9,6 +9,7 @@ import { isOrderStatus, isPaymentStatus } from "@/lib/commerce/order-status-labe
 import { createShipment, generateBarcode, type ShippableOrder } from "@/lib/integrations/basit-kargo";
 import { getShippingIntegrationSecrets } from "@/lib/integrations/store-shipping-integration";
 import { cancelShippingProviderOrders, loadOrderContentSummaries, pushOrdersToShippingProvider } from "@/lib/integrations/shipping-push";
+import { splitShippableOrders } from "@/lib/integrations/shipping-eligibility";
 import type { OrderStatus } from "@/lib/supabase/types";
 import { CARD_PAYMENT_METHOD } from "@/lib/validation/order";
 import { notifyOrderPlaced, notifyOrderShipped, notifyOrderStatusChanged } from "@/lib/commerce/order-emails/service";
@@ -436,6 +437,9 @@ function buildShipmentRedirect(
  *
  * Token mağaza kaydında yoksa (ya da entegrasyon pasifse) hiçbir API
  * çağrısı yapılmadan tek bir net mesajla döner — panel çökmez.
+ *
+ * Test siparişi (orders.is_test) uygun SAYILMAZ: atlanır ve "atlandı"
+ * sayısına girer; Basit Kargo'ya hiçbir çağrı yapılmaz.
  */
 export async function bulkPrepareForShipmentAction(
   customerId: string,
@@ -472,15 +476,17 @@ export async function bulkPrepareForShipmentAction(
   const { data: eligible } = await supabase
     .from("orders")
     .select(
-      "id, order_number, customer_name, customer_phone, customer_email, address_city, address_district, address_neighborhood, address_line, subtotal, discount_amount, shipping_fee, cod_fee, payment_method, payment_status, shipping_provider_order_id",
+      "id, order_number, customer_name, customer_phone, customer_email, address_city, address_district, address_neighborhood, address_line, subtotal, discount_amount, shipping_fee, cod_fee, payment_method, payment_status, shipping_provider_order_id, is_test",
     )
     .in("id", orderIds)
     .eq("store_id", storeId)
     .eq("status", "preparing")
     .is("tracking_number", null);
 
-  type PreparableOrder = ShippableOrder & { shipping_provider_order_id: string | null };
-  const eligibleOrders = (eligible ?? []) as PreparableOrder[];
+  type PreparableOrder = ShippableOrder & { shipping_provider_order_id: string | null; is_test: boolean };
+  // Test siparişi için sağlayıcıda kayıt açılmaz, barkod üretilmez; aşağıdaki
+  // skippedCount'a ("atlandı") girer. Kural: lib/integrations/shipping-eligibility.ts.
+  const eligibleOrders = splitShippableOrders((eligible ?? []) as PreparableOrder[]).shippable;
   const contentSummaries = await loadOrderContentSummaries(storeId, eligibleOrders.map((o) => o.id));
   for (const order of eligibleOrders) order.content_summary = contentSummaries.get(order.id) ?? null;
   const skippedCount = orderIds.length - eligibleOrders.length;
@@ -554,7 +560,8 @@ export async function bulkPrepareForShipmentAction(
  * (shipping_sync_status='failed') ya da hiç gönderilmemiş bir onaylı/
  * hazırlanan siparişi Basit Kargo'ya elle (barkodsuz) düşürür.
  * force=true: auto_push_on_confirm kapalı olsa da gönderir — admin açıkça
- * istedi. Sonuç aynı ?shipmentCreated banner'ıyla döner.
+ * istedi. Sonuç aynı ?shipmentCreated banner'ıyla döner. Test siparişi
+ * force ile de gönderilmez; "atlandı" olarak döner (aşağıdaki skipped).
  */
 export async function retryShipmentPushAction(
   customerId: string,

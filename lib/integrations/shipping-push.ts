@@ -5,6 +5,7 @@ import { logAuditEvent } from "@/lib/auth/audit-log";
 import { cancelOrder, createOrder, type ShippableOrder } from "@/lib/integrations/basit-kargo";
 import { getShippingIntegrationSecrets } from "@/lib/integrations/store-shipping-integration";
 import { summarizeOrderItems } from "@/lib/commerce/order-item-summary";
+import { splitShippableOrders } from "@/lib/integrations/shipping-eligibility";
 
 /** Faz 25 — sipariş id → "Ürün (Renk) ×N, …" özeti (tek sorgu). Basit Kargo içerik adı için. */
 export async function loadOrderContentSummaries(storeId: string, orderIds: string[]): Promise<Map<string, string>> {
@@ -37,6 +38,12 @@ export async function loadOrderContentSummaries(storeId: string, orderIds: strin
  * shipping_provider_order_id BOŞ olanlar gönderilir — Basit Kargo'da zaten
  * kaydı olan sipariş ikinci kez açılmaz.
  *
+ * TEST SİPARİŞİ GÖNDERİLMEZ (orders.is_test): otomatik gönderimde de elle
+ * "Tekrar Gönder / Basit Kargo'ya Gönder"de de (force) atlanır; sağlayıcıya
+ * hiç çağrı yapılmaz, siparişin kargo alanlarına dokunulmaz. Atlananlar
+ * sonuçta `skippedTest` olarak döner (çağıran "atlandı" sayısına katar).
+ * Kural: lib/integrations/shipping-eligibility.ts.
+ *
  * Yazmalar service-role ile: bu kolonlar sistem alanı, RLS'in editor-tier
  * update policy'si yine de kapsıyor ama admin client aynı zamanda
  * entegrasyon kaydını (RLS'siz tablo) okumak için zaten gerekli.
@@ -53,6 +60,8 @@ export interface ShippingPushResult {
   skippedReason: "not_configured" | "auto_push_disabled" | null;
   pushed: string[];
   failed: ShippingPushFailure[];
+  /** Test siparişi olduğu için gönderilmeyen siparişlerin id'leri. */
+  skippedTest: string[];
 }
 
 const PUSHABLE_STATUSES = ["confirmed", "preparing"] as const;
@@ -66,7 +75,7 @@ export async function pushOrdersToShippingProvider(params: {
   force?: boolean;
 }): Promise<ShippingPushResult> {
   const { storeId, customerId, actorUserId, orderIds, force = false } = params;
-  const result: ShippingPushResult = { skippedReason: null, pushed: [], failed: [] };
+  const result: ShippingPushResult = { skippedReason: null, pushed: [], failed: [], skippedTest: [] };
   if (orderIds.length === 0) return result;
 
   const integration = await getShippingIntegrationSecrets(storeId);
@@ -83,15 +92,19 @@ export async function pushOrdersToShippingProvider(params: {
   const { data: orders } = await admin
     .from("orders")
     .select(
-      "id, order_number, customer_name, customer_phone, customer_email, address_city, address_district, address_neighborhood, address_line, subtotal, discount_amount, shipping_fee, cod_fee, payment_method, payment_status",
+      "id, order_number, customer_name, customer_phone, customer_email, address_city, address_district, address_neighborhood, address_line, subtotal, discount_amount, shipping_fee, cod_fee, payment_method, payment_status, is_test",
     )
     .in("id", orderIds)
     .eq("store_id", storeId)
     .in("status", [...PUSHABLE_STATUSES])
     .is("shipping_provider_order_id", null);
 
-  const summaries = await loadOrderContentSummaries(storeId, (orders ?? []).map((o) => o.id));
-  for (const order of (orders ?? []) as ShippableOrder[]) {
+  // Test siparişleri sağlayıcıya gönderilmez (force olsa da).
+  const { shippable, skippedTest } = splitShippableOrders((orders ?? []) as (ShippableOrder & { is_test: boolean })[]);
+  result.skippedTest = skippedTest.map((order) => order.id);
+
+  const summaries = await loadOrderContentSummaries(storeId, shippable.map((o) => o.id));
+  for (const order of shippable) {
     order.content_summary = summaries.get(order.id) ?? null;
     try {
       const { basitKargoOrderId } = await createOrder(integration.apiToken, order, integration.defaultDesi);

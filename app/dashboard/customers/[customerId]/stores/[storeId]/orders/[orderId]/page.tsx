@@ -20,6 +20,7 @@ import {
 } from "@/lib/commerce/order-status-labels";
 import type { OrderStatus, PaymentStatus } from "@/lib/supabase/types";
 import { CARD_PAYMENT_METHOD } from "@/lib/validation/order";
+import { TEST_ORDER_SHIPPING_NOTE, isTestOrder } from "@/lib/integrations/shipping-eligibility";
 import { setOrderTestFlagAction } from "./test-flag-actions";
 import { OrderEmailSection } from "./order-email-section";
 import { LegalMarkdown } from "@/components/commerce/public/legal/legal-markdown";
@@ -158,7 +159,10 @@ export default async function StoreOrderDetailPage({
   const detailPath = `${basePath}/${orderId}`;
   // Faz 21 — "Tekrar Gönder" bu sayfaya geri döner; sonuç shipping_sync_status/error alanlarından okunur.
   const retryShipmentPush = retryShipmentPushAction.bind(null, customerId, storeId, orderId, detailPath);
-  const canRetryShipmentPush = (status === "confirmed" || status === "preparing") && !order.shipping_provider_order_id;
+  // Test siparişi Basit Kargo'ya gönderilmez (lib/integrations/shipping-eligibility.ts):
+  // gönder düğmesi ve "onaylamak gönderir" notu gösterilmez, nedeni Kargo kartında yazar.
+  const testOrder = isTestOrder(order);
+  const canRetryShipmentPush = !testOrder && (status === "confirmed" || status === "preparing") && !order.shipping_provider_order_id;
 
   const nextStep = nextOrderStep({ status }, basePath);
   const notice = paymentNotice({ status, payment_method: order.payment_method, payment_status: paymentStatus });
@@ -380,7 +384,7 @@ export default async function StoreOrderDetailPage({
             ) : (
               <p className="text-sm text-[var(--admin-muted)]">Bu sipariş için yapılacak adım yok.</p>
             )}
-            {nextStep?.kind === "status" && nextStep.toStatus === "confirmed" ? (
+            {nextStep?.kind === "status" && nextStep.toStatus === "confirmed" && !testOrder ? (
               <p className="mt-2 text-xs text-[var(--admin-muted)]">Kargo entegrasyonu açıksa onaylamak siparişi Basit Kargo&apos;ya gönderir.</p>
             ) : null}
 
@@ -552,7 +556,9 @@ export default async function StoreOrderDetailPage({
                 </a>
               ) : null}
             </div>
-            {!order.shipping_provider_order_id && status !== "confirmed" && status !== "preparing" ? (
+            {testOrder ? (
+              <p className="mt-3 text-sm font-medium text-[#92400e]">{TEST_ORDER_SHIPPING_NOTE}</p>
+            ) : !order.shipping_provider_order_id && status !== "confirmed" && status !== "preparing" ? (
               <p className="mt-3 text-xs text-[var(--admin-muted)]">
                 Otomatik gönderim sipariş &quot;Onaylandı&quot; durumuna geçince çalışır; barkod &quot;Hazırlanıyor&quot; sekmesindeki &quot;Kargoya
                 Hazırla&quot; ile üretilir.
