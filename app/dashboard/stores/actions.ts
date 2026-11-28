@@ -100,6 +100,7 @@ export async function updateStoreAction(
 
   revalidatePath("/dashboard/stores");
   revalidatePath(`/dashboard/customers/${customerId}/stores/${storeId}`);
+  revalidatePath(`/dashboard/customers/${customerId}/stores/${storeId}/settings`);
   return { error: null };
 }
 
@@ -134,6 +135,7 @@ export async function setStoreStatusAction(
 
   revalidatePath("/dashboard/stores");
   revalidatePath(`/dashboard/customers/${customerId}/stores/${storeId}`);
+  revalidatePath(`/dashboard/customers/${customerId}/stores/${storeId}/settings`);
 }
 
 function describeStoreWriteError(code: string | undefined, message: string | undefined): string {

@@ -13,7 +13,8 @@ import { DuplicateProductButton } from "./duplicate-product-button";
 import { ProductSearchInput } from "./product-search-input";
 import { BulkActionControls } from "./bulk-action-controls";
 import { toIlikePattern, toSafeOrValue } from "@/lib/utils/postgrest-search";
-import { PRODUCT_ISSUE_LABELS, productIssues, summarizeIssues, type ProductIssue } from "@/components/dashboard/products/product-checks";
+import { PRODUCT_ISSUE_LABELS, summarizeIssues } from "@/components/dashboard/products/product-checks";
+import { loadProductIssues } from "@/components/dashboard/products/load-product-issues";
 import { PRODUCTS_TABS, activeProductsTab, productsPageHref, productsTabHref } from "@/components/dashboard/products/products-filters";
 import { AdminPageHeader } from "@/components/dashboard/ui/admin-page-header";
 import { AdminCard } from "@/components/dashboard/ui/admin-card";
@@ -111,30 +112,16 @@ export default async function StoreProductsPage({
   // Faz 37 — hiç düzenlenmemiş, hiçbir şey bağlanmamış taslaklar (temizle düğmesi yalnız admin'e).
   const emptyDrafts = isAdmin ? await loadEmptyDrafts(storeId) : [];
 
-  const [{ data: categories }, { data: brands }, { data: checkRows }, { data: imageLinks }, { count: lowCount }, { count: outCount }] = await Promise.all([
+  const [{ data: categories }, { data: brands }, issuesByProduct, { count: lowCount }, { count: outCount }] = await Promise.all([
     supabase.from("categories").select("id, name").eq("store_id", storeId).order("name", { ascending: true }),
     supabase.from("brands").select("id, name").eq("store_id", storeId).order("name", { ascending: true }),
-    // Eksik bilgi hesabı için: mağazanın bütün ürünleri (hafif kolonlar) + görsel bağları.
-    supabase.from("products").select("id, description, short_description, barcode, price").eq("store_id", storeId),
-    supabase.from("product_images").select("product_id").eq("store_id", storeId),
+    // Eksik bilgi hesabı (ana sayfayla ortak): mağazanın bütün ürünleri (hafif kolonlar) + görsel bağları.
+    loadProductIssues(supabase, storeId),
     // Sekme sayaçları: aşağıdaki stok filtresiyle AYNI kurallar (mağaza geneli).
     supabase.from("products").select("id", { count: "exact", head: true }).eq("store_id", storeId).eq("track_inventory", true).gt("stock", 0).lte("stock", LOW_STOCK_THRESHOLD),
     supabase.from("products").select("id", { count: "exact", head: true }).eq("store_id", storeId).eq("track_inventory", true).eq("stock", 0),
   ]);
 
-  const imageCountByProduct = new Map<string, number>();
-  for (const link of imageLinks ?? []) imageCountByProduct.set(link.product_id, (imageCountByProduct.get(link.product_id) ?? 0) + 1);
-  const issuesByProduct = new Map<string, ProductIssue[]>();
-  for (const row of checkRows ?? []) {
-    const issues = productIssues({
-      imageCount: imageCountByProduct.get(row.id) ?? 0,
-      description: row.description,
-      shortDescription: row.short_description,
-      barcode: row.barcode,
-      price: Number(row.price),
-    });
-    if (issues.length > 0) issuesByProduct.set(row.id, issues);
-  }
   const incompleteIds = [...issuesByProduct.keys()];
 
   const activeTab = activeProductsTab(sp);
