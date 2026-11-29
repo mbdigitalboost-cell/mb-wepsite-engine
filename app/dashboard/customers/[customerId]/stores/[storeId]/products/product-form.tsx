@@ -8,6 +8,7 @@ import { submitWithoutReset } from "@/lib/utils/submit-without-reset";
 import { gtinStatus } from "@/components/dashboard/products/product-checks";
 import { StatusPill } from "@/components/dashboard/ui/status-pill";
 import { adminButtonClasses } from "@/components/dashboard/ui/button-classes";
+import { NoticeBox } from "@/components/dashboard/ui/notice-box";
 
 /**
  * Faz 27 Kısım B — tek sayfa ürün formu (Shopify düzeni).
@@ -266,12 +267,17 @@ export function ProductInventoryCard({
 export function ProductSeoCard({
   initial,
   storePathPrefix,
+  initialIsActive,
 }: {
   initial: Pick<ProductFormValues, "slug" | "seoTitle" | "seoDescription" | "sortOrder" | "name">;
   storePathPrefix: string;
+  /** Kayıtlı (sunucudan gelen) yayın durumu; yayındaki ürünün adresi kilitli gelir. Formdaki canlı seçime bağlı değildir. */
+  initialIsActive: boolean;
 }) {
   const { formId } = useProductForm();
   const [slug, setSlug] = useState(initial.slug);
+  const [unlocked, setUnlocked] = useState(false);
+  const slugLocked = initialIsActive && !unlocked;
   const [title, setTitle] = useState(initial.seoTitle);
   const [desc, setDesc] = useState(initial.seoDescription);
   return (
@@ -288,17 +294,31 @@ export function ProductSeoCard({
           <label htmlFor={`${formId}-slug`} className={labelClasses}>
             Adres (slug)
           </label>
-          <input
-            id={`${formId}-slug`}
-            form={formId}
-            name="slug"
-            type="text"
-            required
-            value={slug}
-            onChange={(e) => setSlug(e.target.value)}
-            placeholder="urun-adi"
-            className={`${fieldClasses} font-mono`}
-          />
+          <div className="flex items-center gap-2">
+            <input
+              id={`${formId}-slug`}
+              form={formId}
+              name="slug"
+              type="text"
+              required
+              value={slug}
+              onChange={(e) => setSlug(e.target.value)}
+              readOnly={slugLocked}
+              aria-readonly={slugLocked}
+              placeholder="urun-adi"
+              className={`${fieldClasses} font-mono min-w-0 ${slugLocked ? "cursor-not-allowed bg-[var(--admin-border-soft)]! text-[var(--admin-muted)]!" : ""}`}
+            />
+            {slugLocked ? (
+              <button type="button" onClick={() => setUnlocked(true)} className={`${adminButtonClasses("secondary")} shrink-0`}>
+                Adresi değiştir
+              </button>
+            ) : null}
+          </div>
+          {initialIsActive && unlocked ? (
+            <NoticeBox tone="warning" className="mt-2">
+              Eski adres otomatik olarak yeni adrese yönlendirilir. Google&apos;daki kaydın güncellenmesi birkaç gün sürebilir. Paylaştığınız linkler çalışmaya devam eder.
+            </NoticeBox>
+          ) : null}
         </div>
         <div>
           <label htmlFor={`${formId}-seoTitle`} className={labelClasses}>

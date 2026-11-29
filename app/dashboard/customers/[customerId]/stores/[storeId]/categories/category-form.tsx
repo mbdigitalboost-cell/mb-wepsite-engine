@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useActionState, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { NoticeBox } from "@/components/dashboard/ui/notice-box";
+import { adminButtonClasses } from "@/components/dashboard/ui/button-classes";
 import { initialCategoryFormState, type CategoryFormState } from "./form-state";
 import { inputClasses } from "@/lib/utils/input-classes";
 
@@ -52,7 +54,7 @@ interface CategoryFormProps {
  * per FAZ 2B's own direction for the products form.
  */
 export function CategoryForm({
-  initialValues = EMPTY_VALUES,
+  initialValues: initialValuesProp,
   initialIsActive = true,
   parentOptions,
   action,
@@ -60,6 +62,12 @@ export function CategoryForm({
 }: CategoryFormProps) {
   const [state, formAction, pending] = useActionState(action, initialCategoryFormState);
   const formId = useId();
+  // Düzenleme kipi = initialValues verilmiş; yeni kategoride (verilmemiş) adres hiç kilitlenmez.
+  const initialValues = initialValuesProp ?? EMPTY_VALUES;
+  const [slugUnlocked, setSlugUnlocked] = useState(false);
+  // Kilit KAYITLI durumdan (initialIsActive) karar verilir; formdaki "Aktif" kutusu kilidi oynatmaz.
+  const slugGuarded = initialValuesProp !== undefined && initialIsActive;
+  const slugLocked = slugGuarded && !slugUnlocked;
 
   return (
     <form action={formAction} className="max-w-md space-y-4">
@@ -81,15 +89,29 @@ export function CategoryForm({
         <label htmlFor={`${formId}-slug`} className="mb-1.5 block text-sm font-medium text-foreground">
           Slug
         </label>
-        <input
-          id={`${formId}-slug`}
-          name="slug"
-          type="text"
-          required
-          defaultValue={initialValues.slug}
-          placeholder="kategori-adi"
-          className={inputClasses}
-        />
+        <div className="flex items-center gap-2">
+          <input
+            id={`${formId}-slug`}
+            name="slug"
+            type="text"
+            required
+            defaultValue={initialValues.slug}
+            readOnly={slugLocked}
+            aria-readonly={slugLocked}
+            placeholder="kategori-adi"
+            className={`${inputClasses} min-w-0 ${slugLocked ? "cursor-not-allowed bg-[var(--admin-border-soft)]! text-[var(--admin-muted)]!" : ""}`}
+          />
+          {slugLocked ? (
+            <button type="button" onClick={() => setSlugUnlocked(true)} className={`${adminButtonClasses("secondary")} shrink-0`}>
+              Adresi değiştir
+            </button>
+          ) : null}
+        </div>
+        {slugGuarded && slugUnlocked ? (
+          <NoticeBox tone="warning" className="mt-2">
+            Eski adres otomatik olarak yeni adrese yönlendirilir. Google&apos;daki kaydın güncellenmesi birkaç gün sürebilir. Paylaştığınız linkler çalışmaya devam eder.
+          </NoticeBox>
+        ) : null}
       </div>
 
       <div>

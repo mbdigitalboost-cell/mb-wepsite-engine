@@ -147,6 +147,7 @@ export default async function EditProductPage({
 
             <ProductSeoCard
               storePathPrefix={storePathPrefix}
+              initialIsActive={product.is_active}
               initial={{
                 name: product.name,
                 slug: product.slug,
