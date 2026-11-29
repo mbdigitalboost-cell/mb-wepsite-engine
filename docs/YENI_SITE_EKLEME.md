@@ -27,10 +27,11 @@ Bu komut `git config core.hooksPath` ayarını bu deponun `.githooks` klasörün
 
 ## Adımlar
 
-### 1. Tür kararı: mağaza mı, kurumsal mı?
+### 1. Tür kararı: mağaza mı, kurumsal mı, saas mı?
 
 - **Mağaza (`store`)**: ortak mağaza motoru (`app/store/[storeSlug]/**`) sunar; içerik platform veritabanından gelir. Yeni sayfa kodu gerekmez.
 - **Kurumsal (`corporate`)**: sayfalar **`app/sites/<key>/`** altına yazılır. Kök **`app/(public)/` Petra'ya aittir**; orada yeni site için dosya açılmaz, Petra'nın sayfaları kopyalanmaz (içerik kopyalanmaz: `SITE_IZOLASYON.md` §2.4). Yeni site sıfırdan ya da markasız bir şablondan başlar.
+- **SaaS uygulaması (`saas`)**: platformun sattığı, tek domainde çok müşterili web uygulaması (ilk örnek: KârPanel). Sayfalar yine `app/sites/<key>/**` altına yazılır; proxy, sitenin kökünü oraya rewrite eder (`lib/sites/route-policy.ts` saas dalı — mağazaların temiz adres modeli). robots kapalı ve sitemap boş başlar (uygulama giriş ekranı); satış sayfası geldiğinde o siteyle birlikte açılır. `check:live` saas'ta yalnız kök adresi + markalı 404'ü denetler, marka taraması uygulanır.
 
 Site-özel dosyaların yeri (bu üç klasör sahiplik haritasında otomatik olarak `<key>` sitesine aittir, haritaya satır eklemek gerekmez):
 

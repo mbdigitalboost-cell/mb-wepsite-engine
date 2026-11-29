@@ -111,6 +111,17 @@ const MATRIX: Array<[string, string, RouteDecision]> = [
   ["petra", "/api/forms/discovery-request", next],
   ["petra", "/api/revalidate", next],
   ["petra", "/api/webhooks/basit-kargo", rootNotFound],
+  // karpanel (saas) — kök ve temiz yollar /sites/karpanel'e rewrite.
+  ["karpanel", "/", rewrite("/sites/karpanel")],
+  ["karpanel", "/panel", rewrite("/sites/karpanel/panel")],
+  ["karpanel", "/olmayan", rewrite("/sites/karpanel/olmayan")],
+  ["karpanel", "/sites/karpanel/panel", redirect("/panel", 308)],
+  ["karpanel", "/store/taktikalp46", { type: "notFound", rewriteTo: "/sites/karpanel/__404" }],
+  ["karpanel", "/dashboard", redirect(`${PANEL}/dashboard`, 308)],
+  ["karpanel", "/login", redirect(`${PANEL}/login`, 308)],
+  ["karpanel", "/api/webhooks/iyzico", { type: "notFound", rewriteTo: "/sites/karpanel/__404" }],
+  ["karpanel", "/robots.txt", next],
+  ["karpanel", "/sitemap.xml", next],
 ];
 
 for (const [key, pathname, expected] of MATRIX) {

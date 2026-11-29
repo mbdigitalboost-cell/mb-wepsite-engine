@@ -100,6 +100,20 @@ export const SITES: readonly SiteDefinition[] = [
     // "petramuhendislik" ifadesi onu yakalamadığı için ayrıca yazıldı.
     leakTokens: ["petra mühendislik", "petramuhendislik", "petraamuhendislik", "petra iklimlendirme", "0535 791 11 96"],
   },
+  {
+    // KârPanel — platformun sattığı çok kiracılı kâr takip SaaS'ı
+    // (docs/karpanel/prototip-v15.html; plan: Cowork claude/KARPANEL_SITE_EKLEME_PLAN.md).
+    // Domain kararı verilene dek vercel.app adresiyle yayınlanır. "MB Digital
+    // Boost" KârPanel sayfalarında bilinçli olarak geçer (ürün markalaması) —
+    // ALLOWED_EVERYWHERE zaten izin verir, baseline istisnası gerekmez.
+    key: "karpanel",
+    kind: "saas",
+    displayName: "KârPanel",
+    canonicalOrigin: "https://karpanel.vercel.app",
+    deployBranch: "main",
+    vercelProject: "karpanel",
+    leakTokens: ["kârpanel", "karpanel", "karpanel.vercel.app"],
+  },
 ];
 
 /**
