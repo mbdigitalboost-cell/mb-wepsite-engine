@@ -7,6 +7,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { contactIsKnown, rowBelongsToStore, type OwnershipQueryClient } from "@/lib/auth/tenant-scope";
 import { logAuditEvent } from "@/lib/auth/audit-log";
 import { discountExpiresAtFromDay } from "@/lib/commerce/discount-rules";
+import { safeReturnTo } from "@/components/dashboard/marketing/discounts-view";
 import { sendEmail } from "@/lib/notifications/send-email";
 import { sendWhatsappMessage } from "@/lib/notifications/send-whatsapp";
 import { loadMarketingConsentEvidence } from "@/lib/legal/admin-legal";
@@ -23,8 +24,17 @@ function generateDiscountCode(): string {
   return code;
 }
 
+function storeBasePath(customerId: string, storeId: string): string {
+  return `/dashboard/customers/${customerId}/stores/${storeId}`;
+}
+
 function basePath(customerId: string, storeId: string): string {
-  return `/dashboard/customers/${customerId}/stores/${storeId}/subscribers`;
+  return `${storeBasePath(customerId, storeId)}/subscribers`;
+}
+
+/** Sonuc parametresini donus adresine ekler: adreste zaten sorgu varsa `&`, yoksa `?`. */
+function withResultParam(target: string, param: string): string {
+  return `${target}${target.includes("?") ? "&" : "?"}${param}`;
 }
 
 /**
@@ -41,6 +51,7 @@ function basePath(customerId: string, storeId: string): string {
  */
 export async function createDiscountAction(customerId: string, storeId: string, formData: FormData): Promise<void> {
   const { user } = await requireStoreAdminAccess(storeId, customerId);
+  const back = safeReturnTo(storeBasePath(customerId, storeId), formData.get("returnTo"));
 
   const targetKind = String(formData.get("targetKind") ?? "");
   const storeCustomerId = String(formData.get("storeCustomerId") ?? "").trim() || null;
@@ -61,11 +72,11 @@ export async function createDiscountAction(customerId: string, storeId: string, 
   let maxUses: number | null = null;
   if (maxUsesCustomRaw) {
     const parsed = Number(maxUsesCustomRaw);
-    if (!Number.isFinite(parsed) || parsed <= 0) redirect(`${basePath(customerId, storeId)}?error=form`);
+    if (!Number.isFinite(parsed) || parsed <= 0) redirect(withResultParam(back, "error=form"));
     maxUses = Math.floor(parsed);
   } else if (maxUsesPreset !== "unlimited") {
     const parsed = Number(maxUsesPreset);
-    if (!Number.isFinite(parsed) || parsed <= 0) redirect(`${basePath(customerId, storeId)}?error=form`);
+    if (!Number.isFinite(parsed) || parsed <= 0) redirect(withResultParam(back, "error=form"));
     maxUses = Math.floor(parsed);
   }
 
@@ -77,22 +88,22 @@ export async function createDiscountAction(customerId: string, storeId: string, 
   let minOrderAmount: number | null = null;
   if (minOrderAmountRaw) {
     const parsed = Number(minOrderAmountRaw);
-    if (!Number.isFinite(parsed) || parsed <= 0) redirect(`${basePath(customerId, storeId)}?error=form`);
+    if (!Number.isFinite(parsed) || parsed <= 0) redirect(withResultParam(back, "error=form"));
     minOrderAmount = parsed;
   }
 
-  if (discountType !== "code" && discountType !== "auto") redirect(`${basePath(customerId, storeId)}?error=form`);
-  if (valueType !== "percentage" && valueType !== "fixed") redirect(`${basePath(customerId, storeId)}?error=form`);
-  if (!Number.isFinite(rawValue) || rawValue <= 0) redirect(`${basePath(customerId, storeId)}?error=form`);
-  if (valueType === "percentage" && rawValue > 100) redirect(`${basePath(customerId, storeId)}?error=form`);
+  if (discountType !== "code" && discountType !== "auto") redirect(withResultParam(back, "error=form"));
+  if (valueType !== "percentage" && valueType !== "fixed") redirect(withResultParam(back, "error=form"));
+  if (!Number.isFinite(rawValue) || rawValue <= 0) redirect(withResultParam(back, "error=form"));
+  if (valueType === "percentage" && rawValue > 100) redirect(withResultParam(back, "error=form"));
 
-  if (targetKind === "registered" && !storeCustomerId) redirect(`${basePath(customerId, storeId)}?error=form`);
-  if (targetKind === "guest" && !guestEmail && !guestPhone) redirect(`${basePath(customerId, storeId)}?error=form`);
+  if (targetKind === "registered" && !storeCustomerId) redirect(withResultParam(back, "error=form"));
+  if (targetKind === "guest" && !guestEmail && !guestPhone) redirect(withResultParam(back, "error=form"));
   if (targetKind === "guest" && discountType === "auto") {
     // Migration 0036's own security decision — misafir bir 'auto' indirim
     // için oturum kimliği doğrulaması yok, sadece girilen e-posta eşleşmesi
     // sahte bir güvenlik olurdu.
-    redirect(`${basePath(customerId, storeId)}?error=guest-auto`);
+    redirect(withResultParam(back, "error=guest-auto"));
   }
 
   const supabase = await createSupabaseServerClient();
@@ -103,7 +114,7 @@ export async function createDiscountAction(customerId: string, storeId: string, 
     targetKind === "registered" &&
     !(await rowBelongsToStore(supabase as unknown as OwnershipQueryClient, "store_customers", storeCustomerId, storeId))
   ) {
-    redirect(`${basePath(customerId, storeId)}?error=form`);
+    redirect(withResultParam(back, "error=form"));
   }
 
   const { error } = await supabase.from("customer_discounts").insert({
@@ -125,7 +136,7 @@ export async function createDiscountAction(customerId: string, storeId: string, 
     console.error("[subscribers] failed to create discount:", error.message);
     // unique_violation (code already taken) is the one realistic, actionable
     // case an admin can fix by re-submitting with a different code.
-    redirect(`${basePath(customerId, storeId)}?error=${error.code === "23505" ? "code-taken" : "create-failed"}`);
+    redirect(withResultParam(back, `error=${error.code === "23505" ? "code-taken" : "create-failed"}`));
   }
 
   await logAuditEvent({
@@ -138,12 +149,14 @@ export async function createDiscountAction(customerId: string, storeId: string, 
   });
 
   revalidatePath(basePath(customerId, storeId));
-  redirect(`${basePath(customerId, storeId)}?success=discount-created`);
+  revalidatePath(`${storeBasePath(customerId, storeId)}/marketing`);
+  redirect(withResultParam(back, "success=discount-created"));
 }
 
 /** store_admin+ — aynı yetki tier'ı, indirimi kalıcı silmek yerine devre dışı bırakır (migration 0036'nın kendi "no delete" duruşu). */
-export async function deactivateDiscountAction(customerId: string, storeId: string, discountId: string): Promise<void> {
+export async function deactivateDiscountAction(customerId: string, storeId: string, discountId: string, formData?: FormData): Promise<void> {
   const { user } = await requireStoreAdminAccess(storeId, customerId);
+  const back = safeReturnTo(storeBasePath(customerId, storeId), formData?.get("returnTo"));
 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase
@@ -154,7 +167,7 @@ export async function deactivateDiscountAction(customerId: string, storeId: stri
 
   if (error) {
     console.error("[subscribers] failed to deactivate discount:", error.message);
-    redirect(`${basePath(customerId, storeId)}?error=deactivate-failed`);
+    redirect(withResultParam(back, "error=deactivate-failed"));
   }
 
   await logAuditEvent({
@@ -167,7 +180,8 @@ export async function deactivateDiscountAction(customerId: string, storeId: stri
   });
 
   revalidatePath(basePath(customerId, storeId));
-  redirect(`${basePath(customerId, storeId)}?success=discount-deactivated`);
+  revalidatePath(`${storeBasePath(customerId, storeId)}/marketing`);
+  redirect(withResultParam(back, "success=discount-deactivated"));
 }
 
 /**

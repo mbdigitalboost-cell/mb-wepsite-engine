@@ -59,13 +59,19 @@ function normalizeEmail(email: string | null | undefined): string | null {
 export async function getStoreSubscribers(
   supabase: SupabaseClient<Database>,
   storeId: string,
+  opts?: { excludeTest?: boolean },
 ): Promise<SubscriberRow[]> {
+  let ordersQuery = supabase
+    .from("orders")
+    .select("customer_user_id, customer_name, customer_phone, customer_email, subtotal, discount_amount")
+    .eq("store_id", storeId);
+  // Yalniz listeleme gorunumu icin: test siparislerini disarida birakir. Kayitli uyeler
+  // (store_customers) her durumda listelenir. Mesaj islemleri bu secenegi KULLANMAZ.
+  if (opts?.excludeTest) ordersQuery = ordersQuery.eq("is_test", false);
+
   const [{ data: customerRows, error: customerError }, { data: orderRows, error: orderError }] = await Promise.all([
     supabase.from("store_customers").select("id, user_id, email, phone, full_name").eq("store_id", storeId),
-    supabase
-      .from("orders")
-      .select("customer_user_id, customer_name, customer_phone, customer_email, subtotal, discount_amount")
-      .eq("store_id", storeId),
+    ordersQuery,
   ]);
 
   if (customerError) {

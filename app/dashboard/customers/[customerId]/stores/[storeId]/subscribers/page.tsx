@@ -4,9 +4,7 @@ import { requireStoreEditorAccess } from "@/lib/auth/require-store-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getStoreSubscribers, type SubscriberRow } from "@/lib/commerce/subscribers";
 import { countDiscountUsageForAdmin } from "@/lib/commerce/discounts";
-import { isDiscountExpired } from "@/lib/commerce/discount-rules";
 import { formatPrice } from "@/lib/utils/format-price";
-import { inputClasses } from "@/lib/utils/input-classes";
 import { serverEnv } from "@/lib/config/env";
 import {
   createDiscountAction,
@@ -19,6 +17,20 @@ import { DiscountMinOrderField } from "./discount-min-order-field";
 import type { CustomerDiscountType, CustomerDiscountValueType } from "@/lib/supabase/types";
 import { loadMarketingConsentEvidence } from "@/lib/legal/admin-legal";
 import { MARKETING_CONSENT_LABELS, marketingConsentStatus } from "@/lib/legal/marketing-consent";
+import { AdminPageHeader } from "@/components/dashboard/ui/admin-page-header";
+import { AdminCard } from "@/components/dashboard/ui/admin-card";
+import { AdminTabs } from "@/components/dashboard/ui/admin-tabs";
+import { NoticeBox } from "@/components/dashboard/ui/notice-box";
+import { StatusPill, type StatusPillVariant } from "@/components/dashboard/ui/status-pill";
+import { adminButtonClasses, adminFieldClasses } from "@/components/dashboard/ui/button-classes";
+import { DISCOUNT_STATE_LABELS, discountState, discountValueLabel, type DiscountState } from "@/components/dashboard/marketing/discounts-view";
+import {
+  CUSTOMERS_TABS,
+  activeCustomersTab,
+  customersHref,
+  hideTestFromParams,
+  rowMatchesTab,
+} from "@/components/dashboard/customers/customers-filters";
 
 interface ActiveDiscountRow {
   id: string;
@@ -37,10 +49,9 @@ interface ActiveDiscountRow {
   expires_at: string | null;
 }
 
-/** Faz 37 Kısım F — süresi dolmuş (hâlâ is_active) indirimler; checkout'la aynı kural. */
-function expiredDiscountIds(discounts: ActiveDiscountRow[]): Set<string> {
-  const now = new Date();
-  return new Set(discounts.filter((d) => isDiscountExpired(d.expires_at, now)).map((d) => d.id));
+/** Module-level helper, NOT inlined into the component body (react-hooks/purity). */
+function getNow(): Date {
+  return new Date();
 }
 
 function formatTrDay(iso: string): string {
@@ -66,24 +77,34 @@ const ERROR_MESSAGES: Record<string, string> = {
   "whatsapp-not-sent": "WhatsApp mesajı gönderilemedi (sağlayıcı yapılandırılmamış olabilir).",
 };
 
+const DISCOUNT_PILL_VARIANT: Record<DiscountState, StatusPillVariant> = {
+  active: "success",
+  expired: "warning",
+  inactive: "neutral",
+};
+
+const FIELD = `${adminFieldClasses} w-full`;
+const TEXTAREA = `${adminFieldClasses.replace("h-10", "min-h-24 py-2")} w-full`;
+const SUMMARY = "admin-focus cursor-pointer rounded text-[var(--admin-text)] hover:underline";
+const SUB_FORM = "mt-3 grid gap-2.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3";
+const LABEL = "mb-1 block text-[var(--admin-muted)]";
+
 /**
- * GENEL admin özelliği — "Aboneler". Siparişler sayfasıyla (../orders/page.tsx)
- * BİREBİR aynı auth/route deseni: requireStoreEditorAccess (müşteri PII'si
- * taşıyor, aynı tier), aynı customerId/storeId scoping. Herhangi bir mağaza
- * için çalışır, Taktikalp46'ya özel hiçbir şey yok.
+ * GENEL admin özelliği — "Müşteriler" (eski adıyla Aboneler). Siparişler sayfasıyla
+ * (../orders/page.tsx) aynı auth/route deseni: requireStoreEditorAccess (müşteri PII'si
+ * taşıyor, aynı tier), aynı customerId/storeId scoping. Herhangi bir mağaza için
+ * çalışır; hiçbir mağazaya özel şey yok.
  *
- * Liste + dedup mantığı lib/commerce/subscribers.ts'te (kayıtlı hesap +
- * eşleşen misafir siparişleri TEK satırda, kalan misafirler kendi
- * satırlarında — o dosyanın kendi doc comment'i). Sipariş sayısı/toplam
- * harcama GERÇEK orders satırlarından; hiç veri yoksa boş bir tablo
- * gösterilir, uydurma satır YOK.
+ * Liste + dedup mantığı lib/commerce/subscribers.ts'te. Test alıcıları varsayılan
+ * olarak gizlidir (`?hideTest=0` gösterir); bu YALNIZ listeleme görünümüdür —
+ * mesaj işlemleri (actions.ts) alıcı doğrulamasını her zaman TAM listeyle yapar.
  */
 export default async function StoreSubscribersPage({
   params,
   searchParams,
 }: {
   params: Promise<{ customerId: string; storeId: string }>;
-  searchParams: Promise<{ success?: string; error?: string; indirim?: string }>;
+  searchParams: Promise<{ success?: string; error?: string; indirim?: string; tab?: string; hideTest?: string }>;
 }) {
   const { customerId, storeId } = await params;
   const sp = await searchParams;
@@ -98,8 +119,11 @@ export default async function StoreSubscribersPage({
     .maybeSingle();
   if (!store) notFound();
 
+  const hideTest = hideTestFromParams(sp);
+  const activeTab = activeCustomersTab(sp);
+
   const [subscribers, { data: activeDiscountRows }] = await Promise.all([
-    getStoreSubscribers(supabase, storeId),
+    getStoreSubscribers(supabase, storeId, { excludeTest: hideTest }),
     supabase
       .from("customer_discounts")
       .select("id, store_customer_id, guest_email, guest_phone, discount_type, code, value_type, value, max_uses, min_order_amount, expires_at")
@@ -109,11 +133,7 @@ export default async function StoreSubscribersPage({
 
   const activeDiscounts = (activeDiscountRows ?? []) as ActiveDiscountRow[];
 
-  // Faz 12 devamı — "X/Y kullanıldı" için, sadece max_uses SET olan
-  // indirimler için sayım yapılıyor (sınırsız olanlar için gereksiz bir
-  // sorgu). lib/commerce/discounts.ts'in checkout'ta kullandığı AYNI
-  // countDiscountUsageForAdmin (dolayısıyla aynı orders.applied_discount_id
-  // sayımı) — iki farklı hesaplama yolu yok.
+  // Faz 12 devamı — "X/Y kullanıldı" için, sadece max_uses SET olan indirimler için sayım.
   const usageByDiscountId = new Map(
     await Promise.all(
       activeDiscounts
@@ -139,15 +159,9 @@ export default async function StoreSubscribersPage({
     return discountByGuestKey.get(key) ?? null;
   }
 
-  // Faz 37 Kısım F — "süresi doldu" rozeti ve filtresi (?indirim=suresi-dolmus).
-  const expiredIds = expiredDiscountIds(activeDiscounts);
-  const expiredOnly = sp.indirim === "suresi-dolmus";
-  const subscribersWithExpired = subscribers.filter((row) => {
-    const d = findDiscountFor(row);
-    return d !== null && expiredIds.has(d.id);
-  });
-  const visibleSubscribers = expiredOnly ? subscribersWithExpired : subscribers;
-  const pageHref = `/dashboard/customers/${customerId}/stores/${storeId}/subscribers`;
+  const now = getNow();
+  const storeBase = `/dashboard/customers/${customerId}/stores/${storeId}`;
+  const pageHref = `${storeBase}/subscribers`;
 
   // Faz 33 — ticari elektronik ileti izni (siparişteki ayrı, opsiyonel onay; en son kayıt karar verir).
   const consentEvidence = await loadMarketingConsentEvidence(storeId);
@@ -160,241 +174,260 @@ export default async function StoreSubscribersPage({
   const sendEmail = sendSubscriberEmailAction.bind(null, customerId, storeId);
   const sendWhatsapp = sendSubscriberWhatsappAction.bind(null, customerId, storeId);
 
-  return (
-    <div>
-      <Link
-        href={`/dashboard/customers/${customerId}/stores/${storeId}`}
-        className="text-xs text-foreground/50 hover:text-foreground hover:underline"
-      >
-        ← {store.name}
-      </Link>
+  const rows = subscribers.map((row) => {
+    const discount = findDiscountFor(row);
+    const state = discount ? discountState({ ...discount, is_active: true }, now) : null;
+    const consent = marketingConsentStatus({ email: row.email, phone: row.phone }, consentEvidence);
+    return { row, discount, state, consent };
+  });
+  const facts = (r: (typeof rows)[number]) => ({
+    kind: r.row.kind,
+    consentGranted: r.consent === "granted",
+    hasExpiredDiscount: r.state === "expired",
+  });
+  const visibleRows = rows.filter((r) => rowMatchesTab(activeTab, facts(r)));
 
-      <h1 className="mt-2 text-xl font-semibold tracking-tight">Aboneler</h1>
-      <p className="mt-1 text-sm text-foreground/60">
-        Kayıtlı hesaplar ve misafir siparişlerden gelen mağaza müşterileri. Sipariş sayısı/toplam harcama gerçek
-        siparişlerden hesaplanır.
+  const tabs = CUSTOMERS_TABS.map((tab) => ({
+    key: tab.key,
+    label: tab.label,
+    href: customersHref(pageHref, { tab: tab.key, hideTest }),
+    count: tab.key === "all" ? undefined : rows.filter((r) => rowMatchesTab(tab.key, facts(r))).length,
+  }));
+
+  const emptyMessage =
+    activeTab === "all" && hideTest
+      ? "Henüz gerçek müşteri yok. Test siparişlerinden gelen alıcıları görmek için 'Test alıcılarını göster'i açın."
+      : "Bu sekmede kimse yok.";
+
+  return (
+    <div className="space-y-4">
+      <AdminPageHeader title="Müşteriler" back={{ href: storeBase, label: store.name }} />
+      <p className="text-sm text-[var(--admin-muted)]">
+        Mağazanızdan alışveriş yapan ve üye olan kişiler. İndirim tanımlayabilir, bilgi ya da (izin verenlere) kampanya mesajı gönderebilirsiniz.
       </p>
 
       {!emailConfigured || !whatsappConfigured ? (
-        <p className="mt-3 rounded-md border border-black/10 bg-black/[0.02] p-3 text-xs text-foreground/60">
+        <NoticeBox tone="info">
           {!emailConfigured ? "E-posta sağlayıcısı henüz yapılandırılmadı. " : ""}
           {!whatsappConfigured ? "WhatsApp sağlayıcısı henüz yapılandırılmadı." : ""}
-        </p>
+        </NoticeBox>
       ) : null}
 
-      {sp.success && SUCCESS_MESSAGES[sp.success] ? (
-        <p className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-          {SUCCESS_MESSAGES[sp.success]}
-        </p>
-      ) : null}
-      {sp.error ? (
-        <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {ERROR_MESSAGES[sp.error] ?? "Bir hata oluştu."}
-        </p>
-      ) : null}
+      {sp.success && SUCCESS_MESSAGES[sp.success] ? <NoticeBox tone="success">{SUCCESS_MESSAGES[sp.success]}</NoticeBox> : null}
+      {sp.error ? <NoticeBox tone="danger">{ERROR_MESSAGES[sp.error] ?? "Bir hata oluştu."}</NoticeBox> : null}
 
-      {subscribersWithExpired.length > 0 || expiredOnly ? (
-        <nav aria-label="İndirim filtresi" className="mt-4 flex flex-wrap gap-3 text-xs">
-          <Link href={pageHref} aria-current={!expiredOnly ? "page" : undefined} className={!expiredOnly ? "font-semibold text-foreground" : "text-foreground/60 hover:underline"}>
-            Tümü ({subscribers.length})
-          </Link>
-          <Link
-            href={`${pageHref}?indirim=suresi-dolmus`}
-            aria-current={expiredOnly ? "page" : undefined}
-            className={expiredOnly ? "font-semibold text-foreground" : "text-foreground/60 hover:underline"}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <AdminTabs label="Müşteri sekmeleri" tabs={tabs} activeKey={activeTab} />
+        </div>
+        <Link
+          href={customersHref(pageHref, { tab: activeTab, hideTest: !hideTest })}
+          className="admin-focus inline-flex min-h-10 items-center gap-2 rounded-lg px-1 text-sm text-[var(--admin-text)]"
+        >
+          <span
+            aria-hidden="true"
+            className={`inline-flex h-4 w-4 items-center justify-center rounded border text-[11px] leading-none ${
+              hideTest ? "border-[var(--admin-border)] bg-[var(--admin-surface)]" : "border-[var(--admin-text)] bg-[var(--admin-text)] text-white"
+            }`}
           >
-            Süresi dolmuş indirim ({subscribersWithExpired.length})
-          </Link>
-        </nav>
-      ) : null}
+            {hideTest ? "" : "✓"}
+          </span>
+          Test alıcılarını göster
+        </Link>
+      </div>
 
-      {visibleSubscribers.length === 0 ? (
-        <p className="mt-6 text-sm text-foreground/60">{expiredOnly ? "Süresi dolmuş indirimi olan abone yok." : "Henüz abone yok."}</p>
+      {visibleRows.length === 0 ? (
+        <AdminCard>
+          <p className="text-sm text-[var(--admin-muted)]">{emptyMessage}</p>
+        </AdminCard>
       ) : (
-        <ul className="mt-6 space-y-3">
-          {visibleSubscribers.map((row) => {
-            const discount = findDiscountFor(row);
-            const discountExpired = discount !== null && expiredIds.has(discount.id);
-            const consent = marketingConsentStatus({ email: row.email, phone: row.phone }, consentEvidence);
-            return (
-              <li key={row.key} className="rounded-lg border border-black/10 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-medium text-foreground">
-                      {row.name || "(isim yok)"}{" "}
-                      <span className="ml-1 rounded-full border border-black/10 px-2 py-0.5 text-[11px] font-normal text-foreground/60">
-                        {row.kind === "registered" ? "Kayıtlı hesap" : "Misafir"}
-                      </span>
-                      <span
-                        className={`ml-1 rounded-full px-2 py-0.5 text-[11px] font-normal ${
-                          consent === "granted" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"
-                        }`}
-                      >
-                        {MARKETING_CONSENT_LABELS[consent]}
-                      </span>
-                    </p>
-                    <p className="mt-1 text-xs text-foreground/60">
-                      {row.email ?? "-"} · {row.phone ?? "-"}
-                    </p>
-                  </div>
-                  <div className="text-right text-xs text-foreground/60">
-                    <p>{row.orderCount} sipariş</p>
-                    <p className="mt-0.5">{formatPrice(row.totalSpend)} toplam</p>
-                  </div>
-                </div>
-
-                {discount ? (
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-black/10 bg-black/[0.02] p-2.5 text-xs">
-                    <span className="text-foreground/80">
-                      {discountExpired ? (
-                        <span className="mr-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900">Süresi doldu</span>
-                      ) : null}
-                      {discountExpired ? "İndirim" : "Aktif indirim"}: {discount.value_type === "percentage" ? `%${discount.value}` : formatPrice(Number(discount.value))}{" "}
-                      ({discount.discount_type === "code" ? `kod: ${discount.code}` : "otomatik"})
-                      {discount.max_uses !== null ? (
-                        <> · {usageByDiscountId.get(discount.id) ?? 0}/{discount.max_uses} kullanıldı</>
-                      ) : null}
-                      {discount.min_order_amount !== null ? (
-                        <> · {formatPrice(Number(discount.min_order_amount))} üzeri</>
-                      ) : null}
-                      {discount.expires_at ? (
-                        <> · bitiş: {formatTrDay(discount.expires_at)}</>
-                      ) : null}
-                    </span>
-                    <form action={deactivateDiscount.bind(null, discount.id)}>
-                      <button type="submit" className="text-foreground/60 underline-offset-2 hover:text-foreground hover:underline">
-                        Kaldır
-                      </button>
-                    </form>
-                  </div>
-                ) : null}
-
-                <div className="mt-3 flex flex-wrap gap-4 text-xs">
-                  {!discount ? (
-                    <details className="w-full">
-                      <summary className="cursor-pointer text-foreground/70 hover:text-foreground">İndirim Tanımla</summary>
-                      <form action={createDiscount} className="mt-3 grid max-w-md gap-2.5 rounded-md border border-black/10 p-3">
-                        <input type="hidden" name="targetKind" value={row.kind} />
-                        {row.kind === "registered" ? (
-                          <input type="hidden" name="storeCustomerId" value={row.storeCustomerId ?? ""} />
-                        ) : (
-                          <>
-                            <input type="hidden" name="guestEmail" value={row.email ?? ""} />
-                            <input type="hidden" name="guestPhone" value={row.phone ?? ""} />
-                          </>
-                        )}
-                        <div className="grid grid-cols-2 gap-2.5">
-                          <select name="discountType" defaultValue="code" className={inputClasses}>
-                            <option value="code">Kod tipi</option>
-                            {row.kind === "registered" ? <option value="auto">Otomatik</option> : null}
-                          </select>
-                          <DiscountValueFields />
-                        </div>
-                        <input name="code" type="text" placeholder="Kod (boş bırakılırsa otomatik üretilir)" className={inputClasses} />
-
-                        <div className="grid grid-cols-2 gap-2.5">
-                          <div>
-                            <label htmlFor={`maxUsesPreset-${row.key}`} className="mb-1 block text-foreground/60">
-                              Kullanım Sınırı
-                            </label>
-                            <select id={`maxUsesPreset-${row.key}`} name="maxUsesPreset" defaultValue="unlimited" className={inputClasses}>
-                              <option value="unlimited">Sınırsız</option>
-                              <option value="1">1 kez</option>
-                              <option value="2">2 kez</option>
-                            </select>
+        <AdminCard padded={false}>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[1100px] text-left text-sm">
+              <thead className="text-xs text-[var(--admin-muted)]">
+                <tr className="border-b border-[var(--admin-border-soft)]">
+                  <th scope="col" className="py-2.5 pr-3 pl-4 font-medium">Ad</th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">İletişim</th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">Tür</th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">Sipariş</th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">Harcama</th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">Ticari ileti</th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">İndirim</th>
+                  <th scope="col" className="py-2.5 pr-4 pl-3 font-medium">İşlemler</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleRows.map(({ row, discount, state, consent }) => (
+                  <tr key={row.key} className="border-b border-[var(--admin-border-soft)] align-top last:border-b-0">
+                    <td className="py-3 pr-3 pl-4 font-medium text-[var(--admin-text)]">{row.name || "(isim yok)"}</td>
+                    <td className="px-3 py-3 text-xs text-[var(--admin-muted)]">
+                      <div>{row.email ?? "-"}</div>
+                      <div className="mt-0.5">{row.phone ?? "-"}</div>
+                    </td>
+                    <td className="px-3 py-3">
+                      <StatusPill variant="neutral">{row.kind === "registered" ? "Üye" : "Misafir"}</StatusPill>
+                    </td>
+                    <td className="px-3 py-3 whitespace-nowrap text-[var(--admin-text)]">{row.orderCount}</td>
+                    <td className="px-3 py-3 whitespace-nowrap text-[var(--admin-text)]">{formatPrice(row.totalSpend)}</td>
+                    <td className="px-3 py-3">
+                      <StatusPill variant={consent === "granted" ? "success" : "warning"}>{MARKETING_CONSENT_LABELS[consent]}</StatusPill>
+                    </td>
+                    <td className="px-3 py-3 text-xs">
+                      {discount && state ? (
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-medium text-[var(--admin-text)]">{discountValueLabel(discount)}</span>
+                            <StatusPill variant={DISCOUNT_PILL_VARIANT[state]}>{DISCOUNT_STATE_LABELS[state]}</StatusPill>
                           </div>
-                          <div>
-                            <label htmlFor={`maxUsesCustom-${row.key}`} className="mb-1 block text-foreground/60">
-                              veya özel sayı
-                            </label>
-                            <input
-                              id={`maxUsesCustom-${row.key}`}
-                              name="maxUsesCustom"
-                              type="number"
-                              min="1"
-                              step="1"
-                              placeholder="Örn. 10"
-                              className={inputClasses}
-                            />
-                          </div>
+                          <p className="text-[var(--admin-muted)]">
+                            {discount.discount_type === "code" ? `kod: ${discount.code}` : "otomatik"}
+                            {discount.max_uses !== null ? <> · {usageByDiscountId.get(discount.id) ?? 0}/{discount.max_uses} kullanıldı</> : null}
+                            {discount.min_order_amount !== null ? <> · {formatPrice(Number(discount.min_order_amount))} üzeri</> : null}
+                            {discount.expires_at ? <> · bitiş: {formatTrDay(discount.expires_at)}</> : null}
+                          </p>
+                          <details>
+                            <summary className={`${SUMMARY} text-[var(--admin-muted)]`}>Kaldır</summary>
+                            <form action={deactivateDiscount.bind(null, discount.id)} className="mt-2 grid max-w-xs gap-2">
+                              <input type="hidden" name="returnTo" value={pageHref} />
+                              <p className="text-[var(--admin-muted)]">Bu kod artık kullanılamaz; geçmiş siparişler etkilenmez.</p>
+                              <button type="submit" className={adminButtonClasses("danger")}>
+                                Kaldır
+                              </button>
+                            </form>
+                          </details>
                         </div>
-
-                        <div>
-                          <label className="mb-1 block text-foreground/60">Minimum Sepet Tutarı</label>
-                          <DiscountMinOrderField />
-                        </div>
-
-                        <div>
-                          <label htmlFor={`expiresAt-${row.key}`} className="mb-1 block text-foreground/60">
-                            Son geçerlilik tarihi (opsiyonel)
-                          </label>
-                          <input id={`expiresAt-${row.key}`} name="expiresAt" type="date" className={inputClasses} />
-                        </div>
-                        <button
-                          type="submit"
-                          className="rounded-md border border-black/15 px-3 py-1.5 text-foreground/80 hover:border-black/30"
-                        >
-                          Oluştur
-                        </button>
-                      </form>
-                    </details>
-                  ) : null}
-
-                  <details>
-                    <summary className="cursor-pointer text-foreground/70 hover:text-foreground">E-posta Gönder</summary>
-                    {emailConfigured ? (
-                      row.email ? (
-                        <form action={sendEmail} className="mt-3 grid w-72 gap-2 rounded-md border border-black/10 p-3">
-                          <input type="hidden" name="to" value={row.email} />
-                          <input name="subject" type="text" placeholder="Konu" required className={inputClasses} />
-                          <textarea name="message" placeholder="Mesaj" required rows={4} className={inputClasses} />
-                          {consent !== "granted" ? (
-                            <label className="flex items-start gap-1.5 text-foreground/70">
-                              <input type="checkbox" name="nonCommercial" required className="mt-0.5" />
-                              <span>Bu mesaj ticari ileti değildir (yalnız sipariş / hizmet bilgisi). Kampanya ve indirim duyurusu bu kişiye gönderilemez.</span>
-                            </label>
-                          ) : null}
-                          <button type="submit" className="rounded-md border border-black/15 px-3 py-1.5 text-foreground/80 hover:border-black/30">
-                            Gönder
-                          </button>
-                        </form>
                       ) : (
-                        <p className="mt-2 text-foreground/50">Bu abonenin e-posta adresi yok.</p>
-                      )
-                    ) : (
-                      <p className="mt-2 text-foreground/50">E-posta sağlayıcısı henüz yapılandırılmadı.</p>
-                    )}
-                  </details>
+                        <span className="text-[var(--admin-muted)]">-</span>
+                      )}
+                    </td>
+                    <td className="py-3 pr-4 pl-3 text-xs">
+                      <div className="grid w-72 gap-3">
+                        {!discount ? (
+                          <details>
+                            <summary className={SUMMARY}>İndirim Tanımla</summary>
+                            <form action={createDiscount} className={SUB_FORM}>
+                              <input type="hidden" name="returnTo" value={pageHref} />
+                              <input type="hidden" name="targetKind" value={row.kind} />
+                              {row.kind === "registered" ? (
+                                <input type="hidden" name="storeCustomerId" value={row.storeCustomerId ?? ""} />
+                              ) : (
+                                <>
+                                  <input type="hidden" name="guestEmail" value={row.email ?? ""} />
+                                  <input type="hidden" name="guestPhone" value={row.phone ?? ""} />
+                                </>
+                              )}
+                              <div className="grid grid-cols-2 gap-2.5">
+                                <select name="discountType" defaultValue="code" className={FIELD}>
+                                  <option value="code">Kod tipi</option>
+                                  {row.kind === "registered" ? <option value="auto">Otomatik</option> : null}
+                                </select>
+                                <DiscountValueFields />
+                              </div>
+                              <input name="code" type="text" placeholder="Kod (boş bırakılırsa otomatik üretilir)" className={FIELD} />
 
-                  <details>
-                    <summary className="cursor-pointer text-foreground/70 hover:text-foreground">WhatsApp&apos;tan Mesaj At</summary>
-                    {whatsappConfigured ? (
-                      row.phone ? (
-                        <form action={sendWhatsapp} className="mt-3 grid w-72 gap-2 rounded-md border border-black/10 p-3">
-                          <input type="hidden" name="to" value={row.phone} />
-                          <textarea name="message" placeholder="Mesaj" required rows={4} className={inputClasses} />
-                          {consent !== "granted" ? (
-                            <label className="flex items-start gap-1.5 text-foreground/70">
-                              <input type="checkbox" name="nonCommercial" required className="mt-0.5" />
-                              <span>Bu mesaj ticari ileti değildir (yalnız sipariş / hizmet bilgisi). Kampanya ve indirim duyurusu bu kişiye gönderilemez.</span>
-                            </label>
-                          ) : null}
-                          <button type="submit" className="rounded-md border border-black/15 px-3 py-1.5 text-foreground/80 hover:border-black/30">
-                            Gönder
-                          </button>
-                        </form>
-                      ) : (
-                        <p className="mt-2 text-foreground/50">Bu abonenin telefon numarası yok.</p>
-                      )
-                    ) : (
-                      <p className="mt-2 text-foreground/50">WhatsApp sağlayıcısı henüz yapılandırılmadı.</p>
-                    )}
-                  </details>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                              <div className="grid grid-cols-2 gap-2.5">
+                                <div>
+                                  <label htmlFor={`maxUsesPreset-${row.key}`} className={LABEL}>
+                                    Kullanım Sınırı
+                                  </label>
+                                  <select id={`maxUsesPreset-${row.key}`} name="maxUsesPreset" defaultValue="unlimited" className={FIELD}>
+                                    <option value="unlimited">Sınırsız</option>
+                                    <option value="1">1 kez</option>
+                                    <option value="2">2 kez</option>
+                                  </select>
+                                </div>
+                                <div>
+                                  <label htmlFor={`maxUsesCustom-${row.key}`} className={LABEL}>
+                                    veya özel sayı
+                                  </label>
+                                  <input
+                                    id={`maxUsesCustom-${row.key}`}
+                                    name="maxUsesCustom"
+                                    type="number"
+                                    min="1"
+                                    step="1"
+                                    placeholder="Örn. 10"
+                                    className={FIELD}
+                                  />
+                                </div>
+                              </div>
+
+                              <div>
+                                <label className={LABEL}>Minimum Sepet Tutarı</label>
+                                <DiscountMinOrderField />
+                              </div>
+
+                              <div>
+                                <label htmlFor={`expiresAt-${row.key}`} className={LABEL}>
+                                  Son geçerlilik tarihi (opsiyonel)
+                                </label>
+                                <input id={`expiresAt-${row.key}`} name="expiresAt" type="date" className={FIELD} />
+                              </div>
+                              <button type="submit" className={adminButtonClasses("secondary")}>
+                                Oluştur
+                              </button>
+                            </form>
+                          </details>
+                        ) : null}
+
+                        <details>
+                          <summary className={SUMMARY}>E-posta Gönder</summary>
+                          {emailConfigured ? (
+                            row.email ? (
+                              <form action={sendEmail} className={SUB_FORM}>
+                                <input type="hidden" name="to" value={row.email} />
+                                <input name="subject" type="text" placeholder="Konu" required className={FIELD} />
+                                <textarea name="message" placeholder="Mesaj" required rows={4} className={TEXTAREA} />
+                                {consent !== "granted" ? (
+                                  <label className="flex items-start gap-1.5 text-[var(--admin-muted)]">
+                                    <input type="checkbox" name="nonCommercial" required className="mt-0.5" />
+                                    <span>Bu mesaj ticari ileti değildir (yalnız sipariş / hizmet bilgisi). Kampanya ve indirim duyurusu bu kişiye gönderilemez.</span>
+                                  </label>
+                                ) : null}
+                                <button type="submit" className={adminButtonClasses("secondary")}>
+                                  Gönder
+                                </button>
+                              </form>
+                            ) : (
+                              <p className="mt-2 text-[var(--admin-muted)]">Bu abonenin e-posta adresi yok.</p>
+                            )
+                          ) : (
+                            <p className="mt-2 text-[var(--admin-muted)]">E-posta sağlayıcısı henüz yapılandırılmadı.</p>
+                          )}
+                        </details>
+
+                        <details>
+                          <summary className={SUMMARY}>WhatsApp&apos;tan Mesaj At</summary>
+                          {whatsappConfigured ? (
+                            row.phone ? (
+                              <form action={sendWhatsapp} className={SUB_FORM}>
+                                <input type="hidden" name="to" value={row.phone} />
+                                <textarea name="message" placeholder="Mesaj" required rows={4} className={TEXTAREA} />
+                                {consent !== "granted" ? (
+                                  <label className="flex items-start gap-1.5 text-[var(--admin-muted)]">
+                                    <input type="checkbox" name="nonCommercial" required className="mt-0.5" />
+                                    <span>Bu mesaj ticari ileti değildir (yalnız sipariş / hizmet bilgisi). Kampanya ve indirim duyurusu bu kişiye gönderilemez.</span>
+                                  </label>
+                                ) : null}
+                                <button type="submit" className={adminButtonClasses("secondary")}>
+                                  Gönder
+                                </button>
+                              </form>
+                            ) : (
+                              <p className="mt-2 text-[var(--admin-muted)]">Bu abonenin telefon numarası yok.</p>
+                            )
+                          ) : (
+                            <p className="mt-2 text-[var(--admin-muted)]">WhatsApp sağlayıcısı henüz yapılandırılmadı.</p>
+                          )}
+                        </details>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </AdminCard>
       )}
     </div>
   );
