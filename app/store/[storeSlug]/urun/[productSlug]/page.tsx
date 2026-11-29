@@ -1,6 +1,6 @@
 import { storeBase, storeHref } from "@/lib/sites/store-href";
 import { notFound, permanentRedirect } from "next/navigation";
-import { slugRedirectTarget } from "@/lib/commerce/public/slug-redirect";
+import { searchParamsToQuery, slugRedirectTarget } from "@/lib/commerce/public/slug-redirect";
 import { resolveSlugRedirect } from "@/lib/commerce/public/slug-redirect-server";
 import type { Metadata } from "next";
 import { buildStorePageMetadata, shareImageVersion, storePageUrl } from "@/lib/sites/store-metadata";
@@ -135,8 +135,10 @@ export async function generateMetadata({ params }: { params: Promise<{ storeSlug
  */
 export default async function StoreProductPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ storeSlug: string; productSlug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { storeSlug, productSlug } = await params;
 
@@ -146,9 +148,9 @@ export default async function StoreProductPage({
   const product = await getPublicProductBySlug(store.id, productSlug);
   if (!product) {
     // Saglamlik 2 — kayit yoksa eski bir adres olabilir: 308 ile guncel adrese, degilse 404.
-    // (Sayfa searchParams okumaz; okumak render modunu degistirirdi, bu yuzden sorgu parametresi tasinmaz.)
+    // searchParams yalnız bu dalda okunur (bulunan ürün yolu ona dokunmaz); sorgu parametreleri korunur.
     const target = slugRedirectTarget(productSlug, await resolveSlugRedirect(store.id, "product", productSlug));
-    if (target) permanentRedirect(storeHref(storeSlug, `/urun/${target}`));
+    if (target) permanentRedirect(`${storeHref(storeSlug, `/urun/${target}`)}${searchParamsToQuery(await searchParams)}`);
     notFound();
   }
 
