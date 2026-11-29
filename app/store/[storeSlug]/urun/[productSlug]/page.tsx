@@ -1,5 +1,7 @@
 import { storeBase, storeHref } from "@/lib/sites/store-href";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
+import { slugRedirectTarget } from "@/lib/commerce/public/slug-redirect";
+import { resolveSlugRedirect } from "@/lib/commerce/public/slug-redirect-server";
 import type { Metadata } from "next";
 import { buildStorePageMetadata, shareImageVersion, storePageUrl } from "@/lib/sites/store-metadata";
 import { breadcrumbJsonLd, productJsonLd } from "@/lib/seo/store-structured-data";
@@ -142,7 +144,13 @@ export default async function StoreProductPage({
   if (!store) notFound();
 
   const product = await getPublicProductBySlug(store.id, productSlug);
-  if (!product) notFound();
+  if (!product) {
+    // Saglamlik 2 — kayit yoksa eski bir adres olabilir: 308 ile guncel adrese, degilse 404.
+    // (Sayfa searchParams okumaz; okumak render modunu degistirirdi, bu yuzden sorgu parametresi tasinmaz.)
+    const target = slugRedirectTarget(productSlug, await resolveSlugRedirect(store.id, "product", productSlug));
+    if (target) permanentRedirect(storeHref(storeSlug, `/urun/${target}`));
+    notFound();
+  }
 
   // Faz 25 — TÜM görseller (her varyantınki dahil) burada, sunucuda imzalanır;
   // galeri seçimi client'ta yapılır ama client asla imza üretmez.

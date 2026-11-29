@@ -1,5 +1,7 @@
-import { storeBase } from "@/lib/sites/store-href";
-import { notFound } from "next/navigation";
+import { storeBase, storeHref } from "@/lib/sites/store-href";
+import { notFound, permanentRedirect } from "next/navigation";
+import { searchParamsToQuery, slugRedirectTarget } from "@/lib/commerce/public/slug-redirect";
+import { resolveSlugRedirect } from "@/lib/commerce/public/slug-redirect-server";
 import type { Metadata } from "next";
 import { buildStorePageMetadata, shareImageVersion, storePageUrl } from "@/lib/sites/store-metadata";
 import { getCategoriesWithActiveProducts } from "@/lib/seo/category-coverage-server";
@@ -100,13 +102,19 @@ export default async function StoreCategoryPage({
   searchParams: Promise<{ brand?: string; model?: string; sort?: string }>;
 }) {
   const { storeSlug, categorySlug } = await params;
-  const { brand: brandSlug, model, sort } = await searchParams;
+  const query = await searchParams;
+  const { brand: brandSlug, model, sort } = query;
 
   const store = await getStoreBySlug(storeSlug);
   if (!store) notFound();
 
   const category = await getPublicCategoryBySlug(store.id, categorySlug);
-  if (!category) notFound();
+  if (!category) {
+    // Saglamlik 2 — kayit yoksa eski bir adres olabilir: 308 ile guncel adrese (sorgu parametreleri korunur), degilse 404.
+    const target = slugRedirectTarget(categorySlug, await resolveSlugRedirect(store.id, "category", categorySlug));
+    if (target) permanentRedirect(`${storeHref(storeSlug, `/kategori/${target}`)}${searchParamsToQuery(query)}`);
+    notFound();
+  }
 
   const resolvedBrand = brandSlug ? await getPublicBrandBySlug(store.id, brandSlug) : null;
   const brandFilterUnresolved = Boolean(brandSlug) && !resolvedBrand;
