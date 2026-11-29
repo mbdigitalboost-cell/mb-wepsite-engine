@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { siteKeyForDeploymentEnvironment } from "../lib/sites/deployment-site.ts";
+import { isProductionEnvironment, siteKeyForDeploymentEnvironment } from "../lib/sites/deployment-site.ts";
 import { SITES } from "../lib/sites/registry.ts";
 
 /** Saglamlik 3 — Vercel ortam adindan site anahtari (yayin sonrasi check:live icin). */
@@ -38,6 +38,18 @@ test("tire biciminde ve bosluklarda toleransli, kelime ve proje adinda siki", ()
   assert.equal(siteKeyForDeploymentEnvironment("Production — taktikalp46-store"), "taktikalp46");
   assert.equal(siteKeyForDeploymentEnvironment(`  Production   ${EN_DASH}   taktikalp46-store  `), "taktikalp46");
   assert.equal(siteKeyForDeploymentEnvironment(`Production ${EN_DASH} TAKTIKALP46-STORE`), null);
+});
+
+test("isProductionEnvironment: bilinmeyen proje de production sayilir, Preview ve bos ad sayilmaz", () => {
+  assert.equal(isProductionEnvironment(`Production ${EN_DASH} taktikalp46-store`), true);
+  assert.equal(isProductionEnvironment(`Production ${EN_DASH} baska-proje`), true);
+  assert.equal(isProductionEnvironment("  Production - yeniden-adlandirilmis"), true);
+  assert.equal(isProductionEnvironment("Production"), true);
+  assert.equal(isProductionEnvironment(`Preview ${EN_DASH} taktikalp46-store`), false);
+  assert.equal(isProductionEnvironment(`Productions ${EN_DASH} taktikalp46-store`), false);
+  assert.equal(isProductionEnvironment(`production ${EN_DASH} taktikalp46-store`), false);
+  assert.equal(isProductionEnvironment(""), false);
+  assert.equal(isProductionEnvironment(undefined as unknown as string), false);
 });
 
 test("her sitenin vercelProject degeri dolu ve benzersiz; eslesme kayittan uretilir", () => {

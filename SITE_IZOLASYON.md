@@ -57,8 +57,8 @@ MB Digital Boost bir ajanstır. Tek repo ve tek platform Supabase'i kullanılır
     - `npm run check:live -- <siteKey>` çalıştırılır.
     - Sitenin sitemap'indeki bütün sayfalarda başka sitelerin adı, domaini, telefonu, e-postası geçmemeli.
     - canonical / og:url / og:image yalnız kendi domainini göstermeli.
-    - HTTP durumları da denetlenir. Mağaza ve kurumsal sitelerde: robots ve sitemap 200 olmalı, sitemap boş olmamalı, sitemap'teki sayfalar 200 dönmeli, olmayan bir sayfa gerçek 404 vermeli (yumuşak 404 hata sayılır). Panelde yalnız kök sayfa açılıyor mu diye bakılır (olmayan bir panel yolu girişe yönlendirir).
-    - **Panel ve mağaza production yayınlarından sonra bu kontrol otomatik çalışır** (`.github/workflows/check-live.yml`: Vercel başarılı bir `Production – <proje>` dağıtımı bildirince; canlının yeni sürümü sunması için 45 sn bekler, en çok 3 deneme yapar, üçü de başarısızsa iş akışı kırmızı olur). Kırmızı sonuç elle incelenir.
+    - HTTP durumları da denetlenir. Mağaza ve kurumsal sitelerde: robots ve sitemap 200 olmalı, sitemap boş olmamalı, sitemap'teki sayfalar 200 dönmeli ve yönlendirmesiz olmalı (sitemap güncel adresi listeler), olmayan bir sayfa gerçek 404 vermeli (yumuşak 404 hata sayılır). Panelde yalnız kök sayfa açılıyor mu diye bakılır (olmayan bir panel yolu girişe yönlendirir).
+    - **Panel ve mağaza production yayınlarından sonra bu kontrol otomatik çalışır** (`.github/workflows/check-live.yml`: Vercel başarılı bir `Production – <proje>` dağıtımı bildirince; canlının yeni sürümü sunması için 45 sn bekler, en çok 3 deneme yapar, üçü de başarısızsa iş akışı kırmızı olur). Kırmızıda iş akışı GitHub'da bir issue açar ve repo sahibine (ve yayınlanan commit'in yazarına) atar; aynı başlıkta açık issue varsa yenisini açmaz, yorum ekler. Production olduğu halde site kaydında (`vercelProject`) bulunmayan bir proje de kırmızıdır. Kırmızı sonuç elle incelenir.
     - **Petra'da otomatik çalışmaz** (`petra-production` dalında iş akışı dosyası yok; oraya eklenmez). Her Petra yayınından sonra `main`'den elle çalıştırılır: `npm run check:live -- petra`.
 
 ## 3. Otomatik korumalar (kodda — kaldırılmaz, zayıflatılmaz)

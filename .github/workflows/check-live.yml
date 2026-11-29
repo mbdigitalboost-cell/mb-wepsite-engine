@@ -4,8 +4,13 @@
 # gönderir. Bu iş akışı ortam adından siteyi bulur (lib/sites/deployment-site.ts) ve
 # `npm run check:live -- <site>` çalıştırır: sızıntı taraması + HTTP durum denetimi.
 #
-# Gizli anahtar YOK; denetim yalnız GET isteği yapar. Olay alanları komuta
+# Dış gizli anahtar YOK; denetim yalnız GET isteği yapar. Olay alanları komuta
 # gömülmez, `env:` ile ortam değişkeni olarak okunur.
+#
+# Kırmızıda haber: iş başarısız olursa GitHub'da bir issue açılır (ya da aynı
+# başlıkta açık issue varsa ona yorum eklenir) ve repo sahibine + yayınlanan
+# commit'in yazarına atanır. Bunun için yalnız iş akışının kendi GITHUB_TOKEN'ı
+# ve `issues: write` izni kullanılır.
 #
 # Petra'nın production dalında (`petra-production`) bu dosya yoktur, bu yüzden
 # Petra yayınlarında çalışmaz; Petra için denetim elle yapılır:
@@ -17,6 +22,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   check-live:
@@ -29,12 +35,15 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Kodu al (olayın commit'i)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Node kur
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
+          package-manager-cache: false
 
       # Denetim yalnız Node'un yerleşik modüllerini ve repo dosyalarını kullanır; bağımlılık kurulumu (npm ci) gerekmez.
       - name: Site anahtarını bul
@@ -65,3 +74,59 @@ jobs:
           done
           echo "::error::check:live üç denemede de başarısız ($CHECK_SITE). Canlıyı elle kontrol edin."
           exit 1
+
+      # Yalnız önceki adımlardan biri başarısız olduysa çalışır (temiz yayında atlanır).
+      - name: Kırmızıda issue aç ya da yorum ekle
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          DEPLOYMENT_ENVIRONMENT: ${{ github.event.deployment_status.environment }}
+          DEPLOY_SHA: ${{ github.event.deployment.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITLE="check:live kırmızı: $DEPLOYMENT_ENVIRONMENT"
+          BODY="Yayın sonrası canlı denetim başarısız oldu.
+
+          - Ortam: $DEPLOYMENT_ENVIRONMENT
+          - Commit: $DEPLOY_SHA
+          - Çalıştırma (bulgular burada): $RUN_URL
+
+          Canlıyı elle kontrol edin: npm run check:live -- <site>"
+
+          # Aynı başlıkta açık issue var mı? (başlık birebir karşılaştırılır)
+          EXISTING="$(gh issue list --state open --limit 200 --json number,title | TITLE="$TITLE" node -e '
+            let text = "";
+            process.stdin.on("data", (chunk) => (text += chunk));
+            process.stdin.on("end", () => {
+              const match = JSON.parse(text || "[]").find((issue) => issue.title === process.env.TITLE);
+              if (match) console.log(match.number);
+            });
+          ')"
+
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --body "$BODY"
+            echo "Açık issue #$EXISTING bulundu; yorum eklendi."
+            exit 0
+          fi
+
+          # Atanacaklar: repo sahibi + yayınlanan commit'in GitHub yazarı (bot değilse).
+          AUTHOR="$(gh api "repos/$GH_REPO/commits/$DEPLOY_SHA" --jq '.author.login // empty' 2>/dev/null || true)"
+          case "$AUTHOR" in *"[bot]") AUTHOR="" ;; esac
+          BOTH="$REPO_OWNER"
+          if [ -n "$AUTHOR" ] && [ "$AUTHOR" != "$REPO_OWNER" ]; then BOTH="$REPO_OWNER,$AUTHOR"; fi
+
+          # Atama reddedilirse (hesap atanamıyorsa) daha dar listeyle, en sonda atamasız açılır.
+          for ASSIGNEES in "$BOTH" "$REPO_OWNER" ""; do
+            if [ -n "$ASSIGNEES" ]; then
+              if gh issue create --title "$TITLE" --body "$BODY" --assignee "$ASSIGNEES"; then
+                echo "Issue açıldı; atanan: $ASSIGNEES"
+                exit 0
+              fi
+            else
+              gh issue create --title "$TITLE" --body "$BODY"
+              echo "Issue atamasız açıldı (atama reddedildi)."
+              exit 0
+            fi
+          done

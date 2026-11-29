@@ -4,15 +4,21 @@
 // Girdi yalnız ortam değişkenidir (olay metni komut satırına gömülmez).
 // Çıktı: site biliniyorsa `site=<anahtar>` satırı ($GITHUB_OUTPUT varsa oraya,
 // yoksa stdout'a). Bilinmiyorsa (Preview, bilinmeyen proje) Türkçe bir atlama
-// satırı yazar, çıktı üretmez ve 0 ile çıkar.
+// satırı yazar, çıktı üretmez ve 0 ile çıkar. Production olduğu halde kayıtta
+// (lib/sites/registry.ts → vercelProject) bulunmayan proje ise HATAdır: 1 ile çıkar.
 import { appendFileSync } from "node:fs";
-import { siteKeyForDeploymentEnvironment } from "../lib/sites/deployment-site.ts";
+import { isProductionEnvironment, siteKeyForDeploymentEnvironment } from "../lib/sites/deployment-site.ts";
 
 const environment = process.env.DEPLOYMENT_ENVIRONMENT ?? "";
 const siteKey = siteKeyForDeploymentEnvironment(environment);
 
+if (!siteKey && isProductionEnvironment(environment)) {
+  console.log(`::error::"${environment}" bir production ortamı ama site kaydında (lib/sites/registry.ts → vercelProject) karşılığı yok. Proje adı değiştiyse kaydı güncelleyin; bu yayın denetlenmedi.`);
+  process.exit(1);
+}
+
 if (!siteKey) {
-  console.log(`Atlandı: "${environment}" ortamı için denetlenecek bir production sitesi yok (Preview, bilinmeyen proje ya da boş ad).`);
+  console.log(`Atlandı: "${environment}" bir production ortamı değil (Preview ya da boş ad); denetim yapılmaz.`);
   process.exit(0);
 }
 
