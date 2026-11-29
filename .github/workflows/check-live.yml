@@ -18,10 +18,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: check-live-${{ github.event.deployment_status.environment || github.event.deployment.environment }}
-  cancel-in-progress: false
-
 jobs:
   check-live:
     # Ön süzgeç: yalnız başarılı production dağıtımları. Asıl karar
@@ -40,9 +36,7 @@ jobs:
         with:
           node-version: 24
 
-      - name: Bağımlılıkları kur
-        run: npm ci
-
+      # Denetim yalnız Node'un yerleşik modüllerini ve repo dosyalarını kullanır; bağımlılık kurulumu (npm ci) gerekmez.
       - name: Site anahtarını bul
         id: resolve
         env:
