@@ -17,10 +17,10 @@ const FIELD = `${adminFieldClasses} w-full`;
 const LABEL = "mb-1 block text-[var(--admin-muted)]";
 
 /**
- * Pazarlama > "İndirim oluştur" formu. Alıcı tek bir seçimle belirlenir
- * (`sc:<id>` ya da `guest:<e-posta|telefon>`); gizli alanlar seçimden
- * türetilir. Alan adları Müşteriler sayfasındaki satır içi formla aynıdır,
- * işlem de aynıdır (createDiscountAction).
+ * Pazarlama > "İndirim oluştur" formu. Alıcı tek bir seçimle belirlenir;
+ * seçeneğin değeri abone satırının anahtarıdır, gizli alanlar sunucuda kurulan
+ * seçeneğin `fields` değerinden gelir. Alan adları Müşteriler sayfasındaki
+ * satır içi formla aynıdır, işlem de aynıdır (createDiscountAction).
  */
 export function DiscountCreateForm({
   action,

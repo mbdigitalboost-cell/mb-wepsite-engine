@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DISCOUNT_STATE_LABELS, discountState, discountValueLabel, recipientFieldsForRow, recipientToFormFields, safeReturnTo } from "../components/dashboard/marketing/discounts-view.ts";
+import { DISCOUNT_STATE_LABELS, discountState, discountValueLabel, recipientFieldsForRow, safeReturnTo } from "../components/dashboard/marketing/discounts-view.ts";
 
 const B = "/dashboard/customers/c1/stores/s1";
 const DEFAULT = `${B}/subscribers`;
@@ -29,29 +29,6 @@ test("returnTo: ek kenar durumlar", () => {
   assert.equal(safeReturnTo(B, `${B}/marketing?x=a\\b`), DEFAULT);
   // Kırpılır.
   assert.equal(safeReturnTo(B, `  ${B}/marketing  `), `${B}/marketing`);
-});
-
-test("alıcı seçici", () => {
-  assert.deepEqual(recipientToFormFields("sc:3f1e2d4c-1111-4222-8333-444455556666"), {
-    targetKind: "registered",
-    storeCustomerId: "3f1e2d4c-1111-4222-8333-444455556666",
-    guestEmail: "",
-    guestPhone: "",
-  });
-  assert.deepEqual(recipientToFormFields("guest:ali@example.com"), { targetKind: "guest", storeCustomerId: "", guestEmail: "ali@example.com", guestPhone: "" });
-  assert.deepEqual(recipientToFormFields("guest:05551234567"), { targetKind: "guest", storeCustomerId: "", guestEmail: "", guestPhone: "05551234567" });
-  assert.equal(recipientToFormFields("sc:abc"), null);
-  assert.equal(recipientToFormFields("x:1"), null);
-});
-
-test("alıcı seçici: ek kenar durumlar", () => {
-  assert.deepEqual(recipientToFormFields("guest:+905551234567"), { targetKind: "guest", storeCustomerId: "", guestEmail: "", guestPhone: "+905551234567" });
-  assert.equal(recipientToFormFields("guest:"), null);
-  assert.equal(recipientToFormFields("guest:abc"), null);
-  assert.equal(recipientToFormFields("guest:0555 123 45 67"), null);
-  assert.equal(recipientToFormFields("sc:"), null);
-  assert.equal(recipientToFormFields(""), null);
-  assert.equal(recipientToFormFields("3f1e2d4c-1111-4222-8333-444455556666"), null);
 });
 
 test("indirim durumu ve etiketi", () => {

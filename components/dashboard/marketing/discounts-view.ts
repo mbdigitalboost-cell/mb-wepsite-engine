@@ -53,29 +53,6 @@ export function safeReturnTo(base: string, raw: unknown): string {
   return fallback;
 }
 
-/** "sc:<uuid>" (kayıtlı müşteri) ya da "guest:<e-posta|telefon>" (misafir). */
-export type RecipientValue = string;
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const PHONE = /^[0-9+]+$/;
-
-export function recipientToFormFields(
-  v: RecipientValue,
-): { targetKind: "registered" | "guest"; storeCustomerId: string; guestEmail: string; guestPhone: string } | null {
-  if (v.startsWith("sc:")) {
-    const id = v.slice(3);
-    if (!UUID.test(id)) return null;
-    return { targetKind: "registered", storeCustomerId: id, guestEmail: "", guestPhone: "" };
-  }
-  if (v.startsWith("guest:")) {
-    const contact = v.slice(6);
-    if (contact.includes("@")) return { targetKind: "guest", storeCustomerId: "", guestEmail: contact, guestPhone: "" };
-    if (PHONE.test(contact)) return { targetKind: "guest", storeCustomerId: "", guestEmail: "", guestPhone: contact };
-    return null;
-  }
-  return null;
-}
-
 export interface RecipientFormFields {
   targetKind: "registered" | "guest";
   storeCustomerId: string;
