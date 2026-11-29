@@ -32,7 +32,7 @@ export interface StatusFinding {
 }
 
 export interface StatusInput {
-  site: { key: string; kind: "store" | "corporate" | "panel"; canonicalOrigin: string };
+  site: { key: string; kind: "store" | "corporate" | "panel" | "saas"; canonicalOrigin: string };
   robots: FetchedPage;
   sitemap: FetchedPage;
   sitemapPageCount: number;
@@ -69,9 +69,18 @@ export function statusFindings(input: StatusInput): StatusFinding[] {
   const findings: StatusFinding[] = [];
   const add = (url: string, detail: string) => findings.push({ kind: "durum", url, detail });
 
-  if (site.kind === "panel") {
+  if (site.kind === "panel" || site.kind === "saas") {
+    // saas: sitemap'i yoktur (robots her şeyi kapatır); kök sayfa (giriş
+    // ekranı) 200 olmalı. Panelden farkı: markalı 404'ü vardır ve denetlenir.
     for (const page of pages) {
-      if (page.status !== 0 && page.status !== 200) add(page.url, `panel kök sayfası sonunda ${page.status} döndü (200 bekleniyor)`);
+      if (page.status !== 0 && page.status !== 200) add(page.url, `${site.kind} kök sayfası sonunda ${page.status} döndü (200 bekleniyor)`);
+    }
+    if (site.kind === "saas") {
+      if (notFound.status === 200) {
+        add(notFound.url, "yumuşak 404: var olmayan sayfa 200 döndü (404 bekleniyor)");
+      } else if (notFound.status !== 0 && notFound.status !== 404) {
+        add(notFound.url, `var olmayan sayfa ${notFound.status} döndü (404 bekleniyor)`);
+      }
     }
     return findings;
   }

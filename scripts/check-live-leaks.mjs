@@ -106,7 +106,9 @@ await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 // HTTP durum kuralları (lib/sites/live-status.ts): sitemap 200, sitemap sayfaları
 // 200 + yönlendirmesiz, yumuşak 404, boş sitemap. Panelde yalnız kök sayfa 200.
 {
-  const statusPages = site.kind === "panel" ? [rootPage] : [...sitemapPages];
+  // saas: sitemap'i yok (robots kapalı) → panel gibi yalnız kök adres denetlenir;
+  // marka taraması ise panelin aksine saas sayfalarına UYGULANIR (yukarıda).
+  const statusPages = site.kind === "panel" || site.kind === "saas" ? [rootPage] : [...sitemapPages];
   const byFetchUrl = new Map([...fetched].map(([page, result]) => [result.url, page]));
   const durum = statusFindings({
     site,

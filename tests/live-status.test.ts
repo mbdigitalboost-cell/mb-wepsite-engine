@@ -7,6 +7,7 @@ import { statusFindings, type FetchedPage } from "../lib/sites/live-status.ts";
 const STORE = { key: "ornek-magaza", kind: "store" as const, canonicalOrigin: "https://magaza.example" };
 const CORPORATE = { key: "ornek-kurumsal", kind: "corporate" as const, canonicalOrigin: "https://kurumsal.example" };
 const PANEL = { key: "ornek-panel", kind: "panel" as const, canonicalOrigin: "https://panel.example" };
+const SAAS = { key: "ornek-saas", kind: "saas" as const, canonicalOrigin: "https://saas.example" };
 
 const ok = (url: string): FetchedPage => ({ url, status: 200, finalUrl: url });
 const notFoundPage = (origin: string): FetchedPage => ({ url: `${origin}/yok`, status: 404, finalUrl: `${origin}/yok` });
@@ -150,6 +151,40 @@ test("bulunmayan sayfa 500 dönerse de bulgu (404 beklenir)", () => {
   const findings = statusFindings(input);
   assert.equal(findings.length, 1);
   assert.ok(findings[0].detail.includes("404"), findings[0].detail);
+});
+
+test("saas: kök 200 + gerçek 404 → bulgu yok; robots/sitemap için kural yok", () => {
+  const origin = SAAS.canonicalOrigin;
+  const findings = statusFindings({
+    site: SAAS,
+    robots: { url: `${origin}/robots.txt`, status: 404, finalUrl: `${origin}/robots.txt` },
+    sitemap: { url: `${origin}/sitemap.xml`, status: 404, finalUrl: `${origin}/sitemap.xml` },
+    sitemapPageCount: 0,
+    pages: [ok(`${origin}/`)],
+    notFound: notFoundPage(origin),
+  });
+  assert.deepEqual(findings, []);
+});
+
+test("saas: kök 200 değilse bulgu; yumuşak 404 bulgu (panelden farkı: markalı 404 denetlenir)", () => {
+  const origin = SAAS.canonicalOrigin;
+  const base = {
+    site: SAAS,
+    robots: ok(`${origin}/robots.txt`),
+    sitemap: ok(`${origin}/sitemap.xml`),
+    sitemapPageCount: 0,
+    notFound: notFoundPage(origin),
+  };
+  const broken = statusFindings({ ...base, pages: [{ url: `${origin}/`, status: 500, finalUrl: `${origin}/` }] });
+  assert.equal(broken.length, 1);
+  assert.ok(broken[0].detail.includes("500"), broken[0].detail);
+  const soft404 = statusFindings({
+    ...base,
+    pages: [ok(`${origin}/`)],
+    notFound: { url: `${origin}/yok`, status: 200, finalUrl: `${origin}/yok` },
+  });
+  assert.equal(soft404.length, 1);
+  assert.ok(soft404[0].detail.includes("yumuşak 404"), soft404[0].detail);
 });
 
 test("panel: kök sayfa sonunda 200 değilse bulgu; yönlendirme bulgu değil", () => {

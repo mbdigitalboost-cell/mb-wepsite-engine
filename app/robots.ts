@@ -12,7 +12,9 @@ import { getCurrentSite } from "@/lib/sites/current";
 export default function robots(): MetadataRoute.Robots {
   const site = getCurrentSite();
 
-  if (site.kind === "panel") {
+  if (site.kind === "panel" || site.kind === "saas") {
+    // saas: uygulamanın kendisi (giriş ekranı) indekslenmez; herkese açık
+    // satış sayfası geldiğinde bu kural o siteye göre açılır.
     return { rules: [{ userAgent: "*", disallow: "/" }] };
   }
 

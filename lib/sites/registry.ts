@@ -17,7 +17,13 @@
  * Yeni site eklemek: docs/YENI_SITE_EKLEME.md.
  */
 
-export type SiteKind = "panel" | "store" | "corporate";
+/**
+ * "saas": platformun sattığı çok kiracılı web uygulaması (tek domain, çok
+ * müşteri). Mağaza/kurumsal gibi tek müşterinin sitesi değildir; panel gibi
+ * iç panel de değildir. Sayfaları app/sites/<key>/** altında durur ve
+ * route-policy kökü oraya rewrite eder (mağazaların /store/<slug> modeli).
+ */
+export type SiteKind = "panel" | "store" | "corporate" | "saas";
 
 export interface SiteDefinition {
   /** Vercel projesindeki SITE_KEY değeri. Küçük harf, benzersiz. */

@@ -119,6 +119,42 @@ for (const [key, pathname, expected] of MATRIX) {
   });
 }
 
+// saas türü — jenerik davranış (kayıt gerektirmez): kök ve her temiz yol
+// /sites/<key> altına rewrite; iç adres doğrudan gelirse temiz adrese 308;
+// admin yolları panele; /store, yabancı /sites ve sahipsiz /api kapalı.
+const SAAS: SiteDefinition = {
+  key: "ornek-saas",
+  kind: "saas",
+  displayName: "Örnek SaaS",
+  canonicalOrigin: "https://ornek-saas.vercel.app",
+  deployBranch: "main",
+  vercelProject: "ornek-saas",
+  leakTokens: [],
+};
+const saasNotFound: RouteDecision = { type: "notFound", rewriteTo: "/sites/ornek-saas/__404" };
+const SAAS_MATRIX: Array<[string, RouteDecision]> = [
+  ["/", rewrite("/sites/ornek-saas")],
+  ["/panel", rewrite("/sites/ornek-saas/panel")],
+  ["/olmayan-sayfa", rewrite("/sites/ornek-saas/olmayan-sayfa")],
+  ["/sites/ornek-saas", redirect("/", 308)],
+  ["/sites/ornek-saas/panel", redirect("/panel", 308)],
+  ["/sites/baska-uygulama/panel", saasNotFound],
+  ["/store", saasNotFound],
+  ["/store/taktikalp46", saasNotFound],
+  ["/dashboard", redirect(`${PANEL}/dashboard`, 308)],
+  ["/login", redirect(`${PANEL}/login`, 308)],
+  ["/api/webhooks/iyzico", saasNotFound],
+  ["/api/bilinmeyen", saasNotFound],
+  ["/robots.txt", next],
+  ["/sitemap.xml", next],
+  ["/_next/static/chunks/a.js", next],
+];
+for (const [pathname, expected] of SAAS_MATRIX) {
+  test(`saas ${pathname}`, () => {
+    assert.deepEqual(decideRoute({ site: SAAS, pathname }), expected);
+  });
+}
+
 test("every app/api route has an owner in API_ROUTE_OWNERS (and vice versa)", () => {
   const found: string[] = [];
   const walk = (dir: string) => {

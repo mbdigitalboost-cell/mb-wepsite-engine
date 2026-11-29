@@ -79,9 +79,14 @@ function storeSlugOf(pathname: string): string | null {
   return slug ? slug : null;
 }
 
-/** Bir sitenin markalı 404'ünü üreten iç yol. Mağaza: kendi segmentindeki catch-all (app/store/[storeSlug]/[...unknownPath]). */
+/** SaaS sitesinin iç kök yolu: app/sites/<key> oradan sunulur. */
+function saasBasePath(site: SiteDefinition): string | null {
+  return site.kind === "saas" ? `/sites/${site.key}` : null;
+}
+
+/** Bir sitenin markalı 404'ünü üreten iç yol. Mağaza: kendi segmentindeki catch-all (app/store/[storeSlug]/[...unknownPath]); saas: app/sites/<key>/[...unknownPath]. */
 export function notFoundRewriteFor(site: SiteDefinition): string {
-  const base = storeBasePath(site);
+  const base = storeBasePath(site) ?? saasBasePath(site);
   return base ? `${base}/__404` : "/__404";
 }
 
@@ -129,6 +134,22 @@ export function decideRoute({ site, pathname }: { site: SiteDefinition; pathname
     // (app/store/[storeSlug]/hesap/sifremi-unuttum/actions.ts → /auth/callback?next=/hesap/sifre-guncelle).
     if (pathname === "/auth/callback") return { type: "next" };
     return notFound(site);
+  }
+
+  if (site.kind === "saas") {
+    const base = saasBasePath(site);
+    if (!base) return notFound(site);
+    // Başka sitelerin mağazaları ve kökteki kurumsal/mağaza segmentleri kapalı.
+    if (matchesPrefix(pathname, "/store")) return notFound(site);
+    // İç adres doğrudan gelirse (yer imi, kopyalanan link) → temiz adrese kalıcı.
+    if (matchesPrefix(pathname, base)) {
+      const clean = pathname.slice(base.length) || "/";
+      return { type: "redirect", target: clean, status: 308 };
+    }
+    // Başka bir saas sitesinin iç adresi bu domainde görünmez.
+    if (matchesPrefix(pathname, "/sites")) return notFound(site);
+    // Temiz adres → app/sites/<key> altındaki iç route (mağazaların Faz 29 modeli).
+    return { type: "rewrite", target: pathname === "/" ? base : `${base}${pathname}` };
   }
 
   // corporate: kendi kök rotaları açık; başka sitelerin mağazaları kapalı.

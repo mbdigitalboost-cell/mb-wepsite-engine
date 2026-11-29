@@ -11,6 +11,8 @@ import { getStoreSitemapRecords } from "@/lib/commerce/public/sitemap-data";
  *    aktif ürünler, ürünü olan markalar (lib/sites/store-sitemap.ts).
  *  - corporate (petra): bugünkü üretici aynen, canonicalOrigin ile.
  *  - panel: boş (indekslenecek sayfası yok; robots her şeyi kapatır).
+ *  - saas: boş (uygulama giriş ekranı; robots her şeyi kapatır — satış
+ *    sayfası geldiğinde o siteyle birlikte açılır).
  * Her istekte üretilir (önbellek yok): yeni ürün ve adres (slug) değişikliği
  * sitemap'e redeploy beklemeden girer. Panel ayrı bir Vercel projesi olduğu
  * için mağaza projesinin önbelleğini panelden temizleyemeyiz; zamana bağlı
