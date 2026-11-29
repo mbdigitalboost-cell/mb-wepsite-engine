@@ -103,16 +103,17 @@ export const SITES: readonly SiteDefinition[] = [
   {
     // KârPanel — platformun sattığı çok kiracılı kâr takip SaaS'ı
     // (docs/karpanel/prototip-v15.html; plan: Cowork claude/KARPANEL_SITE_EKLEME_PLAN.md).
-    // Domain kararı verilene dek vercel.app adresiyle yayınlanır. "MB Digital
+    // Domain kararı verilene dek vercel.app adresiyle yayınlanır
+    // (karpanel.vercel.app globalde doluydu → karpanel-app). "MB Digital
     // Boost" KârPanel sayfalarında bilinçli olarak geçer (ürün markalaması) —
     // ALLOWED_EVERYWHERE zaten izin verir, baseline istisnası gerekmez.
     key: "karpanel",
     kind: "saas",
     displayName: "KârPanel",
-    canonicalOrigin: "https://karpanel.vercel.app",
+    canonicalOrigin: "https://karpanel-app.vercel.app",
     deployBranch: "main",
     vercelProject: "karpanel",
-    leakTokens: ["kârpanel", "karpanel", "karpanel.vercel.app"],
+    leakTokens: ["kârpanel", "karpanel", "karpanel-app.vercel.app"],
   },
 ];
 
