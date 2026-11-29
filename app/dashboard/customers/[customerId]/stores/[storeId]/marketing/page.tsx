@@ -4,7 +4,7 @@ import { requireStoreEditorAccess } from "@/lib/auth/require-store-access";
 import { getCurrentMemberships } from "@/lib/auth/get-memberships";
 import { isStoreAdminTierRole } from "@/lib/auth/roles";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getStoreSubscribers, type SubscriberRow } from "@/lib/commerce/subscribers";
+import { getStoreSubscribers } from "@/lib/commerce/subscribers";
 import { countDiscountUsageForAdmin } from "@/lib/commerce/discounts";
 import { formatPrice } from "@/lib/utils/format-price";
 import type { CustomerDiscountType, CustomerDiscountValueType } from "@/lib/supabase/types";
@@ -14,7 +14,7 @@ import { NoticeBox } from "@/components/dashboard/ui/notice-box";
 import { StatusPill, type StatusPillVariant } from "@/components/dashboard/ui/status-pill";
 import { adminButtonClasses } from "@/components/dashboard/ui/button-classes";
 import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "@/components/dashboard/marketing/discount-messages";
-import { DISCOUNT_STATE_LABELS, discountState, discountValueLabel, type DiscountState } from "@/components/dashboard/marketing/discounts-view";
+import { DISCOUNT_STATE_LABELS, discountState, discountValueLabel, recipientOptionValue, type DiscountState } from "@/components/dashboard/marketing/discounts-view";
 import { createDiscountAction, deactivateDiscountAction } from "../subscribers/actions";
 import { DiscountCreateForm, type RecipientOption } from "./discount-create-form";
 
@@ -61,12 +61,6 @@ const DISCOUNT_PILL_VARIANT: Record<DiscountState, StatusPillVariant> = {
   expired: "warning",
   inactive: "neutral",
 };
-
-function recipientOptionValue(row: SubscriberRow): string | null {
-  if (row.kind === "registered" && row.storeCustomerId) return `sc:${row.storeCustomerId}`;
-  const contact = row.email ?? row.phone;
-  return contact ? `guest:${contact}` : null;
-}
 
 /**
  * Pazarlama: indirim listesi, indirim oluşturma ve takip özeti. Müşteriler

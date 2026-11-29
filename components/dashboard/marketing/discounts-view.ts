@@ -75,3 +75,22 @@ export function recipientToFormFields(
   }
   return null;
 }
+
+/**
+ * Alıcı seçicideki seçenek değeri. Misafir telefonu serbest metindir
+ * (boşluk, tire, parantez olabilir); `recipientToFormFields` yalnız rakam ve
+ * "+" kabul ettiği için burada aynı kümeye indirilir. Gönderilemeyecek
+ * alıcı için null döner (seçenek çizilmez).
+ */
+export function recipientOptionValue(row: {
+  kind: "registered" | "guest";
+  storeCustomerId: string | null;
+  email: string | null;
+  phone: string | null;
+}): RecipientValue | null {
+  if (row.kind === "registered") return row.storeCustomerId ? `sc:${row.storeCustomerId}` : null;
+  const email = row.email?.trim() ?? "";
+  if (email) return `guest:${email}`;
+  const phone = (row.phone ?? "").replace(/[^0-9+]/g, "");
+  return phone ? `guest:${phone}` : null;
+}

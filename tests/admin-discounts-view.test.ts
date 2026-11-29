@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DISCOUNT_STATE_LABELS, discountState, discountValueLabel, recipientToFormFields, safeReturnTo } from "../components/dashboard/marketing/discounts-view.ts";
+import { DISCOUNT_STATE_LABELS, discountState, discountValueLabel, recipientOptionValue, recipientToFormFields, safeReturnTo } from "../components/dashboard/marketing/discounts-view.ts";
 
 const B = "/dashboard/customers/c1/stores/s1";
 const DEFAULT = `${B}/subscribers`;
@@ -66,4 +66,33 @@ test("indirim durumu ve etiketi", () => {
   assert.equal(discountValueLabel({ value_type: "fixed", value: 100 }), "₺100");
   assert.equal(discountValueLabel({ value_type: "fixed", value: 1500 }), `₺${(1500).toLocaleString("tr-TR")}`);
   assert.deepEqual(DISCOUNT_STATE_LABELS, { active: "Aktif", expired: "Süresi doldu", inactive: "Devre dışı" });
+});
+
+const SC_ID = "123e4567-e89b-12d3-a456-426614174000";
+
+test("recipientOptionValue: misafir telefonu temizlenir ve form alanlarina cevrilebilir", () => {
+  const cases: Array<[string | null, string]> = [
+    ["0555 123 45 67", "05551234567"],
+    ["(0555) 123-45-67", "05551234567"],
+    ["+90 555 123 45 67", "+905551234567"],
+  ];
+  for (const [phone, digits] of cases) {
+    const value = recipientOptionValue({ kind: "guest", storeCustomerId: null, email: null, phone });
+    assert.equal(value, `guest:${digits}`);
+    assert.deepEqual(recipientToFormFields(value as string), { targetKind: "guest", storeCustomerId: "", guestEmail: "", guestPhone: digits });
+  }
+});
+
+test("recipientOptionValue: e-posta telefona tercih edilir, uye ve bos durumlar", () => {
+  const guest = recipientOptionValue({ kind: "guest", storeCustomerId: null, email: "  a@example.com ", phone: "0555 123" });
+  assert.equal(guest, "guest:a@example.com");
+  assert.deepEqual(recipientToFormFields(guest as string), { targetKind: "guest", storeCustomerId: "", guestEmail: "a@example.com", guestPhone: "" });
+
+  const member = recipientOptionValue({ kind: "registered", storeCustomerId: SC_ID, email: "b@example.com", phone: null });
+  assert.equal(member, `sc:${SC_ID}`);
+  assert.deepEqual(recipientToFormFields(member as string), { targetKind: "registered", storeCustomerId: SC_ID, guestEmail: "", guestPhone: "" });
+
+  assert.equal(recipientOptionValue({ kind: "guest", storeCustomerId: null, email: null, phone: null }), null);
+  assert.equal(recipientOptionValue({ kind: "guest", storeCustomerId: null, email: "  ", phone: "abc" }), null);
+  assert.equal(recipientOptionValue({ kind: "registered", storeCustomerId: null, email: "b@example.com", phone: null }), null);
 });
