@@ -52,6 +52,8 @@ export async function updateStoreSettingsAction(
     metadata: { currency: parsed.data.currency, locale: parsed.data.locale, taxMode: parsed.data.taxMode },
   });
 
+  // Faz 5: form kendi alt sayfasında; merkezdeki durum satırı da yenilenir.
+  revalidatePath(`/dashboard/customers/${customerId}/stores/${storeId}/settings/general`);
   revalidatePath(`/dashboard/customers/${customerId}/stores/${storeId}/settings`);
   revalidateTag(storeSettingsTag(storeId), "max");
   return { error: null };
@@ -118,6 +120,8 @@ export async function setStoreMaintenanceModeAction(
     metadata: { maintenanceMode: parsed.data.maintenanceMode },
   });
 
+  // Faz 5: form kendi alt sayfasında; merkezdeki durum satırı da yenilenir.
+  revalidatePath(`/dashboard/customers/${customerId}/stores/${storeId}/settings/maintenance`);
   revalidatePath(`/dashboard/customers/${customerId}/stores/${storeId}/settings`);
   revalidateTag(storeSettingsTag(storeId), "max");
   return { error: null };

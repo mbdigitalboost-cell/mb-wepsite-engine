@@ -25,7 +25,9 @@ const schema = z.object({
 
 export async function updateReturnSettingsAction(customerId: string, storeId: string, formData: FormData): Promise<void> {
   const { user } = await requireStoreAdminAccess(storeId, customerId);
-  const base = `/dashboard/customers/${customerId}/stores/${storeId}/settings`;
+  // Faz 5: kart kendi alt sayfasında; sonuç oraya döner, merkezdeki durum satırı da yenilenir.
+  const hub = `/dashboard/customers/${customerId}/stores/${storeId}/settings`;
+  const base = `${hub}/returns`;
 
   const parsed = schema.safeParse({
     returnsEnabled: formData.get("returnsEnabled") === "on",
@@ -65,5 +67,6 @@ export async function updateReturnSettingsAction(customerId: string, storeId: st
   });
 
   revalidatePath(base);
+  revalidatePath(hub);
   redirect(`${base}?iade=kaydedildi`);
 }

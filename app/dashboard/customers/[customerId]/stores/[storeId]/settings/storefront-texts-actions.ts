@@ -15,7 +15,8 @@ import { parseAnnouncementLines, validateStorefrontTexts, type StorefrontTexts }
  */
 export async function updateStorefrontTextsAction(customerId: string, storeId: string, formData: FormData): Promise<void> {
   const { user } = await requireStoreAdminAccess(storeId, customerId);
-  const base = `/dashboard/customers/${customerId}/stores/${storeId}/settings`;
+  // Faz 5: kart "Mağaza vitrini → Vitrin metinleri" sayfasında; sonuç oraya döner.
+  const base = `/dashboard/customers/${customerId}/stores/${storeId}/storefront-texts`;
   const field = (name: string) => {
     const value = String(formData.get(name) ?? "").trim();
     return value.length > 0 ? value : null;

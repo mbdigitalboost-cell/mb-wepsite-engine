@@ -1,17 +1,35 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { requireStoreAccess } from "@/lib/auth/require-store-access";
+import { getCurrentMemberships } from "@/lib/auth/get-memberships";
+import { isStoreAdminTierRole, isStoreWriteRole } from "@/lib/auth/roles";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { StoreSettingsForm } from "./settings-form";
-import { MaintenanceForm } from "./maintenance-form";
-import { ReturnSettingsCard } from "./return-settings-card";
-import { StorefrontTextsCard } from "./storefront-texts-card";
-import { EmailSettingsCard } from "./email-settings-card";
 import { EditStoreForm } from "../edit-store-form";
 import { setStoreStatusAction } from "@/app/dashboard/stores/actions";
+import { AdminPageHeader } from "@/components/dashboard/ui/admin-page-header";
 import { AdminCard } from "@/components/dashboard/ui/admin-card";
+import { NoticeBox } from "@/components/dashboard/ui/notice-box";
 import { adminButtonClasses } from "@/components/dashboard/ui/button-classes";
+import { HUB_GROUPS, buildSettingsHub, type HubTone } from "@/components/dashboard/settings/settings-hub";
+import { loadSettingsHubInput } from "@/components/dashboard/settings/load-settings-hub";
 
+const TONE_CLASSES: Record<HubTone, string> = {
+  ok: "text-[#166534]",
+  warn: "text-[#92400e]",
+  off: "text-[var(--admin-muted)]",
+  unknown: "text-[var(--admin-muted)]",
+};
+
+/**
+ * Ayarlar merkezi (Admin Yenileme Faz 5): her satır bir ayar, sağında şu
+ * anki durumu. Kartların kendisi artık kendi alt sayfalarında
+ * (settings/general, maintenance, returns, email; storefront-texts).
+ *
+ * Durumlar `loadSettingsHubInput` ile okunur: her okuma kendi hatasıyla
+ * "—"ya düşer; API anahtarı, token ya da tam IBAN bu sayfaya gelmez.
+ * Satırın görünmesi yetki vermez — her hedef sayfa kendi `require*`
+ * kontrolünü yapar.
+ */
 export default async function StoreSettingsPage({
   params,
   searchParams,
@@ -22,96 +40,97 @@ export default async function StoreSettingsPage({
   const { customerId, storeId } = await params;
   const { iade, vitrin, eposta } = await searchParams;
   // `isAdmin` = platform yöneticisi (mağaza adı/adresi ve pasifleştirme yalnız ona açık; işlemler de requireAdmin ile korunur).
-  const { isAdmin } = await requireStoreAccess(storeId, customerId);
+  const { user, isAdmin, customerId: storeCustomerId } = await requireStoreAccess(storeId, customerId);
 
   const supabase = await createSupabaseServerClient();
   const { data: store } = await supabase.from("stores").select("id, name, slug, status").eq("id", storeId).eq("customer_id", customerId).maybeSingle();
   if (!store) notFound();
 
-  const { data: settings } = await supabase
-    .from("store_settings")
-    .select("currency, locale, tax_mode, maintenance_mode, maintenance_message")
-    .eq("store_id", storeId)
-    .maybeSingle();
+  const memberships = await getCurrentMemberships(user.id);
+  const inStore = memberships.filter((membership) => membership.customerId === storeCustomerId);
+  const base = `/dashboard/customers/${customerId}/stores/${storeId}`;
+  const rows = buildSettingsHub(
+    await loadSettingsHubInput(supabase, storeId, {
+      isAdmin,
+      canEdit: isAdmin || inStore.some((membership) => isStoreWriteRole(membership.role)),
+      canAdminister: isAdmin || inStore.some((membership) => isStoreAdminTierRole(membership.role)),
+    }),
+    base,
+  );
+
+  // Eski bağlantılar (yer imi, eski yönlendirme): kart artık kendi sayfasında, sonuç parametresi oraya taşınır.
+  const moved = [
+    eposta ? { label: "E-posta bildirimleri", href: `${base}/settings/email?eposta=${encodeURIComponent(eposta)}#eposta` } : null,
+    iade ? { label: "İade ayarları", href: `${base}/settings/returns?iade=${encodeURIComponent(iade)}` } : null,
+    vitrin ? { label: "Vitrin metinleri", href: `${base}/storefront-texts?vitrin=${encodeURIComponent(vitrin)}#vitrin-metinleri` } : null,
+  ].filter((item): item is { label: string; href: string } => item !== null);
 
   return (
-    <div>
-      <Link
-        href={`/dashboard/customers/${customerId}/stores/${storeId}`}
-        className="text-xs text-foreground/50 hover:text-foreground hover:underline"
-      >
-        ← {store.name}
-      </Link>
+    <div className="space-y-4">
+      <AdminPageHeader title="Ayarlar" />
 
-      <h1 className="mt-2 text-xl font-semibold tracking-tight">Ayarlar</h1>
-      <p className="mt-1 text-sm text-foreground/60">Mağazanın genel ayarları.</p>
+      {moved.map((item) => (
+        <NoticeBox key={item.href} tone="info">
+          Bu ayar artık kendi sayfasında:{" "}
+          <Link href={item.href} className="font-medium underline underline-offset-2">
+            {item.label} →
+          </Link>
+        </NoticeBox>
+      ))}
 
-      {/* Admin Yenileme Faz 4 — mağaza adı/adresi ana sayfadan buraya taşındı (form ve işlem aynı). */}
-      {isAdmin ? (
-        <div className="mt-6">
-          <AdminCard title="Mağaza adı ve adresi">
-            <EditStoreForm customerId={customerId} storeId={storeId} initialValues={{ name: store.name, slug: store.slug }} />
-            <p className="mt-3 text-xs text-[var(--admin-muted)]">Adres (slug) değişirse mağaza linkleri değişir.</p>
+      {HUB_GROUPS.map((group) => {
+        const groupRows = rows.filter((row) => row.group === group);
+        if (groupRows.length === 0) return null;
+        return (
+          <AdminCard key={group} title={group} padded={false}>
+            <ul className="divide-y divide-[var(--admin-border-soft)] border-t border-[var(--admin-border-soft)]">
+              {groupRows.map((row) => (
+                <li key={row.key}>
+                  <Link href={row.href} className="admin-focus flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3 hover:bg-[var(--admin-border-soft)]">
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium text-[var(--admin-text)]">{row.label}</span>
+                      <span className="block text-xs text-[var(--admin-muted)]">{row.description}</span>
+                    </span>
+                    <span className="flex items-center gap-3 text-sm">
+                      <span className={TONE_CLASSES[row.tone]}>{row.status}</span>
+                      <span aria-hidden="true" className="text-[var(--admin-muted)]">
+                        ›
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </AdminCard>
-        </div>
+        );
+      })}
+
+      {/* Admin Yenileme Faz 4 — mağaza adı/adresi (form ve işlem aynı). */}
+      {isAdmin ? (
+        <AdminCard title="Mağaza adı ve adresi">
+          <EditStoreForm customerId={customerId} storeId={storeId} initialValues={{ name: store.name, slug: store.slug }} />
+          <p className="mt-3 text-xs text-[var(--admin-muted)]">Adres (slug) değişirse mağaza linkleri değişir.</p>
+        </AdminCard>
       ) : null}
 
-      <div className="mt-6">
-        <StoreSettingsForm
-          customerId={customerId}
-          storeId={storeId}
-          initialValues={{
-            currency: settings?.currency ?? "TRY",
-            locale: settings?.locale ?? "tr-TR",
-            taxMode: settings?.tax_mode ?? "excluded",
-          }}
-        />
-      </div>
-
-      <div className="mt-8 border-t border-black/10 pt-6">
-        <h2 className="text-sm font-semibold tracking-tight">Bakım Modu</h2>
-        <p className="mt-1 text-xs text-foreground/50">Kritik işlem — şifre onayı gerektirir.</p>
-        <div className="mt-4">
-          <MaintenanceForm
-            customerId={customerId}
-            storeId={storeId}
-            initialValues={{
-              maintenanceMode: settings?.maintenance_mode ?? false,
-              maintenanceMessage: settings?.maintenance_message ?? "",
-            }}
-          />
-        </div>
-      </div>
-
-      {/* Faz 30 — iptal/iade ayarları. */}
-      <ReturnSettingsCard customerId={customerId} storeId={storeId} status={iade} />
-
-      {/* Faz 39 — mağazaya özel vitrin metinleri (duyuru şeridi, sayfa sonu bandı, ürün rozeti). */}
-      <StorefrontTextsCard customerId={customerId} storeId={storeId} status={vitrin} />
-
-      {/* Faz 40 — mağaza başına e-posta göndereni, bildirim adresleri, test ve son gönderimler. */}
-      <EmailSettingsCard customerId={customerId} storeId={storeId} status={eposta} />
-
       {/*
-        Admin Yenileme Faz 4 — pasifleştirme ana sayfadaki tek tıklık bağlantıdan buraya taşındı.
-        İki adımlı: önce kapalı bölüm açılır, sonra düğmeye basılır. İşlem (setStoreStatusAction) aynı.
+        Admin Yenileme Faz 4 — pasifleştirme iki adımlı: önce kapalı bölüm açılır,
+        sonra düğmeye basılır. İşlem (setStoreStatusAction) aynı.
       */}
       {isAdmin ? (
-        <div className="mt-8">
-          <AdminCard tone="warning" title="Tehlikeli bölge">
-            <details>
-              <summary className="admin-focus cursor-pointer rounded text-sm font-medium text-[#7c2d12]">
+        <AdminCard tone="warning" title="Tehlikeli bölge">
+          <details>
+            <summary className="admin-focus cursor-pointer rounded text-sm font-medium text-[#7c2d12]">
+              {store.status === "active" ? "Mağazayı pasifleştir" : "Mağazayı yeniden aktifleştir"}
+            </summary>
+            <p className="mt-3 text-sm text-[#7c2d12]">Pasif mağaza ziyaretçilere kapanır; siparişler ve veriler silinmez.</p>
+            <form action={setStoreStatusAction.bind(null, customerId, storeId, store.status === "active" ? "inactive" : "active")} className="mt-3">
+              <button type="submit" className={adminButtonClasses("danger")}>
                 {store.status === "active" ? "Mağazayı pasifleştir" : "Mağazayı yeniden aktifleştir"}
-              </summary>
-              <p className="mt-3 text-sm text-[#7c2d12]">Pasif mağaza ziyaretçilere kapanır; siparişler ve veriler silinmez.</p>
-              <form action={setStoreStatusAction.bind(null, customerId, storeId, store.status === "active" ? "inactive" : "active")} className="mt-3">
-                <button type="submit" className={adminButtonClasses("danger")}>
-                  {store.status === "active" ? "Mağazayı pasifleştir" : "Mağazayı yeniden aktifleştir"}
-                </button>
-              </form>
-            </details>
-          </AdminCard>
-        </div>
+              </button>
+            </form>
+          </details>
+        </AdminCard>
       ) : null}
     </div>
   );

@@ -12,6 +12,11 @@ function settingsPath(customerId: string, storeId: string): string {
   return `/dashboard/customers/${customerId}/stores/${storeId}/settings`;
 }
 
+/** Faz 5: e-posta kartı kendi alt sayfasında; kaydetme ve test sonucu oraya döner. */
+function emailSettingsPath(customerId: string, storeId: string): string {
+  return `${settingsPath(customerId, storeId)}/email`;
+}
+
 /**
  * Faz 40 — mağazanın e-posta ayarı (gönderen adı/adresi, yanıt adresi,
  * bildirim adresleri, tür anahtarları). Yalnız store_admin+; storeId'nin bu
@@ -22,7 +27,7 @@ function settingsPath(customerId: string, storeId: string): string {
  */
 export async function updateEmailSettingsAction(customerId: string, storeId: string, formData: FormData): Promise<void> {
   const { user } = await requireStoreAdminAccess(storeId, customerId);
-  const base = settingsPath(customerId, storeId);
+  const base = emailSettingsPath(customerId, storeId);
   const field = (name: string) => String(formData.get(name) ?? "").trim();
 
   const settings: StoreEmailSettings = {
@@ -75,13 +80,14 @@ export async function updateEmailSettingsAction(customerId: string, storeId: str
   });
 
   revalidatePath(base);
+  revalidatePath(settingsPath(customerId, storeId));
   redirect(`${base}?eposta=kaydedildi#eposta`);
 }
 
 /** "Bana test e-postası gönder" — mağazanın KAYITLI ayarıyla, oturumdaki kullanıcının adresine. */
 export async function sendTestEmailAction(customerId: string, storeId: string): Promise<void> {
   const { user } = await requireStoreAdminAccess(storeId, customerId);
-  const base = settingsPath(customerId, storeId);
+  const base = emailSettingsPath(customerId, storeId);
   const recipient = (user.email ?? "").trim();
   if (!recipient || !isValidEmail(recipient)) redirect(`${base}?eposta=test-alici#eposta`);
 
