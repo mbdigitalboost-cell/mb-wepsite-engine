@@ -19,6 +19,9 @@ import {
 } from "@/lib/commerce/reports/sales";
 import { ORDER_STATUS_LABELS } from "@/lib/commerce/order-status-labels";
 import { formatPrice } from "@/lib/utils/format-price";
+import { AdminPageHeader } from "@/components/dashboard/ui/admin-page-header";
+import { AdminCard } from "@/components/dashboard/ui/admin-card";
+import { adminButtonClasses, adminFieldClasses } from "@/components/dashboard/ui/button-classes";
 
 export const dynamic = "force-dynamic";
 
@@ -82,10 +85,7 @@ export default async function SalesReportPage({
 
   return (
     <div>
-      <Link href={base} className="text-xs text-foreground/50 hover:text-foreground hover:underline">
-        ← {store.name}
-      </Link>
-      <h1 className="mt-2 text-xl font-semibold tracking-tight">Satış Raporu</h1>
+      <AdminPageHeader title="Raporlar" back={{ href: base, label: store.name }} />
 
       <div className="mt-4 flex flex-wrap items-center gap-1.5">
         {PRESETS.map((preset) => (
@@ -93,24 +93,24 @@ export default async function SalesReportPage({
             key={preset}
             href={`?preset=${preset}${sp.group ? `&group=${sp.group}` : ""}`}
             aria-current={report.preset === preset ? "true" : undefined}
-            className={`rounded-full border px-3 py-1 text-xs ${report.preset === preset ? "border-brand-accent bg-brand-accent/10 font-semibold" : "border-black/15 hover:border-black/30"}`}
+            className={adminButtonClasses(report.preset === preset ? "primary" : "secondary")}
           >
             {PRESET_LABELS[preset]}
           </Link>
         ))}
-        <form className="ml-1 flex flex-wrap items-center gap-1.5 text-xs">
+        <form className="ml-1 flex flex-wrap items-center gap-1.5 text-sm">
           <input type="hidden" name="preset" value="custom" />
-          <input type="date" name="from" defaultValue={report.fromDay} aria-label="Başlangıç" className="h-7 rounded-md border border-black/15 bg-transparent px-2" />
+          <input type="date" name="from" defaultValue={report.fromDay} aria-label="Başlangıç" className={adminFieldClasses} />
           <span>–</span>
-          <input type="date" name="to" defaultValue={report.toDay} aria-label="Bitiş" className="h-7 rounded-md border border-black/15 bg-transparent px-2" />
+          <input type="date" name="to" defaultValue={report.toDay} aria-label="Bitiş" className={adminFieldClasses} />
           {sp.group ? <input type="hidden" name="group" value={sp.group} /> : null}
-          <button type="submit" className="h-7 rounded-md bg-brand-accent px-3 font-medium text-white">
+          <button type="submit" className={adminButtonClasses("primary")}>
             Uygula
           </button>
         </form>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-foreground/60">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--admin-muted)]">
         <p>
           {report.fromDay} – {report.toDay} · Europe/Istanbul · tarih = sipariş oluşturma tarihi · önceki dönem: aynı uzunluktaki bir önceki aralık
         </p>
@@ -120,12 +120,12 @@ export default async function SalesReportPage({
             <Link
               key={grouping}
               href={selection({ group: grouping })}
-              className={`rounded-md px-2 py-0.5 ${report.grouping === grouping ? "bg-black/10 font-semibold text-foreground" : "hover:bg-black/5"}`}
+              className={`rounded-md px-2 py-0.5 ${report.grouping === grouping ? "bg-[var(--admin-border-soft)] font-semibold text-[var(--admin-text)]" : "hover:bg-[var(--admin-border-soft)]"}`}
             >
               {GROUPING_LABELS[grouping]}
             </Link>
           ))}
-          <a href={`${base}/sales-report/export${selection({})}`} className="ml-3 rounded-md border border-black/15 px-2 py-0.5 hover:border-black/30">
+          <a href={`${base}/sales-report/export${selection({})}`} className={`ml-3 ${adminButtonClasses("secondary")}`}>
             Excel&apos;e aktar
           </a>
         </div>
@@ -136,32 +136,36 @@ export default async function SalesReportPage({
           const value = metrics[card.key] as number;
           const change = percentChange(value, previous[card.key] as number);
           return (
-            <div key={card.key} className="rounded-lg border border-black/10 p-3">
-              <p className="text-xs text-foreground/60">{card.label}</p>
-              <p className="mt-1 text-lg font-semibold">{card.money ? formatPrice(value) : value.toLocaleString("tr-TR")}</p>
-              {card.extra ? <p className="text-xs text-foreground/70">{card.extra}</p> : null}
-              <p className={`text-xs ${change === null ? "text-foreground/40" : change >= 0 ? "text-green-700" : "text-red-700"}`}>
+            <AdminCard key={card.key}>
+              <p className="text-xs text-[var(--admin-muted)]">{card.label}</p>
+              <p className="mt-1 text-lg font-semibold text-[var(--admin-text)]">{card.money ? formatPrice(value) : value.toLocaleString("tr-TR")}</p>
+              {card.extra ? <p className="text-xs text-[var(--admin-muted)]">{card.extra}</p> : null}
+              <p className={`text-xs ${change === null ? "text-[var(--admin-muted)]" : change >= 0 ? "text-green-700" : "text-red-700"}`}>
                 {change === null ? "önceki dönem: veri yok" : `${change >= 0 ? "+" : ""}${change.toLocaleString("tr-TR")}% önceki döneme göre`}
               </p>
-              <p className="mt-1 text-[11px] leading-snug text-foreground/50">{card.definition}</p>
-            </div>
+              <p className="mt-1 text-[11px] leading-snug text-[var(--admin-muted)]">{card.definition}</p>
+            </AdminCard>
           );
         })}
       </div>
 
       {metrics.awaitingCardCount > 0 ? (
-        <p className="mt-3 text-xs text-foreground/70">
+        <p className="mt-3 text-xs text-[var(--admin-muted)]">
           Kart ödemesi bekleyen: {metrics.awaitingCardCount} sipariş · {formatPrice(metrics.awaitingCardAmount)} (ödeme alınınca rapora girer)
         </p>
       ) : null}
-      <p className="mt-1 text-xs text-foreground/50">
+      <p className="mt-1 text-xs text-[var(--admin-muted)]">
         Kargo geliri ve kapıda ödeme ücreti ayrı kartlarda; net satış ürün bazlıdır. Kargo ücreti Faz 31&apos;den (Kasım 2026) önceki siparişlerde
         alınmadığı için onlarda 0&apos;dır. Test olarak işaretlenen siparişler sayılmaz.
       </p>
 
-      <section className="mt-6 rounded-lg border border-black/10 p-4">
-        <h2 className="text-sm font-semibold">Net satış — {GROUPING_LABELS[report.grouping].toLocaleLowerCase("tr")} bazında</h2>
-        <div className="mt-3 overflow-x-auto">
+      <div className="mt-6">
+      <AdminCard title={`Net satış — ${GROUPING_LABELS[report.grouping].toLocaleLowerCase("tr")} bazında`}>
+        {metrics.orderCount === 0 ? (
+          <p className="text-sm text-[var(--admin-muted)]">Bu dönemde gerçek satış yok.</p>
+        ) : (
+        <>
+        <div className="overflow-x-auto">
           <svg width={chartWidth} height={chartHeight + 24} role="img" aria-label="Dönem başına net satış sütun grafiği">
             {series.map((point, index) => {
               const height = point.net > 0 ? Math.max(2, Math.round((point.net / maxNet) * chartHeight)) : 0;
@@ -183,10 +187,10 @@ export default async function SalesReportPage({
           </svg>
         </div>
         <details className="mt-3 text-sm">
-          <summary className="cursor-pointer text-xs text-foreground/60">Tablo olarak göster</summary>
+          <summary className="cursor-pointer text-xs text-[var(--admin-muted)]">Tablo olarak göster</summary>
           <table className="mt-2 w-full text-left text-xs">
             <thead>
-              <tr className="text-foreground/60">
+              <tr className="text-[var(--admin-muted)]">
                 <th className="py-1">Dönem</th>
                 <th className="py-1 text-right">Sipariş</th>
                 <th className="py-1 text-right">Net satış</th>
@@ -194,7 +198,7 @@ export default async function SalesReportPage({
             </thead>
             <tbody>
               {series.map((point) => (
-                <tr key={point.start.toISOString()} className="border-t border-black/5">
+                <tr key={point.start.toISOString()} className="border-t border-[var(--admin-border-soft)]">
                   <td className="py-1">{point.label}</td>
                   <td className="py-1 text-right">{point.orders}</td>
                   <td className="py-1 text-right">{formatPrice(point.net)}</td>
@@ -203,17 +207,20 @@ export default async function SalesReportPage({
             </tbody>
           </table>
         </details>
-      </section>
+        </>
+        )}
+      </AdminCard>
+      </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <section className="rounded-lg border border-black/10 p-4 text-sm lg:col-span-2">
-          <h2 className="font-semibold">En çok satan 10 ürün</h2>
+        <div className="text-sm lg:col-span-2">
+        <AdminCard title="En çok satan 10 ürün">
           {top.length === 0 ? (
-            <p className="mt-2 text-xs text-foreground/60">Bu aralıkta satış yok.</p>
+            <p className="text-xs text-[var(--admin-muted)]">Bu aralıkta satış yok.</p>
           ) : (
-            <table className="mt-2 w-full text-left text-xs">
+            <table className="w-full text-left text-xs">
               <thead>
-                <tr className="text-foreground/60">
+                <tr className="text-[var(--admin-muted)]">
                   <th className="py-1">Ürün</th>
                   <th className="py-1">Varyant</th>
                   <th className="py-1 text-right">Adet</th>
@@ -222,7 +229,7 @@ export default async function SalesReportPage({
               </thead>
               <tbody>
                 {top.map((product) => (
-                  <tr key={`${product.name}-${product.variant}`} className="border-t border-black/5">
+                  <tr key={`${product.name}-${product.variant}`} className="border-t border-[var(--admin-border-soft)]">
                     <td className="py-1">{product.name}</td>
                     <td className="py-1">{product.variant ?? "—"}</td>
                     <td className="py-1 text-right">{product.quantity}</td>
@@ -232,12 +239,12 @@ export default async function SalesReportPage({
               </tbody>
             </table>
           )}
-        </section>
-        <div className="space-y-6">
-          <section className="rounded-lg border border-black/10 p-4 text-sm">
-            <h2 className="font-semibold">Ödeme yöntemi</h2>
-            <ul className="mt-2 space-y-1 text-xs">
-              {payments.length === 0 ? <li className="text-foreground/60">Veri yok.</li> : null}
+        </AdminCard>
+        </div>
+        <div className="space-y-6 text-sm">
+          <AdminCard title="Ödeme yöntemi">
+            <ul className="space-y-1 text-xs">
+              {payments.length === 0 ? <li className="text-[var(--admin-muted)]">Veri yok.</li> : null}
               {payments.map((payment) => (
                 <li key={payment.method} className="flex justify-between gap-2">
                   <span>{payment.method}</span>
@@ -247,11 +254,10 @@ export default async function SalesReportPage({
                 </li>
               ))}
             </ul>
-          </section>
-          <section className="rounded-lg border border-black/10 p-4 text-sm">
-            <h2 className="font-semibold">Durum dağılımı</h2>
-            <ul className="mt-2 space-y-1 text-xs">
-              {statuses.length === 0 ? <li className="text-foreground/60">Veri yok.</li> : null}
+          </AdminCard>
+          <AdminCard title="Durum dağılımı">
+            <ul className="space-y-1 text-xs">
+              {statuses.length === 0 ? <li className="text-[var(--admin-muted)]">Veri yok.</li> : null}
               {statuses.map((entry) => (
                 <li key={entry.status} className="flex justify-between">
                   <span>{ORDER_STATUS_LABELS[entry.status]}</span>
@@ -259,7 +265,7 @@ export default async function SalesReportPage({
                 </li>
               ))}
             </ul>
-          </section>
+          </AdminCard>
         </div>
       </div>
     </div>

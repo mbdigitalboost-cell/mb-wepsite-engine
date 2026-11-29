@@ -23,6 +23,7 @@ import { AdminTabs } from "@/components/dashboard/ui/admin-tabs";
 import { NoticeBox } from "@/components/dashboard/ui/notice-box";
 import { StatusPill, type StatusPillVariant } from "@/components/dashboard/ui/status-pill";
 import { adminButtonClasses, adminFieldClasses } from "@/components/dashboard/ui/button-classes";
+import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "@/components/dashboard/marketing/discount-messages";
 import { DISCOUNT_STATE_LABELS, discountState, discountValueLabel, type DiscountState } from "@/components/dashboard/marketing/discounts-view";
 import {
   CUSTOMERS_TABS,
@@ -57,25 +58,6 @@ function getNow(): Date {
 function formatTrDay(iso: string): string {
   return new Date(iso).toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", year: "numeric" });
 }
-
-const SUCCESS_MESSAGES: Record<string, string> = {
-  "discount-created": "İndirim tanımlandı.",
-  "discount-deactivated": "İndirim devre dışı bırakıldı.",
-  "email-sent": "E-posta gönderildi.",
-  "whatsapp-sent": "WhatsApp mesajı gönderildi.",
-};
-
-const ERROR_MESSAGES: Record<string, string> = {
-  form: "Form eksik veya geçersiz.",
-  "guest-auto": "Misafir bir abone için sadece \"kod\" tipi indirim tanımlanabilir (otomatik indirim, sadece kayıtlı hesaplar için).",
-  "code-taken": "Bu kod bu mağazada zaten kullanılıyor, farklı bir kod deneyin.",
-  "create-failed": "İndirim oluşturulamadı.",
-  "deactivate-failed": "İndirim devre dışı bırakılamadı.",
-  "email-not-sent": "E-posta gönderilemedi (sağlayıcı yapılandırılmamış olabilir).",
-  recipient: "Alıcı bu mağazanın abonesi ya da sipariş vereni değil; mesaj gönderilmedi.",
-  "no-consent": "Bu kişinin ticari ileti izni yok; kampanya mesajı gönderilmedi. Yalnız sipariş/hizmet bilgisi gönderecekseniz \"ticari ileti değildir\" kutusunu işaretleyin.",
-  "whatsapp-not-sent": "WhatsApp mesajı gönderilemedi (sağlayıcı yapılandırılmamış olabilir).",
-};
 
 const DISCOUNT_PILL_VARIANT: Record<DiscountState, StatusPillVariant> = {
   active: "success",
