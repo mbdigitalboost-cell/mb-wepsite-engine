@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { recipientToFormFields } from "@/components/dashboard/marketing/discounts-view";
+import type { RecipientFormFields } from "@/components/dashboard/marketing/discounts-view";
 import { adminButtonClasses, adminFieldClasses } from "@/components/dashboard/ui/button-classes";
 import { DiscountValueFields } from "../subscribers/discount-value-fields";
 import { DiscountMinOrderField } from "../subscribers/discount-min-order-field";
 
 export interface RecipientOption {
   value: string;
+  fields: RecipientFormFields;
   label: string;
 }
 
@@ -35,7 +36,7 @@ export function DiscountCreateForm({
   const [recipient, setRecipient] = useState("");
   const [discountType, setDiscountType] = useState<"code" | "auto">("code");
 
-  const fields = recipientToFormFields(recipient);
+  const fields = recipients.find((option) => option.value === recipient)?.fields ?? null;
   const isGuest = fields?.targetKind === "guest";
   const effectiveType = isGuest ? "code" : discountType;
 

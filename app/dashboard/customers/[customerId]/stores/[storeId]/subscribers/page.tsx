@@ -144,6 +144,8 @@ export default async function StoreSubscribersPage({
   const now = getNow();
   const storeBase = `/dashboard/customers/${customerId}/stores/${storeId}`;
   const pageHref = `${storeBase}/subscribers`;
+  /** İşlemden sonra kullanıcı aynı sekmede/filtrede kalır (safeReturnTo: aynı sayfa + sorgu). */
+  const returnHref = customersHref(pageHref, { tab: activeTab, hideTest });
 
   // Faz 33 — ticari elektronik ileti izni (siparişteki ayrı, opsiyonel onay; en son kayıt karar verir).
   const consentEvidence = await loadMarketingConsentEvidence(storeId);
@@ -270,7 +272,7 @@ export default async function StoreSubscribersPage({
                           <details>
                             <summary className={`${SUMMARY} text-[var(--admin-muted)]`}>Kaldır</summary>
                             <form action={deactivateDiscount.bind(null, discount.id)} className="mt-2 grid max-w-xs gap-2">
-                              <input type="hidden" name="returnTo" value={pageHref} />
+                              <input type="hidden" name="returnTo" value={returnHref} />
                               <p className="text-[var(--admin-muted)]">Bu kod artık kullanılamaz; geçmiş siparişler etkilenmez.</p>
                               <button type="submit" className={adminButtonClasses("danger")}>
                                 Kaldır
@@ -288,7 +290,7 @@ export default async function StoreSubscribersPage({
                           <details>
                             <summary className={SUMMARY}>İndirim Tanımla</summary>
                             <form action={createDiscount} className={SUB_FORM}>
-                              <input type="hidden" name="returnTo" value={pageHref} />
+                              <input type="hidden" name="returnTo" value={returnHref} />
                               <input type="hidden" name="targetKind" value={row.kind} />
                               {row.kind === "registered" ? (
                                 <input type="hidden" name="storeCustomerId" value={row.storeCustomerId ?? ""} />

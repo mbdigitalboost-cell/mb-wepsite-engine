@@ -35,7 +35,7 @@ export const DISCOUNT_STATE_LABELS: Record<DiscountState, string> = {
 
 export function discountValueLabel(d: Pick<DiscountRowLike, "value_type" | "value">): string {
   if (d.value_type === "percentage") return `%${d.value}`;
-  return `₺${d.value.toLocaleString("tr-TR", { maximumFractionDigits: 0 })}`;
+  return `₺${Number(d.value).toLocaleString("tr-TR", { maximumFractionDigits: 2 })}`;
 }
 
 /**
@@ -76,21 +76,28 @@ export function recipientToFormFields(
   return null;
 }
 
+export interface RecipientFormFields {
+  targetKind: "registered" | "guest";
+  storeCustomerId: string;
+  guestEmail: string;
+  guestPhone: string;
+}
+
 /**
- * Alıcı seçicideki seçenek değeri. Misafir telefonu serbest metindir
- * (boşluk, tire, parantez olabilir); `recipientToFormFields` yalnız rakam ve
- * "+" kabul ettiği için burada aynı kümeye indirilir. Gönderilemeyecek
- * alıcı için null döner (seçenek çizilmez).
+ * Alıcı seçicideki bir satırın form alanları. Müşteriler sayfasındaki satır
+ * içi formun gönderdiğiyle birebir aynıdır: kayıtlı üyede yalnız
+ * storeCustomerId, misafirde e-posta VE telefon (ham haliyle). Gönderilemeyecek
+ * satır için null döner (seçenek çizilmez).
  */
-export function recipientOptionValue(row: {
+export function recipientFieldsForRow(row: {
   kind: "registered" | "guest";
   storeCustomerId: string | null;
   email: string | null;
   phone: string | null;
-}): RecipientValue | null {
-  if (row.kind === "registered") return row.storeCustomerId ? `sc:${row.storeCustomerId}` : null;
-  const email = row.email?.trim() ?? "";
-  if (email) return `guest:${email}`;
-  const phone = (row.phone ?? "").replace(/[^0-9+]/g, "");
-  return phone ? `guest:${phone}` : null;
+}): RecipientFormFields | null {
+  if (row.kind === "registered") {
+    return row.storeCustomerId ? { targetKind: "registered", storeCustomerId: row.storeCustomerId, guestEmail: "", guestPhone: "" } : null;
+  }
+  if (!row.email && !row.phone) return null;
+  return { targetKind: "guest", storeCustomerId: "", guestEmail: row.email ?? "", guestPhone: row.phone ?? "" };
 }

@@ -14,7 +14,8 @@ import { NoticeBox } from "@/components/dashboard/ui/notice-box";
 import { StatusPill, type StatusPillVariant } from "@/components/dashboard/ui/status-pill";
 import { adminButtonClasses } from "@/components/dashboard/ui/button-classes";
 import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "@/components/dashboard/marketing/discount-messages";
-import { DISCOUNT_STATE_LABELS, discountState, discountValueLabel, recipientOptionValue, type DiscountState } from "@/components/dashboard/marketing/discounts-view";
+import { DISCOUNT_STATE_LABELS, discountState, discountValueLabel, recipientFieldsForRow, type DiscountState } from "@/components/dashboard/marketing/discounts-view";
+import { activeTools, NO_TRACKING } from "@/lib/tracking/store-tracking";
 import { createDiscountAction, deactivateDiscountAction } from "../subscribers/actions";
 import { DiscountCreateForm, type RecipientOption } from "./discount-create-form";
 
@@ -50,10 +51,6 @@ function getNow(): Date {
 
 function formatTrDate(iso: string): string {
   return new Date(iso).toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" });
-}
-
-function isOn(enabled: boolean | null | undefined, id: string | null | undefined): boolean {
-  return enabled === true && Boolean(id && id.trim().length > 0);
 }
 
 const DISCOUNT_PILL_VARIANT: Record<DiscountState, StatusPillVariant> = {
@@ -111,20 +108,34 @@ export default async function StoreMarketingPage({
   const realKeys = new Set(realSubscribers.map((row) => row.key));
   const recipients: RecipientOption[] = [];
   for (const row of allSubscribers) {
-    const value = recipientOptionValue(row);
-    if (!value) continue;
+    const fields = recipientFieldsForRow(row);
+    if (!fields) continue;
     const contact = row.email ?? row.phone ?? "—";
     const test = realKeys.has(row.key) ? "" : " (test)";
-    recipients.push({ value, label: `${row.name || "—"} · ${contact} · ${row.kind === "registered" ? "Üye" : "Misafir"}${test}` });
+    recipients.push({ value: row.key, fields, label: `${row.name || "—"} · ${contact} · ${row.kind === "registered" ? "Üye" : "Misafir"}${test}` });
   }
 
   const tracking = (trackingResult.error ? null : trackingResult.data) as TrackingFlags | null;
+  // Vitrin ve Takip sayfasıyla aynı kural (activeTools); kayıt yok / okuma hatası = hepsi kapalı.
+  const tools = activeTools(
+    tracking
+      ? {
+          ...NO_TRACKING,
+          metaPixelId: tracking.meta_pixel_id,
+          metaEnabled: tracking.meta_enabled === true,
+          ga4MeasurementId: tracking.ga4_measurement_id,
+          ga4Enabled: tracking.ga4_enabled === true,
+          googleAdsId: tracking.google_ads_id,
+          googleAdsEnabled: tracking.google_ads_enabled === true,
+        }
+      : NO_TRACKING,
+  );
   const trackingRows = [
-    { label: "Meta Pixel", on: isOn(tracking?.meta_enabled, tracking?.meta_pixel_id) },
-    { label: "Google Analytics 4", on: isOn(tracking?.ga4_enabled, tracking?.ga4_measurement_id) },
-    { label: "Google Ads", on: isOn(tracking?.google_ads_enabled, tracking?.google_ads_id) },
+    { label: "Meta Pixel", on: tools.meta },
+    { label: "Google Analytics 4", on: tools.ga4 },
+    { label: "Google Ads", on: tools.ads },
   ];
-  const anyTrackingOn = trackingRows.some((row) => row.on);
+  const anyTrackingOn = tools.any;
 
   const now = getNow();
   const storeBase = `/dashboard/customers/${customerId}/stores/${storeId}`;
@@ -238,11 +249,13 @@ export default async function StoreMarketingPage({
             <StatusPill variant={anyTrackingOn ? "info" : "neutral"}>{anyTrackingOn ? "Gösteriliyor" : "Gizli"}</StatusPill>
           </li>
         </ul>
-        <p className="mt-3 text-sm">
-          <Link href={`${storeBase}/tracking`} className="admin-focus rounded text-[var(--admin-text)] underline">
-            Kodları düzenle →
-          </Link>
-        </p>
+        {canAdminister ? (
+          <p className="mt-3 text-sm">
+            <Link href={`${storeBase}/tracking`} className="admin-focus rounded text-[var(--admin-text)] underline">
+              Kodları düzenle →
+            </Link>
+          </p>
+        ) : null}
       </AdminCard>
     </div>
   );
