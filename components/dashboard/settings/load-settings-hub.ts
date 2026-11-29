@@ -2,6 +2,7 @@ import "server-only";
 import type { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { ibanLast4, toBankTransferDetails } from "@/lib/commerce/payments/bank-transfer";
+import { getStoreBrandFallback } from "@/lib/commerce/public/store-brand-assets";
 import type { SettingsHubInput } from "./settings-hub";
 
 type ServerSupabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
@@ -43,12 +44,13 @@ function fail(message: string): never {
  * kullanıcı için yapılır; diğerlerinde satır "—" kalır. Bütün sorgular
  * `store_id` ile süzülür.
  */
-export async function loadSettingsHubInput(supabase: ServerSupabase, storeId: string, access: HubAccess): Promise<SettingsHubInput> {
+export async function loadSettingsHubInput(supabase: ServerSupabase, storeId: string, storeSlug: string, access: HubAccess): Promise<SettingsHubInput> {
   const [profile, seller, payment, shipping, settings, returns, email, legal] = await Promise.all([
     safe(async () => {
       const { data, error } = await supabase.from("store_profiles").select("logo_url, phone").eq("store_id", storeId).maybeSingle();
       if (error) fail(error.message);
-      return { hasLogo: Boolean(data?.logo_url?.trim()), phone: data?.phone ?? null };
+      // Vitrin logoyu önce buradan, yoksa mağaza tasarımının yedeğinden çözer (resolveStoreLogoUrl); durum da aynı sırayı izler.
+      return { hasLogo: Boolean(data?.logo_url?.trim()), hasFallbackLogo: Boolean(getStoreBrandFallback(storeSlug)?.logo), phone: data?.phone ?? null };
     }),
     access.canEdit
       ? safe(async () => {

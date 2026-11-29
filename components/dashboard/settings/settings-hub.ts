@@ -12,7 +12,8 @@
 export interface SettingsHubInput {
   /** Platform yöneticisi mi ("Kullanıcılar" satırı yalnız ona görünür). */
   isAdmin: boolean;
-  profile: { hasLogo: boolean; phone: string | null } | null;
+  /** `hasLogo`: panelden yüklenmiş logo. `hasFallbackLogo`: yüklenmemiş ama mağaza tasarımıyla (repo yedeği) gelen logo. */
+  profile: { hasLogo: boolean; hasFallbackLogo?: boolean; phone: string | null } | null;
   seller: { legalName: string | null; taxNumber: string | null } | null;
   payment: { iyzicoActive: boolean; iyzicoMode: "sandbox" | "live" | null; transferLast4: string | null } | null;
   shipping: { basitKargoConnected: boolean; fee: number | null; freeThreshold: number | null } | null;
@@ -76,7 +77,14 @@ export function buildSettingsHub(input: SettingsHubInput, base: string): HubRow[
     "Mağaza bilgileri",
     "Görünen ad, logo, iletişim, sosyal medya",
     `${base}/profile`,
-    input.profile ? (input.profile.hasLogo ? { status: "Logo yüklü", tone: "ok" } : { status: "Logo yok", tone: "warn" }) : UNKNOWN,
+    // Vitrinle aynı çözüm sırası: önce yüklenen logo, yoksa tasarımla gelen, yoksa yok.
+    input.profile
+      ? input.profile.hasLogo
+        ? { status: "Logo yüklü", tone: "ok" }
+        : input.profile.hasFallbackLogo
+          ? { status: "Logo var (tasarımla geliyor)", tone: "ok" }
+          : { status: "Logo yok", tone: "warn" }
+      : UNKNOWN,
   );
   add(
     "seller",

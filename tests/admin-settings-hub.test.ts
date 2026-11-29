@@ -32,6 +32,19 @@ test("bugünkü mağaza durumu", () => {
   assert.equal(r.users, undefined); // admin değil
 });
 
+test("logo durumu: yüklü, tasarımla geliyor, yok", () => {
+  const profileRow = (profile: SettingsHubInput["profile"]) => buildSettingsHub({ ...full, profile }, B).find((x) => x.key === "profile")!;
+  const uploaded = profileRow({ hasLogo: true, hasFallbackLogo: true, phone: null });
+  assert.equal(uploaded.status, "Logo yüklü"); // yüklenen logo, tasarım yedeğinden önce gelir
+  assert.equal(uploaded.tone, "ok");
+  const fallback = profileRow({ hasLogo: false, hasFallbackLogo: true, phone: null });
+  assert.equal(fallback.status, "Logo var (tasarımla geliyor)");
+  assert.equal(fallback.tone, "ok");
+  const none = profileRow({ hasLogo: false, hasFallbackLogo: false, phone: null });
+  assert.equal(none.status, "Logo yok");
+  assert.equal(none.tone, "warn");
+});
+
 test("satır sırası, gruplar ve hedefler", () => {
   const rows = buildSettingsHub({ ...full, isAdmin: true }, B);
   assert.deepEqual(

@@ -50,7 +50,7 @@ export default async function StoreSettingsPage({
   const inStore = memberships.filter((membership) => membership.customerId === storeCustomerId);
   const base = `/dashboard/customers/${customerId}/stores/${storeId}`;
   const rows = buildSettingsHub(
-    await loadSettingsHubInput(supabase, storeId, {
+    await loadSettingsHubInput(supabase, storeId, store.slug, {
       isAdmin,
       canEdit: isAdmin || inStore.some((membership) => isStoreWriteRole(membership.role)),
       canAdminister: isAdmin || inStore.some((membership) => isStoreAdminTierRole(membership.role)),
