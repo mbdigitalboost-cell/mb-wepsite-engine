@@ -11,19 +11,20 @@ import { getStoreSitemapRecords } from "@/lib/commerce/public/sitemap-data";
  *    aktif ürünler, ürünü olan markalar (lib/sites/store-sitemap.ts).
  *  - corporate (petra): bugünkü üretici aynen, canonicalOrigin ile.
  *  - panel: boş (indekslenecek sayfası yok; robots her şeyi kapatır).
- * 5 dakikada bir yenilenir: yeni ürün ve adres (slug) değişikliği sitemap'e
- * redeploy beklemeden girer. Panel ayrı bir Vercel projesi olduğu için mağaza
- * projesinin önbelleğini panelden temizleyemeyiz; bu yüzden zamana bağlı
- * kısa yenileme kullanılır.
+ * Her istekte üretilir (önbellek yok): yeni ürün ve adres (slug) değişikliği
+ * sitemap'e redeploy beklemeden girer. Panel ayrı bir Vercel projesi olduğu
+ * için mağaza projesinin önbelleğini panelden temizleyemeyiz; zamana bağlı
+ * bir önbellek (ISR) ise ilk istekte eski kopyayı verir ve günde bir gelen
+ * tarayıcı hep önceki görüntüyü görürdü.
  */
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const site = getCurrentSite();
 
   if (site.kind === "store" && site.storeSlug) {
     // Veri okunamazsa (ör. env'siz yerel build) sitemap yine üretilir —
-    // ana sayfa + /kategoriler — ve 5 dakikalık yenilemede tamamlanır.
+    // ana sayfa + /kategoriler — ve bir sonraki istek veriyi yeniden dener.
     const records = await getStoreSitemapRecords(site.storeSlug).catch((error: unknown) => {
       console.error("[sitemap] store records unavailable:", error instanceof Error ? error.message : error);
       return null;
