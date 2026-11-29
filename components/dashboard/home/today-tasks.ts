@@ -52,7 +52,7 @@ export function buildTodayTasks(c: TodayCounts, base: string): TodayTask[] {
     tasks.push({ key: "returns", tone: "warning", text: `${c.openReturns} iptal/iade talebi yanıt bekliyor`, href: `${base}/returns`, cta: "Taleplere git" });
   }
   if (c.failedShipments > 0) {
-    tasks.push({ key: "shipping", tone: "danger", text: `${c.failedShipments} sipariş Basit Kargo'ya gönderilemedi`, href: `${base}/orders?status=confirmed`, cta: "Tekrar dene" });
+    tasks.push({ key: "shipping", tone: "danger", text: `${c.failedShipments} sipariş Basit Kargo'ya gönderilemedi`, href: `${base}/orders`, cta: "Tekrar dene" });
   }
   if (c.incompleteProducts > 0) {
     tasks.push({

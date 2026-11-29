@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { requireStoreAccess } from "@/lib/auth/require-store-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { StoreBrandingForm } from "./branding-form";
+import { AdminPageHeader } from "@/components/dashboard/ui/admin-page-header";
+import { NoticeBox } from "@/components/dashboard/ui/notice-box";
 
 export default async function StoreBrandingPage({
   params,
@@ -26,15 +27,12 @@ export default async function StoreBrandingPage({
 
   return (
     <div>
-      <Link
-        href={`/dashboard/customers/${customerId}/stores/${storeId}`}
-        className="text-xs text-foreground/50 hover:text-foreground hover:underline"
-      >
-        ← {store.name}
-      </Link>
-
-      <h1 className="mt-2 text-xl font-semibold tracking-tight">Branding</h1>
-      <p className="mt-1 text-sm text-foreground/60">Renk/tema token&apos;ları. store_editor+ değiştirebilir.</p>
+      <AdminPageHeader title="Renkler (kullanılmıyor)" back={{ href: `/dashboard/customers/${customerId}/stores/${storeId}/homepage`, label: "Mağaza vitrini" }} />
+      {/* Kullanım notu koddan doğrulandı: bu tabloyu vitrinde okuyan kod yok (getPublicStoreBranding hiçbir yerden çağrılmıyor); yalnız panelin mağaza seçicisi vurgu rengini okur. */}
+      <NoticeBox tone="info" className="mt-3">
+        Bu renk ayarları şu an mağaza tasarımında kullanılmıyor. Logo ve iletişim bilgileri &quot;Mağaza bilgileri&quot; sayfasındadır. Vurgu rengi
+        (yoksa ana renk) yalnız bu panelde, mağaza seçicideki renkli işarette kullanılır.
+      </NoticeBox>
 
       <div className="mt-6">
         <StoreBrandingForm

@@ -3,6 +3,7 @@ import { requireStoreAdminAccess } from "@/lib/auth/require-store-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ConfirmSubmitButton } from "../returns/confirm-submit-button";
 import { updateSellerProfileAction } from "./actions";
+import { AdminPageHeader } from "@/components/dashboard/ui/admin-page-header";
 
 const inputClasses =
   "mt-1 w-full rounded-md border border-black/15 bg-transparent px-3 py-2 text-sm focus-visible:border-brand-accent focus-visible:outline-none";
@@ -50,8 +51,8 @@ export default async function SellerProfilePage({
 
   return (
     <div className="max-w-3xl">
-      <h1 className="text-xl font-semibold tracking-tight">İşletme Bilgileri</h1>
-      <p className="mt-1 text-sm text-foreground/60">
+      <AdminPageHeader title="İşletme bilgileri" back={{ href: `/dashboard/customers/${customerId}/stores/${storeId}/settings`, label: "Ayarlar" }} />
+      <p className="mt-1 text-sm text-[var(--admin-muted)]">
         Satıcı kimliği: Ön Bilgilendirme Formu, Mesafeli Satış Sözleşmesi, KVKK metni, /iletisim sayfası ve altbilgi bu bilgilerden doldurulur. Bilmediğiniz
         alanı boş bırakın; o satır hiçbir metinde görünmez.
       </p>

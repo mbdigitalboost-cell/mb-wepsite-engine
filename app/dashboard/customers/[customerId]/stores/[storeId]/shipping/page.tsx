@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import { ShippingFeeCard } from "./shipping-fee-card";
-import Link from "next/link";
 import { requireStoreAdminAccess } from "@/lib/auth/require-store-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +11,7 @@ import {
   updateShippingSettingsAction,
 } from "./actions";
 import { ShippingSettingsForm, ShippingTestForm, ShippingTokenForm, WebhookUrlCopy } from "./shipping-forms";
+import { AdminPageHeader } from "@/components/dashboard/ui/admin-page-header";
 
 /**
  * Faz 21 — "Kargo Entegrasyonu" (Basit Kargo), mağaza bazlı. Sayfanın
@@ -61,21 +61,8 @@ export default async function StoreShippingIntegrationPage({
 
   return (
     <div>
-      <Link
-        href={`/dashboard/customers/${customerId}/stores/${storeId}`}
-        className="text-xs text-foreground/50 hover:text-foreground hover:underline"
-      >
-        ← {store.name}
-      </Link>
-
-      <div className="mt-2 flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold tracking-tight">Kargo Entegrasyonu</h1>
-        <Badge variant={connection.variant}>{connection.label}</Badge>
-      </div>
-      <p className="mt-1 text-sm text-foreground/60">
-        Basit Kargo (basitkargo.com) — API anahtarı mağaza bazlı saklanır, Vercel/yeniden deploy gerekmez. Sadece store_admin+
-        görebilir ve değiştirebilir.
-      </p>
+      <AdminPageHeader title="Kargo" back={{ href: `/dashboard/customers/${customerId}/stores/${storeId}/settings`, label: "Ayarlar" }} meta={<Badge variant={connection.variant}>{connection.label}</Badge>} />
+      <p className="mt-1 text-sm text-[var(--admin-muted)]">Basit Kargo (basitkargo.com) bağlantısı, gönderim ayarları ve kargo ücreti.</p>
 
       <section className="mt-6 rounded-lg border border-black/10 p-5">
         <h2 className="text-sm font-semibold tracking-tight">API Anahtarı</h2>

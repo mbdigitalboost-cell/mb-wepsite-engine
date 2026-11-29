@@ -61,8 +61,7 @@ export async function AddonsTab({
     <div>
       <p className="text-sm text-foreground/60">
         Ana ürüne eklenebilecek opsiyonel ek parçalar (ör. &quot;Yan Cep +100&quot;) — varyant ile
-        KARIŞTIRILMAMALI, fiyat farkı ana ürün/varyant fiyatının üstüne eklenir, onu ezmez. store_editor+
-        ekleyip düzenleyebilir; kalıcı silme store_admin+&apos;e ayrılmış.
+        KARIŞTIRILMAMALI, fiyat farkı ana ürün/varyant fiyatının üstüne eklenir, onu ezmez.
       </p>
 
       <div className="mt-4 rounded-lg border border-black/10 p-4">

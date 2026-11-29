@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { LEGAL_KINDS, LEGAL_KIND_LABELS, listLegalVersions } from "@/lib/legal/admin-legal";
 import { findStoreSiteBySlug } from "@/lib/sites/registry";
 import { LEGAL_PAGE_LINKS } from "@/lib/legal/links";
+import { AdminPageHeader } from "@/components/dashboard/ui/admin-page-header";
 
 /**
  * Faz 33 — Mağaza → Yasal Metinler (liste). Her metnin son sürümü, hukukçu
@@ -23,8 +24,8 @@ export default async function LegalDocumentsPage({ params }: { params: Promise<{
 
   return (
     <div className="max-w-4xl">
-      <h1 className="text-xl font-semibold tracking-tight">Yasal Metinler</h1>
-      <p className="mt-1 text-sm text-foreground/60">
+      <AdminPageHeader title="Yasal metinler" back={{ href: `/dashboard/customers/${customerId}/stores/${storeId}/settings`, label: "Ayarlar" }} />
+      <p className="mt-1 text-sm text-[var(--admin-muted)]">
         Ön bilgilendirme, mesafeli satış sözleşmesi, iade/cayma, KVKK ve çerez metinleri. Metinler mağaza ve sipariş bilgileriyle otomatik doldurulur; her
         yayımlama yeni bir sürümdür ve siparişler onayladıkları sürümü saklar.
       </p>

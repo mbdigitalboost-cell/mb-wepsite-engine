@@ -137,8 +137,7 @@ export async function VariantsTab({
         </summary>
         <div className="mt-4">
       <p className="text-sm text-foreground/60">
-        Seçenek grupları (Renk, Beden gibi) ve bu gruplardan oluşan satılabilir varyantlar. store_editor+ ekleyip
-        düzenleyebilir; kalıcı silme store_admin+&apos;e ayrılmış.
+        Seçenek grupları (Renk, Beden gibi) ve bu gruplardan oluşan satılabilir varyantlar.
       </p>
 
       {/* ================= OPTION GROUPS ================= */}

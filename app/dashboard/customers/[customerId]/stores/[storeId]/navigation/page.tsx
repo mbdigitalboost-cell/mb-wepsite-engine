@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { requireStoreAccess } from "@/lib/auth/require-store-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { STORE_MENU_TYPES } from "@/lib/validation/store-navigation";
@@ -11,6 +10,8 @@ import {
 } from "./actions";
 import { AddItemForm } from "./add-item-form";
 import { EditItemForm } from "./edit-item-form";
+import { AdminPageHeader } from "@/components/dashboard/ui/admin-page-header";
+import { NoticeBox } from "@/components/dashboard/ui/notice-box";
 
 const MENU_TYPE_LABELS: Record<string, string> = { main: "Ana Menü", footer: "Footer Menüsü", category: "Kategori Menüsü" };
 
@@ -60,17 +61,12 @@ export default async function StoreNavigationPage({
 
   return (
     <div>
-      <Link
-        href={`/dashboard/customers/${customerId}/stores/${storeId}`}
-        className="text-xs text-foreground/50 hover:text-foreground hover:underline"
-      >
-        ← {store.name}
-      </Link>
-
-      <h1 className="mt-2 text-xl font-semibold tracking-tight">Navigation</h1>
-      <p className="mt-1 text-sm text-foreground/60">
-        Ana / Footer / Kategori menüleri. store_editor+ öğe ekleyip düzenleyebilir; kalıcı silme store_admin+&apos;e ayrılmış.
-      </p>
+      <AdminPageHeader title="Menü" back={{ href: `/dashboard/customers/${customerId}/stores/${storeId}/homepage`, label: "Mağaza vitrini" }} />
+      {/* Kullanım notu koddan doğrulandı: vitrin yalnız "main" menüsünü okur (app/store/[storeSlug]/page.tsx); "footer" ve "category" hiçbir yerde okunmaz; üst menü kategorilerden gelir (app/store/[storeSlug]/layout.tsx). */}
+      <NoticeBox tone="info" className="mt-3">
+        Ana Menü, mağaza ana sayfasının en üstünde bağlantı şeridi olarak görünür. Footer ve Kategori menüleri şu an mağaza tasarımında kullanılmıyor;
+        mağazanın üst menüsü kategorilerden otomatik oluşur.
+      </NoticeBox>
 
       <div className="mt-6 space-y-8">
         {STORE_MENU_TYPES.map((menuType) => {

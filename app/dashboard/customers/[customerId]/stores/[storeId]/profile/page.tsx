@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireStoreAccess } from "@/lib/auth/require-store-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { StoreProfileForm } from "./profile-form";
+import { AdminPageHeader } from "@/components/dashboard/ui/admin-page-header";
 
 /**
  * Read gate is `requireStoreAccess` (store_viewer+) — every store member
@@ -35,15 +36,8 @@ export default async function StoreProfilePage({
 
   return (
     <div>
-      <Link
-        href={`/dashboard/customers/${customerId}/stores/${storeId}`}
-        className="text-xs text-foreground/50 hover:text-foreground hover:underline"
-      >
-        ← {store.name}
-      </Link>
-
-      <h1 className="mt-2 text-xl font-semibold tracking-tight">Store Profile</h1>
-      <p className="mt-1 text-sm text-foreground/60">Kimlik, iletişim ve sosyal medya bilgisi. Sadece store_admin+ değiştirebilir.</p>
+      <AdminPageHeader title="Mağaza bilgileri" back={{ href: `/dashboard/customers/${customerId}/stores/${storeId}/settings`, label: "Ayarlar" }} />
+      <p className="mt-1 text-sm text-[var(--admin-muted)]">Görünen ad, logo, iletişim ve sosyal medya bilgisi.</p>
 
       <div className="mt-6">
         <StoreProfileForm
@@ -74,6 +68,14 @@ export default async function StoreProfilePage({
           }}
         />
       </div>
+
+      {/* Faz 5: "Logo ve renkler" menüden kalktı; renk sayfası silinmedi, buradan açılır. */}
+      <p className="mt-8 text-xs text-[var(--admin-muted)]">
+        Renk ayarları şu an mağaza tasarımında kullanılmıyor.{" "}
+        <Link href={`/dashboard/customers/${customerId}/stores/${storeId}/branding`} className="underline underline-offset-2 hover:text-[var(--admin-text)]">
+          Renk ayarları sayfası →
+        </Link>
+      </p>
     </div>
   );
 }

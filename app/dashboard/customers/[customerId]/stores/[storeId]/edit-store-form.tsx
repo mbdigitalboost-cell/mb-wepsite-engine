@@ -53,6 +53,12 @@ export function EditStoreForm({ customerId, storeId, initialValues }: EditStoreF
           {state.error}
         </p>
       ) : null}
+      {/* İşlem başarıda yeni bir durum nesnesi döner; ilk durumdan farkı "kaydedildi" demektir. */}
+      {state !== initialStoreFormState && !state.error && !pending ? (
+        <p role="status" className="text-sm text-[#166534]">
+          ✓ Kaydedildi.
+        </p>
+      ) : null}
 
       <Button type="submit" disabled={pending}>
         {pending ? "Kaydediliyor..." : "Değişiklikleri Kaydet"}

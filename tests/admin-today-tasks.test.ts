@@ -40,7 +40,8 @@ test("bütün satırlar sırayla ve doğru hedefle", () => {
   assert.equal(t[2].text, "2 iptal/iade talebi yanıt bekliyor");
   assert.equal(t[3].text, "1 sipariş Basit Kargo'ya gönderilemedi");
   assert.equal(t[3].tone, "danger");
-  assert.equal(t[3].href, "/b/orders?status=confirmed");
+  // Hatalı gönderim her durumda olabilir; bağlantı durum süzgeci taşımaz.
+  assert.equal(t[3].href, "/b/orders");
   assert.equal(t[4].text, "1 üründe eksik bilgi var");
   assert.equal(t[6].href, "/b/legal");
 });

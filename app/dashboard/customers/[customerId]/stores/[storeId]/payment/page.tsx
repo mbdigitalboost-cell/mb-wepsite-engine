@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { requireStoreAdminAccess } from "@/lib/auth/require-store-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
@@ -7,6 +6,7 @@ import { ensurePaymentIntegration, getPaymentIntegrationSummary } from "@/lib/in
 import { removePaymentKeysAction, savePaymentKeysAction, testPaymentConnectionAction, updatePaymentSettingsAction } from "./actions";
 import { PaymentKeysForm, PaymentSettingsForm, PaymentTestForm, WebhookUrlCopy } from "./payment-forms";
 import { BankTransferCard } from "./bank-transfer-card";
+import { AdminPageHeader } from "@/components/dashboard/ui/admin-page-header";
 
 /**
  * Faz 22 — "Ödeme (iyzico)" mağaza bazlı ayar sayfası; Faz 21 Kargo
@@ -47,16 +47,17 @@ export default async function StorePaymentIntegrationPage({
 
   return (
     <div>
-      <Link href={`/dashboard/customers/${customerId}/stores/${storeId}`} className="text-xs text-foreground/50 hover:text-foreground hover:underline">
-        ← {store.name}
-      </Link>
-
-      <div className="mt-2 flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold tracking-tight">Ödeme Entegrasyonu</h1>
-        <Badge variant={connection.variant}>{connection.label}</Badge>
-        <Badge variant={summary.mode === "live" ? "danger" : "info"}>{summary.mode === "live" ? "CANLI MOD" : "Test modu"}</Badge>
-      </div>
-      <p className="mt-1 text-sm text-foreground/60">
+      <AdminPageHeader
+        title="Ödeme"
+        back={{ href: `/dashboard/customers/${customerId}/stores/${storeId}/settings`, label: "Ayarlar" }}
+        meta={
+          <>
+            <Badge variant={connection.variant}>{connection.label}</Badge>
+            <Badge variant={summary.mode === "live" ? "danger" : "info"}>{summary.mode === "live" ? "CANLI MOD" : "Test modu"}</Badge>
+          </>
+        }
+      />
+      <p className="mt-1 text-sm text-[var(--admin-muted)]">
         iyzico Ödeme Formu (Checkout Form) — kart bilgisi iyzico&apos;nun kendi sayfasında alınır, bu sunucuya hiç gelmez. Anahtarlar
         mağaza bazlı saklanır, Vercel/yeniden deploy gerekmez.
       </p>

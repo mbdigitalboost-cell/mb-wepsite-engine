@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { requireStoreAccess } from "@/lib/auth/require-store-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
@@ -9,6 +8,8 @@ import {
 } from "./actions";
 import { AddSectionForm } from "./add-section-form";
 import { EditSectionForm } from "./edit-section-form";
+import { AdminPageHeader } from "@/components/dashboard/ui/admin-page-header";
+import { NoticeBox } from "@/components/dashboard/ui/notice-box";
 
 export default async function StoreHomepagePage({
   params,
@@ -35,17 +36,12 @@ export default async function StoreHomepagePage({
 
   return (
     <div>
-      <Link
-        href={`/dashboard/customers/${customerId}/stores/${storeId}`}
-        className="text-xs text-foreground/50 hover:text-foreground hover:underline"
-      >
-        ← {store.name}
-      </Link>
-
-      <h1 className="mt-2 text-xl font-semibold tracking-tight">Homepage Builder</h1>
-      <p className="mt-1 text-sm text-foreground/60">
-        Ana sayfa bölümleri. store_editor+ ekleyip düzenleyebilir; kalıcı silme store_admin+&apos;e ayrılmış.
-      </p>
+      <AdminPageHeader title="Ana sayfa düzeni" />
+      {/* Kullanım notu koddan doğrulandı: app/store/[storeSlug]/page.tsx bölümleri en üstte, mağazanın sabit tasarımından ÖNCE çizer; özel tasarımı olan mağazada "cta" bölümü çizilmez. */}
+      <NoticeBox tone="info" className="mt-3">
+        Bu bölümler mağaza ana sayfasının üst kısmında, sabit tasarım bölümlerinden önce gösterilir. Mağazanın özel bir ana sayfa tasarımı varsa
+        &quot;cta&quot; tipindeki bölüm sitede gösterilmez; aynı mesaj tasarımın açılış bölümünde yer alır.
+      </NoticeBox>
 
       {!sections || sections.length === 0 ? (
         <p className="mt-6 text-sm text-foreground/60">Henüz bölüm yok.</p>
