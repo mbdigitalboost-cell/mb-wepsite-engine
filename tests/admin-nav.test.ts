@@ -101,8 +101,15 @@ test("menü modelinde site adı, alan adı ya da ikon kütüphanesi yok (saf)", 
   assert.doesNotMatch(source, /lucide-react|from "react"|@\//);
 });
 
-test("Meta/Google kodları menüde adıyla görünür", () => {
+test("Faz 6: Pazarlama indirimlere gider, Meta/Google kodları alt öğede adıyla görünür", () => {
   const m = buildStoreNav("/b").find((i) => i.key === "marketing")!;
-  assert.deepEqual(m.subs, [{ label: "Meta ve Google reklam kodları", href: "/b/tracking" }]);
-  assert.equal(m.href, "/b/tracking");
+  assert.equal(m.href, "/b/marketing");
+  assert.deepEqual(m.subs, [
+    { label: "İndirimler", href: "/b/marketing" },
+    { label: "Meta ve Google reklam kodları", href: "/b/tracking" },
+  ]);
+  assert.deepEqual(m.matchPrefixes, ["/b/marketing", "/b/tracking"]);
+  const nav = buildStoreNav("/b");
+  assert.equal(findActiveKey(nav, "/b/marketing"), "marketing");
+  assert.equal(findActiveKey(nav, "/b/tracking"), "marketing");
 });

@@ -101,13 +101,16 @@ export function buildStoreNav(base: string): NavItem[] {
     {
       key: "marketing",
       label: "Pazarlama",
-      href: `${base}/tracking`,
+      href: `${base}/marketing`,
       icon: "marketing",
       placement: "main",
-      matchPrefixes: [`${base}/tracking`],
-      // Kullanıcı geri bildirimi (2026-11-28): Meta/Google kod alanları "Pazarlama" adı
-      // altında bulunamıyordu; alt öğe ne olduğunu adıyla söyler.
-      subs: [{ label: "Meta ve Google reklam kodları", href: `${base}/tracking` }],
+      matchPrefixes: [`${base}/marketing`, `${base}/tracking`],
+      // Faz 6: Pazarlama indirimlere açılır. Kullanıcı geri bildirimi (2026-11-28):
+      // Meta/Google kod alanları "Pazarlama" altında bulunamıyordu; alt öğe adıyla söyler.
+      subs: [
+        { label: "İndirimler", href: `${base}/marketing` },
+        { label: "Meta ve Google reklam kodları", href: `${base}/tracking` },
+      ],
     },
     { key: "reports", label: "Raporlar", href: `${base}/sales-report`, icon: "reports", placement: "main", matchPrefixes: [`${base}/sales-report`], subs: [] },
     {
