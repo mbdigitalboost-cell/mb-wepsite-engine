@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildAgencyNav, buildStoreNav, findActiveKey, isSubActive, parseStoreScope } from "../components/dashboard/shell/nav-model.ts";
+import { buildSettingsHub, type SettingsHubInput } from "../components/dashboard/settings/settings-hub.ts";
 
 /** Admin Yenileme Faz 1 — menü modeli (saf). Menü yalnız görünüştür; yetki kontrolü sayfalardadır. */
 
@@ -14,12 +15,31 @@ test("parseStoreScope: mağaza adresi ve alt sayfaları", () => {
   assert.equal(parseStoreScope("/dashboard/stores"), null);
 });
 
-test("eski menüdeki her ekran yeni menüde var", () => {
-  const OLD = ["", "/orders", "/returns", "/sales-report", "/products", "/categories", "/brands", "/profile", "/settings", "/navigation", "/homepage", "/branding", "/subscribers", "/shipping", "/payment", "/legal", "/seller", "/tracking"];
-  const hrefs = buildStoreNav(B)
-    .flatMap((i) => [i.href, ...i.subs.map((s) => s.href)])
-    .map((h) => h.split("?")[0]);
+const HUB_INPUT: SettingsHubInput = { isAdmin: false, profile: null, seller: null, payment: null, shipping: null, general: null, returns: null, email: null, legal: null, maintenance: null };
+
+test("eski menüdeki her ekran menüde ya da Ayarlar merkezinde var", () => {
+  // `/branding` bilinçli olarak yok: mağaza tasarımı o renkleri okumuyor (Faz 5).
+  // Sayfa silinmedi; "Mağaza bilgileri" sayfasındaki bağlantıdan açılır.
+  const OLD = ["", "/orders", "/returns", "/sales-report", "/products", "/categories", "/brands", "/profile", "/settings", "/navigation", "/homepage", "/subscribers", "/shipping", "/payment", "/legal", "/seller", "/tracking"];
+  const hrefs = [...buildStoreNav(B).flatMap((i) => [i.href, ...i.subs.map((s) => s.href)]), ...buildSettingsHub(HUB_INPUT, B).map((r) => r.href)].map((h) => h.split("?")[0]);
   for (const p of OLD) assert.ok(hrefs.includes(B + p), `eksik: ${p || "(ana sayfa)"}`);
+  assert.ok(!hrefs.includes(`${B}/branding`));
+  // Mağaza kullanıcısına (admin değil) da bütün ayar ekranları merkezden açılır.
+  for (const p of ["/profile", "/seller", "/payment", "/shipping", "/legal"]) assert.ok(buildSettingsHub(HUB_INPUT, B).some((r) => r.href === B + p), `merkezde eksik: ${p}`);
+});
+
+test("Faz 5: Ayarlar'ın alt öğesi yok; Mağaza vitrini dört alt öğeli", () => {
+  const nav = buildStoreNav(B);
+  assert.deepEqual(nav.find((i) => i.key === "settings")!.subs, []);
+  assert.deepEqual(nav.find((i) => i.key === "storefront")!.subs, [
+    { label: "Ana sayfa düzeni", href: `${B}/homepage` },
+    { label: "Menü", href: `${B}/navigation` },
+    { label: "Vitrin metinleri", href: `${B}/storefront-texts` },
+    { label: "Logo ve iletişim", href: `${B}/profile` },
+  ]);
+  assert.equal(findActiveKey(nav, `${B}/storefront-texts`), "storefront");
+  assert.equal(findActiveKey(nav, `${B}/branding`), "storefront");
+  for (const p of ["/settings", "/settings/email", "/settings/general", "/profile", "/seller", "/payment", "/shipping", "/legal/returns"]) assert.equal(findActiveKey(nav, B + p), "settings", p);
 });
 
 test("menü sırası ve Ayarlar en altta", () => {
@@ -73,11 +93,6 @@ test("alt menü: aktif alt öğe yola ve (varsa) filtre parametresine göre", ()
   assert.equal(isSubActive(shipped, `${B}/orders`, "?status=shipped&from=2026-01-01"), true);
   assert.equal(isSubActive(shipped, `${B}/orders`, ""), false);
   assert.equal(isSubActive(shipped, `${B}/orders`, "status=pending"), false);
-  // Ana öğeyle aynı adresi taşıyan alt öğe (Genel ayarlar) yalnız tam adreste aktif.
-  const settings = buildStoreNav(B).find((i) => i.key === "settings")!;
-  const general = settings.subs.find((s) => s.href === `${B}/settings`)!;
-  assert.equal(isSubActive(general, `${B}/settings`, ""), true);
-  assert.equal(isSubActive(general, `${B}/payment`, ""), false);
 });
 
 test("menü modelinde site adı, alan adı ya da ikon kütüphanesi yok (saf)", async () => {

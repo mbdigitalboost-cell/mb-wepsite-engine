@@ -7,8 +7,13 @@
  *
  * URL'ler değişmedi; değişen, hangi mevcut rotanın hangi başlık altında
  * gösterildiği. Eski menüdeki 16 mağaza linkinin ve 2 sekmenin (İptal &
- * İade, Satış Raporu) her biri aşağıda bir `href` olarak durur
- * (tests/admin-nav.test.ts bunu sabitler).
+ * İade, Satış Raporu) her biri ya aşağıda bir `href` olarak ya da Ayarlar
+ * merkezinin satırlarında (components/dashboard/settings/settings-hub.ts)
+ * durur; tests/admin-nav.test.ts bunu sabitler.
+ *
+ * Faz 5: Ayarlar'ın alt öğeleri kalktı (merkez sayfa onların yerini aldı).
+ * "Logo ve renkler" (`/branding`) menüden kalktı: mağaza tasarımı o renkleri
+ * okumuyor; sayfa yerinde durur ve "Mağaza bilgileri" sayfasından açılır.
  */
 
 export type NavIconKey =
@@ -111,29 +116,23 @@ export function buildStoreNav(base: string): NavItem[] {
       href: `${base}/homepage`,
       icon: "storefront",
       placement: "main",
-      matchPrefixes: [`${base}/homepage`, `${base}/navigation`, `${base}/branding`],
+      matchPrefixes: [`${base}/homepage`, `${base}/navigation`, `${base}/storefront-texts`, `${base}/branding`],
       subs: [
         { label: "Ana sayfa düzeni", href: `${base}/homepage` },
         { label: "Menü", href: `${base}/navigation` },
-        { label: "Logo ve renkler", href: `${base}/branding` },
+        { label: "Vitrin metinleri", href: `${base}/storefront-texts` },
+        { label: "Logo ve iletişim", href: `${base}/profile` },
       ],
     },
     {
-      // Alt menü Faz 5'te Ayarlar merkez sayfası gelince kalkar.
+      // Alt öğe yok: Ayarlar merkez sayfası her ayarı durumuyla listeler.
       key: "settings",
       label: "Ayarlar",
       href: `${base}/settings`,
       icon: "settings",
       placement: "bottom",
       matchPrefixes: [`${base}/settings`, `${base}/profile`, `${base}/seller`, `${base}/payment`, `${base}/shipping`, `${base}/legal`],
-      subs: [
-        { label: "Mağaza bilgileri", href: `${base}/profile` },
-        { label: "İşletme bilgileri", href: `${base}/seller` },
-        { label: "Ödeme", href: `${base}/payment` },
-        { label: "Kargo", href: `${base}/shipping` },
-        { label: "Yasal metinler", href: `${base}/legal` },
-        { label: "Genel ayarlar", href: `${base}/settings` },
-      ],
+      subs: [],
     },
   ];
 }
