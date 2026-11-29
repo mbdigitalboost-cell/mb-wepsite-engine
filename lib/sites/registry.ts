@@ -37,6 +37,13 @@ export interface SiteDefinition {
    */
   deployBranch: string;
   /**
+   * Saglamlik 3 — bu sitenin Vercel proje adı. Vercel, GitHub'a dağıtım ortamını
+   * "Production – <proje adı>" olarak bildirir; yayın sonrası check:live iş akışı
+   * (.github/workflows/check-live.yml) hangi siteyi denetleyeceğini bundan bulur
+   * (lib/sites/deployment-site.ts). Benzersiz olmalı.
+   */
+  vercelProject: string;
+  /**
    * Faz 38 — bu siteyi ELE VEREN ifadeler: ad, alan adı, telefon, e-posta,
    * sosyal medya kullanıcı adı. Küçük harf yazılır; eşleştirme büyük/küçük
    * harfe ve Türkçe İ/I/ı farkına duyarsızdır, telefonlar boşluklu/boşluksuz
@@ -55,6 +62,7 @@ export const SITES: readonly SiteDefinition[] = [
     displayName: "MB Digital Boost",
     canonicalOrigin: "https://mb-digital-boost-web-panel.vercel.app",
     deployBranch: "main",
+    vercelProject: "mb-digital-boost-web-panel",
     // Panel bütün müşterileri listeler; marka taraması panelin KENDİ
     // dosyalarına uygulanmaz. Tersi uygulanır: panelin alan adı müşteri
     // sitelerinde görünmemeli (/dashboard yönlendirmeleri registry'den
@@ -68,6 +76,7 @@ export const SITES: readonly SiteDefinition[] = [
     canonicalOrigin: "https://www.t46store.com",
     storeSlug: "taktikalp46",
     deployBranch: "main",
+    vercelProject: "taktikalp46-store",
     leakTokens: ["taktikalp", "t46store", "kydex", "0537 322 26 46", "taktikalp46@gmail.com"],
   },
   {
@@ -80,6 +89,7 @@ export const SITES: readonly SiteDefinition[] = [
     displayName: "Petra Mühendislik",
     canonicalOrigin: "https://www.petramuhendislik.com",
     deployBranch: "petra-production",
+    vercelProject: "petra-muhendislik",
     // "petraamuhendislik" (çift a): Petra'nın Instagram kullanıcı adı;
     // "petramuhendislik" ifadesi onu yakalamadığı için ayrıca yazıldı.
     leakTokens: ["petra mühendislik", "petramuhendislik", "petraamuhendislik", "petra iklimlendirme", "0535 791 11 96"],

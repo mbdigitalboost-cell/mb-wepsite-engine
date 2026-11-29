@@ -57,6 +57,9 @@ MB Digital Boost bir ajanstır. Tek repo ve tek platform Supabase'i kullanılır
     - `npm run check:live -- <siteKey>` çalıştırılır.
     - Sitenin sitemap'indeki bütün sayfalarda başka sitelerin adı, domaini, telefonu, e-postası geçmemeli.
     - canonical / og:url / og:image yalnız kendi domainini göstermeli.
+    - HTTP durumları da denetlenir: robots ve sitemap 200 olmalı, sitemap boş olmamalı, sitemap'teki sayfalar 200 dönmeli, olmayan bir sayfa gerçek 404 vermeli (yumuşak 404 hata sayılır).
+    - **Panel ve mağaza production yayınlarından sonra bu kontrol otomatik çalışır** (`.github/workflows/check-live.yml`: Vercel başarılı bir `Production – <proje>` dağıtımı bildirince; canlının yeni sürümü sunması için 45 sn bekler, en çok 3 deneme yapar, üçü de başarısızsa iş akışı kırmızı olur). Kırmızı sonuç elle incelenir.
+    - **Petra'da otomatik çalışmaz** (`petra-production` dalında iş akışı dosyası yok; oraya eklenmez). Her Petra yayınından sonra `main`'den elle çalıştırılır: `npm run check:live -- petra`.
 
 ## 3. Otomatik korumalar (kodda — kaldırılmaz, zayıflatılmaz)
 
@@ -66,7 +69,8 @@ MB Digital Boost bir ajanstır. Tek repo ve tek platform Supabase'i kullanılır
 | `lib/sites/route-policy.ts` + testler | Bir sitenin domaininde başka sitenin yolu 404 olur | Faz 28 |
 | `scripts/check-isolation.mjs` (prebuild + test) | Site-özel dosyada başka sitenin adı/domaini/telefonu ya da başka site klasöründen import varsa build ve test kırılır. Ortak motorda yeni sabit marka adı da yasak | Faz 38 |
 | `.githooks/pre-push` | Push ettirmez: iki sitenin dosyasına dokunan commit; `main` soyunda Petra'ya ait dosya; `petra-*` / `petra-production` dalında başka sitenin (panel dahil) dosyası, Petra tabanında olmayan yeni ortak dosya ya da `main` soyundan gelen commit. Petra dalında serbest olanlar: Petra dosyaları, `CLAUDE.md` + `SITE_IZOLASYON.md`, Petra tabanında zaten var olan ortak dosyalar. Kurulum her bilgisayarda bir kez: `npm run setup:hooks` | Faz 38 |
-| `scripts/check-live-leaks.mjs` | Canlı sitede sızıntı taraması | Faz 38 |
+| `scripts/check-live-leaks.mjs` | Canlı sitede sızıntı taraması + HTTP durum denetimi (robots/sitemap 200, sayfalar 200, yumuşak 404 yok) | Faz 38 + Sağlamlık 3 |
+| `.github/workflows/check-live.yml` | Panel ve mağaza production yayınından sonra `check:live`'ı otomatik çalıştırır (Vercel `deployment_status` → site `lib/sites/deployment-site.ts` ile bulunur). Petra'da çalışmaz, elle yapılır | Sağlamlık 3 |
 | Vercel Ignored Build Step | Her proje yalnız kendi dalını build eder (Petra: `petra-production`; diğerleri: `main`) | Faz 11 + Faz 38 |
 
 Bir koruma yanlış alarm veriyorsa koruma gevşetilmez. Ya kod düzeltilir ya da `scripts/isolation-baseline.json`'a **gerekçesiyle** ve kullanıcı onayıyla istisna yazılır.
@@ -92,7 +96,7 @@ Bir koruma yanlış alarm veriyorsa koruma gevşetilmez. Ya kod düzeltilir ya d
 ## 6. Yeni site ekleme kontrol listesi (Belmonta ve sonrakiler)
 
 1. **Tür kararı:** mağaza (`store`) mı, kurumsal (`corporate`) mu? Kurumsalsa sayfalar `app/sites/<key>/` altına yazılır, kök `app/(public)` kullanılmaz (Petra'yla çakışır).
-2. **Registry kaydı** (`lib/sites/registry.ts`): `key`, `kind`, `displayName`, `canonicalOrigin`, `deployBranch`, `leakTokens` (ad, domain, telefon, e-posta). Diğer sitelerin `leakTokens`'ı bu sitede otomatik yasaklanır.
+2. **Registry kaydı** (`lib/sites/registry.ts`): `key`, `kind`, `displayName`, `canonicalOrigin`, `deployBranch`, `vercelProject` (Vercel proje adı; yayın sonrası otomatik denetim bunu kullanır), `leakTokens` (ad, domain, telefon, e-posta). Diğer sitelerin `leakTokens`'ı bu sitede otomatik yasaklanır.
 3. **Sahiplik haritası** (`lib/sites/ownership.ts`): yeni sitenin klasörleri eklenir.
 4. **Ayrı Vercel projesi:** `SITE_KEY`, `NEXT_PUBLIC_SITE_URL`, Ignored Build Step (`scripts/vercel-should-build.mjs`), kendi domaini.
 5. **Veri:**

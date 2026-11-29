@@ -1,0 +1,73 @@
+# Yayın sonrası otomatik canlı denetim (SITE_IZOLASYON.md §2.10).
+#
+# Vercel bir production dağıtımını başarıyla bitirince GitHub'a `deployment_status`
+# gönderir. Bu iş akışı ortam adından siteyi bulur (lib/sites/deployment-site.ts) ve
+# `npm run check:live -- <site>` çalıştırır: sızıntı taraması + HTTP durum denetimi.
+#
+# Gizli anahtar YOK; denetim yalnız GET isteği yapar. Olay alanları komuta
+# gömülmez, `env:` ile ortam değişkeni olarak okunur.
+#
+# Petra'nın production dalında (`petra-production`) bu dosya yoktur, bu yüzden
+# Petra yayınlarında çalışmaz; Petra için denetim elle yapılır:
+#   npm run check:live -- petra   (main'den)
+name: check-live
+
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-live-${{ github.event.deployment_status.environment || github.event.deployment.environment }}
+  cancel-in-progress: false
+
+jobs:
+  check-live:
+    # Ön süzgeç: yalnız başarılı production dağıtımları. Asıl karar
+    # scripts/resolve-deployment-site.mjs içindeki test edilmiş eşlemededir.
+    if: >-
+      github.event.deployment_status.state == 'success' &&
+      startsWith(github.event.deployment_status.environment, 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Kodu al (olayın commit'i)
+        uses: actions/checkout@v4
+
+      - name: Node kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: Site anahtarını bul
+        id: resolve
+        env:
+          DEPLOYMENT_ENVIRONMENT: ${{ github.event.deployment_status.environment }}
+        run: node scripts/resolve-deployment-site.mjs
+
+      - name: Canlı denetim (yeni sürümü bekle, en çok 3 deneme)
+        if: steps.resolve.outputs.site != ''
+        env:
+          CHECK_SITE: ${{ steps.resolve.outputs.site }}
+        run: |
+          echo "Canlının yeni sürümü sunması için 45 sn bekleniyor..."
+          sleep 45
+          for attempt in 1 2 3; do
+            echo "::group::Deneme $attempt/3 — $CHECK_SITE"
+            if npm run check:live -- "$CHECK_SITE"; then
+              echo "::endgroup::"
+              echo "Denetim temiz ($attempt. denemede)."
+              exit 0
+            fi
+            echo "::endgroup::"
+            if [ "$attempt" -lt 3 ]; then
+              echo "Deneme $attempt başarısız; 40 sn sonra tekrar denenecek."
+              sleep 40
+            fi
+          done
+          echo "::error::check:live üç denemede de başarısız ($CHECK_SITE). Canlıyı elle kontrol edin."
+          exit 1

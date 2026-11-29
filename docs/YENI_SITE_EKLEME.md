@@ -8,7 +8,7 @@ Bunu sağlayan yapı:
 
 | Ne | Nerede |
 |---|---|
-| Site kaydı (`key`, `canonicalOrigin`, `deployBranch`, `leakTokens`) | `lib/sites/registry.ts` |
+| Site kaydı (`key`, `canonicalOrigin`, `deployBranch`, `vercelProject`, `leakTokens`) | `lib/sites/registry.ts` |
 | Hangi dosya kimin | `lib/sites/ownership.ts` |
 | Bir sitenin domaininde başka sitenin yolu 404 | `lib/sites/route-policy.ts` |
 | Build: `SITE_KEY` / adres doğru mu | `scripts/check-site-env.mjs` (prebuild) |
@@ -52,6 +52,7 @@ Bir sitenin klasörü başka bir sitenin klasöründen import edemez (ESLint ve 
 - `canonicalOrigin`: `https://www.alanadi.com` (https ile başlar, sonda `/` olmaz)
 - mağazaysa `storeSlug`: `stores.slug` ile aynı
 - **`deployBranch`**: production'ın yayınlandığı dal. Yeni siteler için `"main"`. (`"petra-production"` gibi ayrı bir dal "ayrı soy" demektir: o dal `main` ile asla birleştirilmez; yeni site için bu yol **önerilmez**.)
+- **`vercelProject`**: sitenin Vercel proje adı (Vercel'deki proje adıyla birebir, ör. `alanadi-store`). Vercel, GitHub'a production dağıtımını `Production – <proje adı>` ortamıyla bildirir; yayın sonrası `check:live` iş akışı (`.github/workflows/check-live.yml`) siteyi bundan bulur. Benzersiz olmalı.
 - **`leakTokens`**: siteyi ele veren ifadeler, küçük harfle: marka adı (boşluklu ve bitişik yazımı), alan adı, telefon, e-posta, sosyal medya kullanıcı adı. Bu ifadeler **başka sitelerin dosyalarında, ortak motorda ve başka sitelerin canlı sayfalarında otomatik olarak yasaklanır**; diğer sitelerin ifadeleri de bu sitede yasaktır. Boş bırakılamaz (test kırılır). En az 5 karakter, başka bir siteyle çakışmayan ifadeler seçin; çok genel bir kelime (ör. yalnız "klima") yanlış alarm üretir.
 
 ### 3. Sahiplik haritası (`lib/sites/ownership.ts`)
