@@ -2514,6 +2514,11 @@ export type Database = {
         };
         Returns: number;
       };
+      /** Sağlamlık 2, migration 0058 — eski mağaza adresinden yeni adrese yönlendirme hedefi (SECURITY DEFINER; eşleşme yoksa null). */
+      resolve_store_slug_redirect: {
+        Args: { p_store_id: string; p_entity_type: string; p_slug: string };
+        Returns: string | null;
+      };
     };
     Enums: {
       customer_status: CustomerStatus;
