@@ -13,6 +13,7 @@
 //   --json           bulguları JSON olarak yaz
 // Çıkış: bulgu yoksa 0, varsa 1, kullanım/erişim hatasında 2.
 import { analyzePage, analyzeRobots, analyzeSitemap } from "../lib/sites/live-leaks.ts";
+import { statusFindings } from "../lib/sites/live-status.ts";
 import { SITES, findSite, normalizeOrigin } from "../lib/sites/registry.ts";
 
 const args = process.argv.slice(2);
@@ -65,9 +66,17 @@ if (sitemap.status === 200) {
 }
 rows.push({ url: sitemapUrl, status: sitemap.status, findings: findings.length - rows.reduce((sum, row) => sum + row.findings, 0) });
 
-// Sitemap'i olmayan site (panel): kök sayfa taranır.
-if (pages.length === 0) pages = [`${site.canonicalOrigin}/`];
+// Sitemap'i olmayan site (panel): kök sayfa taranır. Mağaza/kurumsalda boş
+// sitemap durum bulgusudur (aşağıda); kök yine de taranır ama sitemap sayfası sayılmaz.
+const sitemapPages = new Set(pages);
+const sitemapPageCount = pages.length;
+const rootPage = `${site.canonicalOrigin}/`;
+if (pages.length === 0) pages = [rootPage];
 pages.push(`${site.canonicalOrigin}${NOT_FOUND_PATH}`);
+const notFoundPage = pages[pages.length - 1];
+
+/** Durum kuralları için indirilen sayfalar: taranan adres -> { url, status, finalUrl }. */
+const fetched = new Map();
 
 const queue = [...pages];
 async function worker() {
@@ -76,6 +85,7 @@ async function worker() {
     if (!page) return;
     const fetchUrl = toFetchUrl(page);
     const result = await get(fetchUrl);
+    fetched.set(page, { url: fetchUrl, status: result.status, finalUrl: result.finalUrl });
     const pageFindings = [];
     if (result.status === 0) {
       pageFindings.push({ kind: "erişim", url: page, detail: `indirilemedi: ${result.error}` });
@@ -93,6 +103,26 @@ async function worker() {
 }
 await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 
+// HTTP durum kuralları (lib/sites/live-status.ts): sitemap 200, sitemap sayfaları
+// 200 + yönlendirmesiz, yumuşak 404, boş sitemap. Panelde yalnız kök sayfa 200.
+{
+  const statusPages = site.kind === "panel" ? [rootPage] : [...sitemapPages];
+  const byFetchUrl = new Map([...fetched].map(([page, result]) => [result.url, page]));
+  const durum = statusFindings({
+    site,
+    robots: { url: robotsUrl, status: robots.status, finalUrl: robots.finalUrl },
+    sitemap: { url: sitemapUrl, status: sitemap.status, finalUrl: sitemap.finalUrl },
+    sitemapPageCount,
+    pages: statusPages.map((page) => fetched.get(page)),
+    notFound: fetched.get(notFoundPage),
+  }).map((finding) => ({ ...finding, url: byFetchUrl.get(finding.url) ?? finding.url }));
+  for (const finding of durum) {
+    const row = rows.find((candidate) => candidate.url === finding.url);
+    if (row) row.findings += 1;
+    findings.push(finding);
+  }
+}
+
 if (args.includes("--json")) {
   console.log(JSON.stringify({ site: site.key, origin, pages: rows, findings }, null, 2));
   process.exit(findings.length > 0 ? 1 : 0);
@@ -108,4 +138,4 @@ if (findings.length > 0) {
   for (const finding of findings) console.error(`  [${finding.kind}] ${finding.url.replace(site.canonicalOrigin, "") || "/"} — ${finding.detail}`);
   process.exit(1);
 }
-console.log("[check-live] temiz — başka siteye ait iz yok; canonical/og/link/script adresleri kendi origin'inde.");
+console.log("[check-live] temiz — başka siteye ait iz yok; canonical/og/link/script adresleri kendi origin'inde; HTTP durumları (robots, sitemap, sayfalar, 404) beklenen gibi.");
