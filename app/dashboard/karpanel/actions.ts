@@ -441,10 +441,29 @@ export async function updateRequestAction(_prev: SimpleFormState, formData: Form
     reportPath: formData.get("reportPath") ?? "",
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Geçersiz form.", success: null };
-  const { requestId, status, adminNote, reportPath } = parsed.data;
+  const { requestId, status, adminNote } = parsed.data;
+  let { reportPath } = parsed.data;
 
   const kp = createKarpanelAdminClient();
-  const { error } = await kp
+
+  // Rapor DOSYASI yüklendiyse biz barındırırız (Supabase Storage, public
+  // karpanel-reports kovası) — link derdi biter, reportPath otomatik dolar.
+  const reportFile = formData.get("reportFile");
+  if (reportFile instanceof File && reportFile.size > 0) {
+    if (reportFile.size > 10 * 1024 * 1024) return { error: "Rapor dosyası 10 MB'den büyük olamaz.", success: null };
+    const extension = reportFile.name.toLowerCase().endsWith(".pdf") ? "pdf" : "html";
+    const objectPath = `${requestId}.${extension}`;
+    const { error: uploadError } = await kp.storage
+      .from("karpanel-reports")
+      .upload(objectPath, Buffer.from(await reportFile.arrayBuffer()), {
+        contentType: extension === "pdf" ? "application/pdf" : "text/html; charset=utf-8",
+        upsert: true,
+      });
+    if (uploadError) return { error: `Rapor yüklenemedi: ${uploadError.message}`, success: null };
+    reportPath = kp.storage.from("karpanel-reports").getPublicUrl(objectPath).data.publicUrl;
+  }
+
+  const { data: updated, error } = await kp
     .from("analysis_requests")
     .update({
       status,
@@ -452,7 +471,9 @@ export async function updateRequestAction(_prev: SimpleFormState, formData: Form
       report_path: reportPath || null,
       completed_at: status === "done" || status === "rejected" ? new Date().toISOString() : null,
     })
-    .eq("id", requestId);
+    .eq("id", requestId)
+    .select("tenant_id, url")
+    .maybeSingle();
   if (error) return { error: describeKarpanelDbError(error.message), success: null };
 
   // Başarısız tarama = kredi iadesi (plan kuralı). Aynı talep için bir kez:
@@ -485,6 +506,57 @@ export async function updateRequestAction(_prev: SimpleFormState, formData: Form
     }
   }
 
+  // Müşteriye durum maili (best-effort): hazırlanıyor / hazır / yapılamadı.
+  let mailNote = "";
+  if (updated && (status === "processing" || status === "done" || status === "rejected")) {
+    try {
+      const { data: owner } = await kp
+        .from("tenant_users")
+        .select("auth_user_id")
+        .eq("tenant_id", updated.tenant_id)
+        .eq("role", "owner")
+        .limit(1)
+        .maybeSingle();
+      const platformAdmin = createSupabaseAdminClient();
+      const { data: profile } = owner
+        ? await platformAdmin.from("profiles").select("email").eq("id", owner.auth_user_id).maybeSingle()
+        : { data: null };
+      if (profile?.email) {
+        const content =
+          status === "processing"
+            ? {
+                subject: "Kârdayım — analizin hazırlanıyor",
+                heading: "Analizin mutfakta 👨‍🍳",
+                paragraphs: [`${updated.url} için talebin işleme alındı. Rapor hazır olunca haber vereceğiz.`],
+                cta: { label: "Taleplerimi gör", url: "https://www.kardayim.com/panel/pazar-radari" },
+              }
+            : status === "done"
+              ? {
+                  subject: "Kârdayım — raporun hazır 🎉",
+                  heading: "Analiz raporun hazır",
+                  paragraphs: [`${updated.url} için istediğin analiz tamamlandı. Panelden tek tıkla açabilirsin.`],
+                  cta: reportPath
+                    ? { label: "Raporu aç", url: reportPath }
+                    : { label: "Panele git", url: "https://www.kardayim.com/panel/pazar-radari" },
+                }
+              : {
+                  subject: "Kârdayım — analiz talebin yapılamadı",
+                  heading: "Bu talebi tamamlayamadık",
+                  paragraphs: [
+                    `${updated.url} için analiz tamamlanamadı${adminNote ? ` (${adminNote})` : ""}.`,
+                    "Kredin otomatik iade edildi — dilersen başka bir adresle yeni talep açabilirsin.",
+                  ],
+                  cta: { label: "Yeni talep aç", url: "https://www.kardayim.com/panel/pazar-radari" },
+                };
+        const sent = await sendKardayimEmailFromPanel({ to: profile.email, ...content });
+        mailNote = sent ? " Müşteriye mail gitti." : " (Müşteri maili gönderilemedi.)";
+      }
+    } catch (mailError) {
+      console.error("[panel-kardayim] talep maili:", mailError);
+      mailNote = " (Müşteri maili gönderilemedi.)";
+    }
+  }
+
   await logAuditEvent({
     userId: user.id,
     customerId: null,
@@ -494,7 +566,7 @@ export async function updateRequestAction(_prev: SimpleFormState, formData: Form
     metadata: { status, refunded: refundNote !== "" },
   });
   revalidatePath("/dashboard/karpanel/requests");
-  return { error: null, success: `Talep güncellendi.${refundNote}` };
+  return { error: null, success: `Talep güncellendi.${refundNote}${mailNote}` };
 }
 
 const supportReplySchema = z.object({
