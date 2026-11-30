@@ -1,142 +1,138 @@
-import { redirect } from "next/navigation";
-import { loadKarpanelSession, type KarpanelLock } from "@/lib/sites/karpanel/auth";
-import { karpanelSignOutAction } from "../actions";
-import { KarpanelChangePasswordForm } from "./change-password-form";
+import { loadKarpanelSession, createKarpanelDataClient } from "@/lib/sites/karpanel/auth";
+import { summarize, type ProfitOrderInput } from "@/lib/profit/engine";
 
 /**
- * [karpanel] Dashboard — Faz 2c: oturum kapısı gerçek. Sıra:
- * oturum yok → girişe; geçici şifre → şifre belirleme; tenant eşlemesi yok ya
- * da kilit (dondurulmuş/kapalı/demosu bitmiş) → kilit ekranı; yoksa kabuk.
- * Veri ekranları (kâr, siparişler) Faz 3'te bu kabuğa bağlanır.
+ * [karpanel] Genel bakış — Faz 3: GERÇEK net kâr. Siparişler + kalem
+ * maliyetleri + gün bazlı reklam harcaması kâr motoruna (lib/profit, markasız)
+ * verilir; son 30 günün özeti, son 14 günün günlük çubukları ve "param
+ * nereye gitti" merdiveni çizilir. Teslim edilmemiş siparişlerin olduğu
+ * günler soluk (tahmini) görünür. Oturum/kilit kapıları layout'ta.
  */
 
-const NAV: ReadonlyArray<[label: string, items: readonly string[]]> = [
-  ["Takip", ["Genel bakış", "Siparişler", "Alıcılar", "Red Kalkanı", "Param Nerede?", "Kargo ve iade", "İstatistik"]],
-  ["Maliyet", ["Ürünler", "Stok", "Reklam harcaması"]],
-  ["Araçlar", ["Kampanyalar", "Pazar Radarı", "Rapor", "Kâr hesaplayıcı", "Dosya yükle", "Bağlantılar", "Ayarlar"]],
-];
-
-const LOCK_TEXT: Record<KarpanelLock, { title: string; body: string }> = {
-  pending: {
-    title: "Başvurun alındı 🎉",
-    body: "Hesabın hazır, mağazan onay sırasında. En kısa sürede onaylayıp WhatsApp'tan haber vereceğiz — sonra panelin açılacak.",
-  },
-  demo_expired: {
-    title: "Demo süren doldu",
-    body: "Panelin ve verilerin duruyor. Aboneliğini başlatmak için bize yazman yeterli — açar açmaz kaldığın yerden devam edersin.",
-  },
-  frozen: {
-    title: "Hesabın donduruldu",
-    body: "Verilerin güvende. Yeniden açmak için bizimle iletişime geç.",
-  },
-  closed: {
-    title: "Hesap kapalı",
-    body: "Bu mağazanın KârPanel hesabı kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bize ulaş.",
-  },
+const TL = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 });
+const money = (value: number) => `${value < 0 ? "−" : ""}${TL.format(Math.abs(Math.round(value)))} ₺`;
+const dayLabel = (iso: string) => {
+  const [, month, day] = iso.split("-");
+  return `${Number(day)}.${Number(month)}`;
 };
+const isoDaysAgo = (days: number) => new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
 
-function CenteredCard({ title, body, showContact }: { title: string; body: string; showContact?: boolean }) {
-  return (
-    <div className="kp-login">
-      <div className="kp-card">
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span className="kp-dot">K</span>
-          <div className="kp-brandname">{title}</div>
-        </div>
-        <p style={{ margin: 0 }}>{body}</p>
-        {showContact ? (
-          <a className="kp-mbb" href="https://www.instagram.com/mbdigitalboost/" target="_blank" rel="noopener" style={{ justifySelf: "center" }}>
-            <b>MB Digital Boost</b> · @mbdigitalboost
-          </a>
-        ) : null}
-        <form action={karpanelSignOutAction}>
-          <button className="kp-btn" type="submit" style={{ width: "100%" }}>Çıkış yap</button>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-export default async function KarpanelDashboard() {
+export default async function KarpanelOverviewPage() {
   const session = await loadKarpanelSession();
-  if (!session) redirect("/");
+  const tenantId = session?.tenant?.id;
+  if (!tenantId) return null; // layout kapıları zaten yönlendirdi
 
-  if (session.mustChangePassword) {
-    return (
-      <div className="kp-login">
-        <KarpanelChangePasswordForm />
-      </div>
-    );
+  const start = isoDaysAgo(29);
+  const end = isoDaysAgo(0);
+  const kp = await createKarpanelDataClient();
+  const [ordersResult, itemsResult, adsResult] = await Promise.all([
+    kp
+      .from("orders")
+      .select("id, ordered_at, status, total, shipping_cost, payment_fee, cod, cod_confirmation")
+      .eq("tenant_id", tenantId)
+      .gte("ordered_at", start),
+    kp.from("order_items").select("order_id, qty, unit_cost").eq("tenant_id", tenantId),
+    kp.from("ad_spend").select("spend_date, amount").eq("tenant_id", tenantId).gte("spend_date", start),
+  ]);
+
+  const orders = ordersResult.data ?? [];
+  const costByOrder = new Map<string, number>();
+  for (const item of itemsResult.data ?? []) {
+    costByOrder.set(item.order_id, (costByOrder.get(item.order_id) ?? 0) + Number(item.qty) * Number(item.unit_cost));
+  }
+  const adsByDay = new Map<string, number>();
+  for (const ad of adsResult.data ?? []) {
+    adsByDay.set(ad.spend_date, (adsByDay.get(ad.spend_date) ?? 0) + Number(ad.amount));
   }
 
-  if (!session.tenant) {
-    return (
-      <CenteredCard
-        title="Hesap bağlı değil"
-        body="Bu hesap bir KârPanel mağazasına bağlanmamış. Bir yanlışlık olduğunu düşünüyorsan bize ulaş."
-        showContact
-      />
-    );
-  }
+  const engineOrders: ProfitOrderInput[] = orders.map((order) => ({
+    orderedAt: order.ordered_at,
+    status: order.status,
+    total: Number(order.total),
+    shippingCost: Number(order.shipping_cost),
+    paymentFee: Number(order.payment_fee),
+    itemsCost: costByOrder.get(order.id) ?? 0,
+  }));
+  const summary = summarize(engineOrders, adsByDay, start, end);
+  const today = summary.days.at(-1);
+  const last7 = summary.days.slice(-7);
+  const net7 = last7.reduce((sum, day) => sum + day.net, 0);
+  const pendingCod = orders.filter(
+    (order) => order.cod && order.cod_confirmation === "Bekliyor" && order.status !== "İptal" && order.status !== "İade",
+  ).length;
 
-  if (session.lock) {
-    const text = LOCK_TEXT[session.lock];
-    return <CenteredCard title={text.title} body={text.body} showContact />;
-  }
-
-  const tenant = session.tenant;
+  const bars = summary.days.slice(-14);
+  const barMax = Math.max(1, ...bars.map((day) => Math.abs(day.net)));
+  const t = summary.totals;
+  const ladderMax = Math.max(1, t.revenue, Math.abs(t.net));
+  const ladder = [
+    { label: "Ciro", value: t.revenue, cls: "rev" },
+    { label: "Ürün maliyeti", value: t.productCost, cls: "" },
+    { label: "Kargo", value: t.shipping, cls: "" },
+    { label: "Komisyon", value: t.fees, cls: "" },
+    { label: "Reklam", value: t.adSpend, cls: "" },
+    { label: "Net kâr", value: t.net, cls: "net" },
+  ];
+  const hasData = orders.length > 0 || adsByDay.size > 0;
 
   return (
-    <div className="kp-app">
-      <aside className="kp-side">
-        <div>
-          <span className="kp-lg">
-            <span className="kp-dot">K</span>KârPanel
+    <div>
+      <h1>Genel bakış</h1>
+      <p className="kp-lead">Son 30 gün — teslim edilmemiş siparişlerin olduğu günler soluk (tahmini) çizilir.</p>
+
+      <div className="kp-kpis">
+        <div className="kp-kpi"><div className="l">Bugün net</div><div className={`v ${(today?.net ?? 0) < 0 ? "kp-neg" : "kp-pos"}`}>{money(today?.net ?? 0)}</div></div>
+        <div className="kp-kpi"><div className="l">Son 7 gün net</div><div className={`v ${net7 < 0 ? "kp-neg" : "kp-pos"}`}>{money(net7)}</div></div>
+        <div className="kp-kpi"><div className="l">30 gün net</div><div className={`v ${t.net < 0 ? "kp-neg" : "kp-pos"}`}>{money(t.net)}</div></div>
+        <div className="kp-kpi"><div className="l">30 gün sipariş</div><div className="v">{t.orders}</div></div>
+        <div className="kp-kpi"><div className="l">Bekleyen kapıda onayı</div><div className="v">{pendingCod}</div></div>
+      </div>
+
+      {!hasData ? (
+        <div className="kp-empty">
+          <b>Hadi başlayalım</b>
+          <span>
+            Önce <a href="/panel/urunler" style={{ fontWeight: 600 }}>ürünlerini maliyetleriyle</a> ekle, sonra{" "}
+            <a href="/panel/siparisler/yeni" style={{ fontWeight: 600 }}>ilk siparişini</a> gir ve{" "}
+            <a href="/panel/reklam" style={{ fontWeight: 600 }}>reklam harcamanı</a> yaz — net kârın burada gün gün çizilecek.
           </span>
-          <small>MB Digital Boost ürünü</small>
         </div>
-        <div className="kp-store">
-          <span className="kp-sub" style={{ color: "#8e9095" }}>Mağaza</span>
-          <b style={{ display: "block", fontSize: 15 }}>{tenant.name}</b>
-        </div>
-        <nav className="kp-nav" aria-label="Menü">
-          {NAV.map(([label, items]) => (
-            <div key={label} style={{ display: "contents" }}>
-              <div className="kp-navlab">{label}</div>
-              {items.map((item, index) => (
-                <span key={item} className={label === "Takip" && index === 0 ? "kp-on" : undefined}>
-                  {item}
-                  {label === "Takip" && index === 0 ? null : <i className="kp-soon">yakında</i>}
-                </span>
+      ) : (
+        <>
+          <div className="kp-panelbox">
+            <h2>Günlük net kâr (son 14 gün)</h2>
+            <div className="kp-bars">
+              {bars.map((day) => {
+                const width = (Math.abs(day.net) / barMax) * 100;
+                return (
+                  <div key={day.day} className="kp-bar-row">
+                    <span className="kp-num" style={{ color: "#5d6476" }}>{dayLabel(day.day)}</span>
+                    <span className="kp-bar-track">
+                      <i className={`${day.net < 0 ? "neg" : ""} ${day.estimated ? "est" : ""}`} style={{ left: 0, width: `${Math.max(width, day.net === 0 ? 0 : 2)}%` }} />
+                    </span>
+                    <span className={`kp-num ${day.net < 0 ? "kp-neg" : "kp-pos"}`} style={{ textAlign: "right", fontWeight: 600 }}>
+                      {money(day.net)}{day.estimated ? " ~" : ""}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="kp-panelbox">
+            <h2>Param nereye gitti? (30 gün)</h2>
+            <div className="kp-ladder">
+              {ladder.map((row) => (
+                <div key={row.label} className={`kp-lr ${row.cls}`}>
+                  <span>{row.label}</span>
+                  <span className="bar"><i style={{ width: `${(Math.abs(row.value) / ladderMax) * 100}%` }} /></span>
+                  <span className={`kp-num ${row.cls === "net" ? (row.value < 0 ? "kp-neg" : "kp-pos") : ""}`}>{money(row.value)}</span>
+                </div>
               ))}
             </div>
-          ))}
-        </nav>
-        <div className="kp-sidefoot">
-          <a className="kp-mbb" href="https://www.instagram.com/mbdigitalboost/" target="_blank" rel="noopener">
-            Bir <b>MB Digital Boost</b> ürünü
-          </a>
-          <form action={karpanelSignOutAction}>
-            <button type="submit" style={{ background: "none", border: 0, padding: 0, color: "#a6a8ae", cursor: "pointer", font: "inherit" }}>
-              Çıkış
-            </button>
-          </form>
-        </div>
-      </aside>
-      <main className="kp-main">
-        <h1>Genel bakış</h1>
-        <p className="kp-lead">
-          Hoş geldin! {tenant.status === "demo" ? "Demo hesabın açık." : "Aboneliğin aktif."} Mağazanın net kârını
-          sipariş sipariş burada izleyeceksin.
-        </p>
-        <div className="kp-empty">
-          <b>Panelin kuruluyor</b>
-          <span>
-            Sipariş, maliyet ve kâr ekranları sırayla bağlanıyor. Hazır olduklarında bu ekran mağazanın rakamlarıyla
-            dolacak.
-          </span>
-        </div>
-      </main>
+          </div>
+        </>
+      )}
     </div>
   );
 }

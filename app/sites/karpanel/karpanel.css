@@ -101,6 +101,44 @@
 }
 .kp-empty b { color: var(--kp-ink); font-size: 17px; }
 
+/* Faz 3 — veri ekranları */
+.kp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 18px; }
+.kp-kpi { background: var(--kp-panel); border: 1px solid var(--kp-line); border-radius: 13px; padding: 14px 16px; }
+.kp-kpi .l { font-size: 13px; color: var(--kp-mute); font-weight: 500; }
+.kp-kpi .v { font: 700 24px/1.15 Inter, sans-serif; letter-spacing: -0.02em; margin-top: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kp-panelbox { background: var(--kp-panel); border: 1px solid var(--kp-line); border-radius: 14px; padding: 18px; margin-top: 18px; }
+.kp-panelbox h2 { font: 700 17px/1.2 Inter, sans-serif; letter-spacing: -0.01em; margin: 0 0 12px; }
+.kp-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.kp-table th { text-align: left; font-weight: 600; color: var(--kp-mute); font-size: 13px; padding: 8px 10px; border-bottom: 1px solid var(--kp-line); white-space: nowrap; }
+.kp-table td { padding: 9px 10px; border-bottom: 1px solid #f0f0f2; vertical-align: middle; }
+.kp-table tr:last-child td { border-bottom: 0; }
+.kp-num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kp-pos { color: #0b8f5f; } .kp-neg { color: #d93d52; }
+.kp-pill { border-radius: 99px; font-size: 12px; font-weight: 600; padding: 3px 10px; white-space: nowrap; display: inline-block; }
+.kp-st-h { background: #fff1c7; color: #9a6200; }
+.kp-st-k { background: #e3ecff; color: #1d47b8; }
+.kp-st-t { background: #dff3e8; color: #0b8f5f; }
+.kp-st-i { background: #ffe4de; color: #d93d52; }
+.kp-st-x { background: #f1f2f3; color: #6c6e74; }
+.kp-bars { display: grid; gap: 7px; margin-top: 8px; }
+.kp-bar-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 110px; align-items: center; gap: 10px; font-size: 13px; }
+.kp-bar-track { height: 14px; border-radius: 4px; background: #efeff1; position: relative; }
+.kp-bar-track i { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: #0b8f5f; }
+.kp-bar-track i.neg { background: #d93d52; }
+.kp-bar-track i.est { opacity: 0.45; }
+.kp-ladder { display: grid; gap: 8px; }
+.kp-lr { display: grid; grid-template-columns: minmax(0, 120px) minmax(0, 1fr) max-content; align-items: center; gap: 10px; font-size: 14px; }
+.kp-lr .bar { height: 12px; border-radius: 3px; background: #efeff1; }
+.kp-lr .bar i { display: block; height: 100%; border-radius: 3px; background: #d93d52; opacity: 0.8; }
+.kp-lr.rev .bar i { background: #6c6e74; opacity: 0.6; }
+.kp-lr.net { border-top: 1px solid var(--kp-line); padding-top: 9px; font-weight: 700; }
+.kp-lr.net .bar i { background: #0b8f5f; opacity: 1; }
+.kp-formgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.kp select { font: 15px Inter, sans-serif; color: var(--kp-ink); background: var(--kp-panel); border: 1px solid #c3c6cf; border-radius: 10px; padding: 9px 11px; min-height: 44px; max-width: 100%; }
+.kp-inline-form { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.kp-inline-form select, .kp-inline-form input { min-height: 36px; padding: 4px 8px; font-size: 13px; }
+.kp-btn.kp-sm { min-height: 36px; padding: 0 12px; font-size: 13px; }
+
 /* 404 */
 .kp-404 { min-height: 100dvh; display: grid; place-items: center; background: var(--kp-dark); padding: 24px; }
 
