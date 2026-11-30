@@ -17,6 +17,10 @@ const NAV: ReadonlyArray<[label: string, items: readonly string[]]> = [
 ];
 
 const LOCK_TEXT: Record<KarpanelLock, { title: string; body: string }> = {
+  pending: {
+    title: "Başvurun alındı 🎉",
+    body: "Hesabın hazır, mağazan onay sırasında. En kısa sürede onaylayıp WhatsApp'tan haber vereceğiz — sonra panelin açılacak.",
+  },
   demo_expired: {
     title: "Demo süren doldu",
     body: "Panelin ve verilerin duruyor. Aboneliğini başlatmak için bize yazman yeterli — açar açmaz kaldığın yerden devam edersin.",

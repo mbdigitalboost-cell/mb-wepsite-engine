@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createKarpanelDataClient } from "@/lib/sites/karpanel/auth";
+import { provisionKarpanelSignup } from "@/lib/sites/karpanel/signup";
 
 /**
  * [karpanel] Faz 2c — giriş/çıkış/şifre action'ları. Yalnız anon key +
@@ -39,6 +40,49 @@ export async function karpanelSignInAction(
     return { error: "Bu hesap bir KârPanel mağazasına bağlı değil. Bize ulaş: @mbdigitalboost" };
   }
 
+  redirect("/panel");
+}
+
+const signUpSchema = z
+  .object({
+    storeName: z.string().trim().min(2, "Mağaza adı en az 2 karakter olmalı.").max(120),
+    fullName: z.string().trim().min(1, "Ad soyad gerekli.").max(120),
+    email: z.string().trim().email("Geçerli bir e-posta girin."),
+    phone: z.string().trim().regex(/^[0-9+() -]{10,20}$/, "Geçerli bir telefon girin (WhatsApp için)."),
+    password: z.string().min(8, "Şifre en az 8 karakter olmalı."),
+    passwordAgain: z.string(),
+  })
+  .refine((value) => value.password === value.passwordAgain, { message: "Şifreler aynı değil.", path: ["passwordAgain"] });
+
+/**
+ * Üye ol: hesap anında açılır, mağaza "pending" (onay bekliyor) kilidiyle
+ * başlar — onay yalnız admin panelinden verilir. E-posta hiç gönderilmez.
+ */
+export async function karpanelSignUpAction(
+  _prev: KarpanelAuthFormState,
+  formData: FormData,
+): Promise<KarpanelAuthFormState> {
+  // Bot tuzağı: görünmez "website" alanını dolduran formlar sessizce girişe döner.
+  if (String(formData.get("website") ?? "").trim() !== "") redirect("/");
+
+  const parsed = signUpSchema.safeParse({
+    storeName: formData.get("storeName"),
+    fullName: formData.get("fullName"),
+    email: formData.get("email"),
+    phone: formData.get("phone"),
+    password: formData.get("password"),
+    passwordAgain: formData.get("passwordAgain"),
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Geçersiz form." };
+  const { storeName, fullName, email, phone, password } = parsed.data;
+
+  const result = await provisionKarpanelSignup({ storeName, fullName, email, phone, password });
+  if (!result.ok) return { error: result.error ?? "Başvuru alınamadı." };
+
+  // Hesap hazır: oturumu açıp onay-bekliyor ekranına götür.
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return { error: "Hesabın açıldı ama giriş yapılamadı; giriş ekranından dene." };
   redirect("/panel");
 }
 

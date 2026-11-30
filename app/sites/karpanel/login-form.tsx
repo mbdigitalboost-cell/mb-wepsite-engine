@@ -33,8 +33,11 @@ export function KarpanelLoginForm() {
       <button className="kp-btn kp-pri" type="submit" disabled={pending}>
         {pending ? "Giriş yapılıyor…" : "Giriş yap"}
       </button>
+      <a href="/uye-ol" className="kp-btn" style={{ justifyContent: "center" }}>
+        Hesabın yok mu? Üye ol
+      </a>
       <p className="kp-note" style={{ margin: 0 }}>
-        Giriş bilgilerin sana WhatsApp&apos;tan ya da e-postayla iletilir; her müşteri yalnız kendi mağazasını görür.
+        Her müşteri yalnız kendi mağazasını görür. Yeni hesaplar kısa bir onaydan sonra açılır.
       </p>
       <a
         className="kp-mbb"

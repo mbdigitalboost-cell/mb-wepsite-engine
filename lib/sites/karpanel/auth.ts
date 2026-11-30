@@ -40,7 +40,7 @@ export async function createKarpanelDataClient() {
   });
 }
 
-export type KarpanelLock = "frozen" | "closed" | "demo_expired";
+export type KarpanelLock = "pending" | "frozen" | "closed" | "demo_expired";
 
 export interface KarpanelSession {
   user: User;
@@ -84,7 +84,8 @@ export async function loadKarpanelSession(): Promise<KarpanelSession | null> {
 
   let lock: KarpanelLock | null = null;
   if (tenant) {
-    if (tenant.status === "closed") lock = "closed";
+    if (tenant.status === "pending") lock = "pending";
+    else if (tenant.status === "closed") lock = "closed";
     else if (tenant.status === "frozen") lock = "frozen";
     else if (tenant.status === "demo" && tenant.demo_expires_at && new Date(tenant.demo_expires_at) < new Date()) {
       lock = "demo_expired";
