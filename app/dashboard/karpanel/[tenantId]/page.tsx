@@ -14,6 +14,7 @@ import { ApproveTenantForm } from "./approve-form";
 import { TenantStatusForm } from "./tenant-status-form";
 import { CreditForm } from "./credit-form";
 import { AddTenantUserForm, ResetTenantUserPasswordForm } from "./tenant-user-forms";
+import { SupportReplyForm } from "./support-reply-form";
 
 /**
  * [panel] KârPanel müşteri (tenant) detayı — Faz 2b: durum/demo/abonelik,
@@ -32,11 +33,24 @@ export default async function KarpanelTenantPage({ params }: { params: Promise<{
   if (!/^[0-9a-f-]{36}$/i.test(tenantId)) notFound();
 
   const kp = createKarpanelAdminClient();
-  const [tenantResult, usersResult, ledgerResult, packagesResult] = await Promise.all([
+  const [tenantResult, usersResult, ledgerResult, packagesResult, analysesResult, supportResult, ordersCountResult] = await Promise.all([
     kp.from("tenants").select("*").eq("id", tenantId).maybeSingle(),
     kp.from("tenant_users").select("*").eq("tenant_id", tenantId).order("created_at"),
     kp.from("credit_ledger").select("*").eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(50),
     kp.from("settings").select("value").eq("key", "kredi_paketleri").maybeSingle(),
+    kp
+      .from("analysis_requests")
+      .select("id, url, kind, status, credit_cost, report_path, created_at")
+      .eq("tenant_id", tenantId)
+      .order("created_at", { ascending: false })
+      .limit(50),
+    kp
+      .from("support_requests")
+      .select("id, subject, message, status, admin_reply, created_at")
+      .eq("tenant_id", tenantId)
+      .order("created_at", { ascending: false })
+      .limit(50),
+    kp.from("orders").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId),
   ]);
 
   if (tenantResult.error) {
@@ -47,6 +61,25 @@ export default async function KarpanelTenantPage({ params }: { params: Promise<{
 
   const users = (usersResult.data ?? []) as KarpanelTenantUser[];
   const ledger = (ledgerResult.data ?? []) as KarpanelCreditEntry[];
+  const analyses = (analysesResult.data ?? []) as {
+    id: string;
+    url: string;
+    kind: string;
+    status: string;
+    credit_cost: number;
+    report_path: string | null;
+    created_at: string;
+  }[];
+  const supportRequests = (supportResult.data ?? []) as {
+    id: string;
+    subject: string;
+    message: string;
+    status: string;
+    admin_reply: string | null;
+    created_at: string;
+  }[];
+  const orderCount = ordersCountResult.count ?? 0;
+  const openSupport = supportRequests.filter((request) => request.status === "open").length;
   const packages = ((packagesResult.data?.value as { adet: number; fiyat_try: number }[] | undefined) ?? []).slice(0, 10);
   const balance = ledger.reduce((sum, entry) => sum + entry.delta, 0);
 
@@ -69,6 +102,12 @@ export default async function KarpanelTenantPage({ params }: { params: Promise<{
       </div>
       <p className="mt-1 text-sm text-foreground/60">
         Kayıt: {fmtDate(tenant.created_at)} · Kredi bakiyesi: <b className="tabular-nums">{balance}</b>
+        {" "}· Sipariş: <b className="tabular-nums">{orderCount}</b> · Analiz: <b className="tabular-nums">{analyses.length}</b>
+        {openSupport > 0 ? (
+          <>
+            {" "}· <span className="font-semibold text-rose-700">{openSupport} açık talep</span>
+          </>
+        ) : null}
         {tenant.phone ? (
           <>
             {" "}· Tel:{" "}
@@ -133,6 +172,58 @@ export default async function KarpanelTenantPage({ params }: { params: Promise<{
             )}
           </tbody>
         </table>
+      </section>
+
+      <section className="mt-6 rounded-lg border border-black/10 p-5">
+        <h2 className="text-sm font-semibold tracking-tight">
+          Destek talepleri{openSupport > 0 ? <span className="ml-2 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-900">{openSupport} açık</span> : null}
+        </h2>
+        {supportRequests.length === 0 ? (
+          <p className="mt-3 text-sm text-foreground/50">Henüz talep yok.</p>
+        ) : (
+          <div className="mt-3 grid gap-4">
+            {supportRequests.map((request) => (
+              <div key={request.id} className={`rounded-lg border p-4 ${request.status === "open" ? "border-rose-200 bg-rose-50/40" : "border-black/10"}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <b>{request.subject}</b>
+                  <span className="text-xs text-foreground/50">{fmtDate(request.created_at)} · {request.status === "open" ? "Bekliyor" : request.status === "answered" ? "Cevaplandı" : "Kapandı"}</span>
+                </div>
+                <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/80">{request.message}</p>
+                <SupportReplyForm requestId={request.id} adminReply={request.admin_reply ?? ""} status={request.status} />
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="mt-6 rounded-lg border border-black/10 p-5">
+        <h2 className="text-sm font-semibold tracking-tight">Pazar Radarı geçmişi</h2>
+        <p className="mt-1 text-xs text-foreground/50">
+          Bu müşterinin analiz ettirdiği siteler. Bekleyenleri <Link href="/dashboard/karpanel/requests" className="underline underline-offset-2">kuyruktan</Link> işle.
+        </p>
+        {analyses.length === 0 ? (
+          <p className="mt-3 text-sm text-foreground/50">Henüz analiz talebi yok.</p>
+        ) : (
+          <table className="mt-3 w-full text-sm">
+            <tbody>
+              {analyses.map((analysis) => (
+                <tr key={analysis.id} className="border-b border-black/5 last:border-0">
+                  <td className="max-w-[220px] truncate py-2 pr-3" title={analysis.url}>{analysis.url}</td>
+                  <td className="py-2 pr-3 text-foreground/60">{analysis.kind === "deep" ? "Derin" : "Lite"}</td>
+                  <td className="py-2 pr-3 tabular-nums text-foreground/60">{analysis.credit_cost} kredi</td>
+                  <td className="py-2 pr-3">
+                    {analysis.status === "done" ? (
+                      analysis.report_path ? (
+                        <a className="text-emerald-700 underline underline-offset-2" href={analysis.report_path} target="_blank" rel="noopener">Rapor</a>
+                      ) : "Hazır"
+                    ) : analysis.status === "pending" ? "Sırada" : analysis.status === "processing" ? "Hazırlanıyor" : "Yapılamadı"}
+                  </td>
+                  <td className="py-2 tabular-nums text-foreground/50">{fmtDate(analysis.created_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </section>
 
       <section className="mt-6 rounded-lg border border-black/10 p-5">

@@ -28,10 +28,12 @@ export default async function KarpanelHomePage() {
   await requireAdmin();
   const kp = createKarpanelAdminClient();
 
-  const [tenantsResult, pendingResult, ledgerResult] = await Promise.all([
+  const [tenantsResult, pendingResult, ledgerResult, analysesResult, supportResult] = await Promise.all([
     kp.from("tenants").select("id, name, slug, status, phone, demo_expires_at, subscription_until, subscription_note, created_at").order("created_at", { ascending: false }),
     kp.from("analysis_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
     kp.from("credit_ledger").select("price_try, delta"),
+    kp.from("analysis_requests").select("tenant_id"),
+    kp.from("support_requests").select("tenant_id, status"),
   ]);
 
   if (tenantsResult.error) {
@@ -56,12 +58,26 @@ export default async function KarpanelHomePage() {
   const demoCount = tenants.filter((tenant) => tenant.status === "demo").length;
   const pendingApproval = tenants.filter((tenant) => tenant.status === "pending").length;
 
+  // Müşteri başına sayaçlar: kaç analiz yaptırmış, kaç açık destek talebi var.
+  const analysisByTenant = new Map<string, number>();
+  for (const row of (analysesResult.data ?? []) as { tenant_id: string }[]) {
+    analysisByTenant.set(row.tenant_id, (analysisByTenant.get(row.tenant_id) ?? 0) + 1);
+  }
+  const openSupportByTenant = new Map<string, number>();
+  let openSupportTotal = 0;
+  for (const row of (supportResult.data ?? []) as { tenant_id: string; status: string }[]) {
+    if (row.status !== "open") continue;
+    openSupportTotal += 1;
+    openSupportByTenant.set(row.tenant_id, (openSupportByTenant.get(row.tenant_id) ?? 0) + 1);
+  }
+
   const cards = [
     { label: "Müşteri", value: String(tenants.length) },
     { label: "Onay bekleyen başvuru", value: String(pendingApproval) },
     { label: "Aktif abone", value: String(activeCount) },
     { label: "Demo", value: String(demoCount) },
     { label: "Bekleyen analiz talebi", value: String(pendingCount) },
+    { label: "Açık destek talebi", value: String(openSupportTotal) },
     { label: "Kredi satışı (toplam)", value: `${new Intl.NumberFormat("tr-TR").format(Math.round(creditRevenue))} ₺` },
   ];
 
@@ -87,7 +103,7 @@ export default async function KarpanelHomePage() {
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
         {cards.map((card) => (
           <div key={card.label} className="rounded-lg border border-black/10 p-4">
             <p className="text-xs text-foreground/50">{card.label}</p>
@@ -102,6 +118,8 @@ export default async function KarpanelHomePage() {
             <tr className="border-b border-black/10 text-left text-xs text-foreground/50">
               <th className="px-4 py-3 font-medium">Müşteri</th>
               <th className="px-4 py-3 font-medium">Durum</th>
+              <th className="px-4 py-3 font-medium text-right">Analiz</th>
+              <th className="px-4 py-3 font-medium text-right">Açık talep</th>
               <th className="px-4 py-3 font-medium">Demo bitişi</th>
               <th className="px-4 py-3 font-medium">Abonelik bitişi</th>
               <th className="px-4 py-3 font-medium">Kayıt</th>
@@ -110,7 +128,7 @@ export default async function KarpanelHomePage() {
           <tbody>
             {tenants.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-foreground/50">
+                <td colSpan={7} className="px-4 py-8 text-center text-foreground/50">
                   Henüz müşteri yok. &quot;Yeni müşteri&quot; ile ilk mağazayı aç.
                 </td>
               </tr>
@@ -127,6 +145,16 @@ export default async function KarpanelHomePage() {
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_PILL[tenant.status]}`}>
                       {TENANT_STATUS_LABELS[tenant.status]}
                     </span>
+                  </td>
+                  <td className="px-4 py-3 text-right tabular-nums">{analysisByTenant.get(tenant.id) ?? 0}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    {(openSupportByTenant.get(tenant.id) ?? 0) > 0 ? (
+                      <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-900">
+                        {openSupportByTenant.get(tenant.id)}
+                      </span>
+                    ) : (
+                      "—"
+                    )}
                   </td>
                   <td className="px-4 py-3 tabular-nums">{fmtDate(tenant.demo_expires_at)}</td>
                   <td className="px-4 py-3 tabular-nums">{fmtDate(tenant.subscription_until)}</td>

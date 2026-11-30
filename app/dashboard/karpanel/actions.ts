@@ -463,3 +463,45 @@ export async function updateRequestAction(_prev: SimpleFormState, formData: Form
   revalidatePath("/dashboard/karpanel/requests");
   return { error: null, success: `Talep güncellendi.${refundNote}` };
 }
+
+const supportReplySchema = z.object({
+  requestId: z.string().uuid(),
+  status: z.enum(["open", "answered", "closed"]),
+  adminReply: z.string().trim().max(2000),
+});
+
+export async function replySupportRequestAction(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
+  const { user } = await requireAdmin();
+  const parsed = supportReplySchema.safeParse({
+    requestId: formData.get("requestId"),
+    status: formData.get("status"),
+    adminReply: formData.get("adminReply") ?? "",
+  });
+  if (!parsed.success) return { error: "Geçersiz form.", success: null };
+  const { requestId, status, adminReply } = parsed.data;
+
+  const kp = createKarpanelAdminClient();
+  const { data: request, error } = await kp
+    .from("support_requests")
+    .update({
+      status,
+      admin_reply: adminReply || null,
+      replied_at: adminReply ? new Date().toISOString() : null,
+    })
+    .eq("id", requestId)
+    .select("tenant_id")
+    .maybeSingle();
+  if (error) return { error: describeKarpanelDbError(error.message), success: null };
+
+  await logAuditEvent({
+    userId: user.id,
+    customerId: null,
+    action: "karpanel.support.reply",
+    entityType: "karpanel_support_request",
+    entityId: requestId,
+    metadata: { status, tenantId: request?.tenant_id ?? null },
+  });
+  if (request?.tenant_id) revalidatePath(`/dashboard/karpanel/${request.tenant_id}`);
+  revalidatePath("/dashboard/karpanel");
+  return { error: null, success: "Cevap kaydedildi — müşteri panelinde görünür." };
+}
