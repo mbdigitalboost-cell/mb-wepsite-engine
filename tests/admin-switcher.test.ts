@@ -17,9 +17,10 @@ const P: ShellWebsite = { customerId: "c-p", customerName: "Müşteri P", domain
 
 test("admin: mağaza + site, sitesiz mağaza gizli", () => {
   const e = buildSwitcherEntries({ stores: [T, EMPTY], websites: [P] }, { allowedCustomerIds: "all", currentStoreId: null });
+  // Faz 2b güncellemesi: admin listesinin sonunda ajansın SaaS uygulaması (KârPanel) durur.
   assert.deepEqual(
     e.map((x) => x.key),
-    ["store:s-t", "site:c-p"],
+    ["store:s-t", "site:c-p", "app:karpanel"],
   );
   assert.equal(e[0].href, "/dashboard/customers/c-t/stores/s-t");
   assert.equal(e[0].sublabel, "example-t.test");
@@ -32,9 +33,25 @@ test("admin: mağaza + site, sitesiz mağaza gizli", () => {
 
 test("sitesiz mağaza, içindeyken görünür ve nötr renkli", () => {
   const e = buildSwitcherEntries({ stores: [EMPTY], websites: [] }, { allowedCustomerIds: "all", currentStoreId: "s-e" });
-  assert.equal(e.length, 1);
+  assert.deepEqual(
+    e.map((x) => x.key),
+    ["store:s-e", "app:karpanel"],
+  );
   assert.equal(e[0].sublabel, "yayın sitesi yok");
   assert.equal(e[0].color, NEUTRAL_STORE_COLOR);
+});
+
+test("KârPanel satırı: yalnız admin görür; /dashboard/karpanel altında 'şu anki' odur", () => {
+  const admin = buildSwitcherEntries({ stores: [T], websites: [] }, { allowedCustomerIds: "all", currentStoreId: null });
+  const app = admin.find((entry) => entry.kind === "app");
+  assert.ok(app);
+  assert.equal(app.href, "/dashboard/karpanel");
+  assert.equal(findCurrentEntry(admin, "/dashboard/karpanel")?.key, "app:karpanel");
+  assert.equal(findCurrentEntry(admin, "/dashboard/karpanel/t1")?.key, "app:karpanel");
+  assert.equal(findCurrentEntry(admin, "/dashboard/karpanelx"), null);
+  // Mağaza kullanıcısının listesine uygulama hiç gönderilmez.
+  const member = buildSwitcherEntries({ stores: [T], websites: [] }, { allowedCustomerIds: ["c-t"], currentStoreId: null });
+  assert.equal(member.some((entry) => entry.kind === "app"), false);
 });
 
 test("mağaza kullanıcısı başka müşteriyi görmez (veri gelse bile)", () => {
@@ -88,7 +105,7 @@ test("sıra: önce mağazalar sonra siteler, her grup Türkçe ada göre; müşt
   const e = buildSwitcherEntries({ stores, websites }, { allowedCustomerIds: "all", currentStoreId: null });
   assert.deepEqual(
     e.map((x) => x.label),
-    ["Çınar", "Ihlamur", "Zeytin", "Akasya", "Şimşek"],
+    ["Çınar", "Ihlamur", "Zeytin", "Akasya", "Şimşek", "KârPanel"],
   );
   assert.equal(e[3].sublabel, "Kurumsal site · akasya.example.test");
   assert.equal(e[4].sublabel, "Kurumsal site");

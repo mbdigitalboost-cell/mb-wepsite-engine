@@ -1,4 +1,4 @@
-import { parseStoreScope } from "./nav-model.ts";
+import { isKarpanelPath, KARPANEL_BASE, parseStoreScope } from "./nav-model.ts";
 
 /**
  * Admin Yenileme Faz 1 — MÜŞTERİ/MAĞAZA DEĞİŞTİRİCİNİN MODELİ (saf).
@@ -57,7 +57,19 @@ export type SwitcherEntry =
       siteUrl: string | null;
       pendingCount: number;
     }
-  | { kind: "site"; key: string; customerId: string; label: string; sublabel: string; href: string; color: string };
+  | { kind: "site"; key: string; customerId: string; label: string; sublabel: string; href: string; color: string }
+  /** Ajansın kendi SaaS uygulaması (bugün: KârPanel). Yalnız platform admin görür. */
+  | { kind: "app"; key: string; label: string; sublabel: string; href: string; color: string };
+
+/** KârPanel'in değiştirici satırı — altın marka rengi app/sites/karpanel tasarımından. */
+const KARPANEL_ENTRY: SwitcherEntry = {
+  kind: "app",
+  key: "app:karpanel",
+  label: "KârPanel",
+  sublabel: "Kâr takip uygulaması · karpanel-app.vercel.app",
+  href: KARPANEL_BASE,
+  color: "#b98d3e",
+};
 
 function hostOf(value: string): string {
   return value
@@ -113,7 +125,11 @@ export function buildSwitcherEntries(
     });
   }
 
-  return [...stores.sort(byLabel), ...sites.sort(byLabel)];
+  // Uygulamalar en altta: yalnız platform admin ("all") görür — mağaza
+  // kullanıcısının listesine ajansın SaaS'ı hiç gönderilmez.
+  const apps: SwitcherEntry[] = opts.allowedCustomerIds === "all" ? [KARPANEL_ENTRY] : [];
+
+  return [...stores.sort(byLabel), ...sites.sort(byLabel), ...apps];
 }
 
 const CUSTOMER_SCOPE = /^\/dashboard\/customers\/([^/]+)(?:\/|$)/;
@@ -124,6 +140,7 @@ const CUSTOMER_SCOPE = /^\/dashboard\/customers\/([^/]+)(?:\/|$)/;
  * müşterinin diğer ekranlarındaysa (CMS) o müşterinin site satırı.
  */
 export function findCurrentEntry(entries: readonly SwitcherEntry[], pathname: string): SwitcherEntry | null {
+  if (isKarpanelPath(pathname)) return entries.find((entry) => entry.kind === "app" && entry.key === "app:karpanel") ?? null;
   const scope = parseStoreScope(pathname);
   if (scope) return entries.find((entry) => entry.kind === "store" && entry.storeId === scope.storeId) ?? null;
   const customerId = CUSTOMER_SCOPE.exec(pathname)?.[1];

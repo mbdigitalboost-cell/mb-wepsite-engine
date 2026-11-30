@@ -152,9 +152,51 @@ export function buildAgencyNav(isAdmin: boolean): NavItem[] {
     { key: "agency-stores", label: "Mağazalar", href: "/dashboard/stores", icon: "agency-stores", placement: "main", matchPrefixes: ["/dashboard/stores"], subs: [] },
     { key: "agency-websites", label: "Web Siteleri", href: "/dashboard/websites", icon: "agency-websites", placement: "main", matchPrefixes: ["/dashboard/websites"], subs: [] },
     { key: "agency-users", label: "Kullanıcılar", href: "/dashboard/users", icon: "agency-users", placement: "main", matchPrefixes: ["/dashboard/users"], subs: [] },
-    // Faz 2b (KârPanel): ajansın sattığı kâr takip SaaS'ının yönetimi — tenant'lar, krediler, ayarlar, Pazar Radarı kuyruğu.
-    { key: "agency-karpanel", label: "KârPanel", href: "/dashboard/karpanel", icon: "reports", placement: "main", matchPrefixes: ["/dashboard/karpanel"], subs: [] },
     settings,
+  ];
+}
+
+/**
+ * Faz 2b güncellemesi (kullanıcı, 2026-11-30): KârPanel ajans menüsünde DEĞİL,
+ * üstteki değiştiricide bir "uygulama" olarak durur (Taktikalp/Petra gibi).
+ * İçine girince kabuk bu menüyü çizer — mağaza menüsü deseninin aynısı.
+ */
+export const KARPANEL_BASE = "/dashboard/karpanel";
+
+export function isKarpanelPath(pathname: string): boolean {
+  return pathname === KARPANEL_BASE || pathname.startsWith(`${KARPANEL_BASE}/`);
+}
+
+export function buildKarpanelNav(): NavItem[] {
+  return [
+    {
+      key: "karpanel-customers",
+      label: "Müşteriler",
+      href: KARPANEL_BASE,
+      icon: "agency-customers",
+      placement: "main",
+      // Kök, /new ve /[tenantId] burada aktif; requests ve settings kendi (daha uzun) ön ekleriyle kazanır.
+      matchPrefixes: [KARPANEL_BASE],
+      subs: [],
+    },
+    {
+      key: "karpanel-requests",
+      label: "Analiz talepleri",
+      href: `${KARPANEL_BASE}/requests`,
+      icon: "marketing",
+      placement: "main",
+      matchPrefixes: [`${KARPANEL_BASE}/requests`],
+      subs: [],
+    },
+    {
+      key: "karpanel-settings",
+      label: "Ayarlar",
+      href: `${KARPANEL_BASE}/settings`,
+      icon: "settings",
+      placement: "bottom",
+      matchPrefixes: [`${KARPANEL_BASE}/settings`],
+      subs: [],
+    },
   ];
 }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildAgencyNav, buildStoreNav, findActiveKey, isSubActive, parseStoreScope } from "../components/dashboard/shell/nav-model.ts";
+import { buildAgencyNav, buildKarpanelNav, buildStoreNav, findActiveKey, isKarpanelPath, isSubActive, parseStoreScope } from "../components/dashboard/shell/nav-model.ts";
 import { buildSettingsHub, type SettingsHubInput } from "../components/dashboard/settings/settings-hub.ts";
 
 /** Admin Yenileme Faz 1 — menü modeli (saf). Menü yalnız görünüştür; yetki kontrolü sayfalardadır. */
@@ -69,18 +69,34 @@ test("findActiveKey", () => {
 test("ajans menüsü: admin ve mağaza kullanıcısı", () => {
   assert.deepEqual(
     buildAgencyNav(true).map((i) => i.href),
-    ["/dashboard", "/dashboard/customers", "/dashboard/stores", "/dashboard/websites", "/dashboard/users", "/dashboard/karpanel", "/dashboard/settings"],
+    ["/dashboard", "/dashboard/customers", "/dashboard/stores", "/dashboard/websites", "/dashboard/users", "/dashboard/settings"],
   );
   assert.deepEqual(
     buildAgencyNav(false).map((i) => i.href),
     ["/dashboard", "/dashboard/settings"],
   );
   assert.equal(findActiveKey(buildAgencyNav(true), "/dashboard/customers/c1"), "agency-customers");
-  assert.equal(findActiveKey(buildAgencyNav(true), "/dashboard/karpanel/t1"), "agency-karpanel");
   assert.equal(findActiveKey(buildAgencyNav(true), "/dashboard"), "overview");
   assert.equal(findActiveKey(buildAgencyNav(true), "/dashboard/settings/mfa"), "settings");
   assert.equal(buildAgencyNav(true).at(-1)!.placement, "bottom");
   assert.equal(buildAgencyNav(false).at(-1)!.placement, "bottom");
+});
+
+test("KârPanel menüsü: değiştiriciden girilince kendi menüsü (ajans menüsünde yok)", () => {
+  assert.deepEqual(
+    buildKarpanelNav().map((i) => i.href),
+    ["/dashboard/karpanel", "/dashboard/karpanel/requests", "/dashboard/karpanel/settings"],
+  );
+  assert.equal(isKarpanelPath("/dashboard/karpanel"), true);
+  assert.equal(isKarpanelPath("/dashboard/karpanel/t1"), true);
+  assert.equal(isKarpanelPath("/dashboard/karpanelx"), false);
+  const nav = buildKarpanelNav();
+  assert.equal(findActiveKey(nav, "/dashboard/karpanel"), "karpanel-customers");
+  assert.equal(findActiveKey(nav, "/dashboard/karpanel/new"), "karpanel-customers");
+  assert.equal(findActiveKey(nav, "/dashboard/karpanel/t1"), "karpanel-customers");
+  assert.equal(findActiveKey(nav, "/dashboard/karpanel/requests"), "karpanel-requests");
+  assert.equal(findActiveKey(nav, "/dashboard/karpanel/settings"), "karpanel-settings");
+  assert.equal(nav.at(-1)!.placement, "bottom");
 });
 
 test("alt menü: aktif alt öğe yola ve (varsa) filtre parametresine göre", () => {

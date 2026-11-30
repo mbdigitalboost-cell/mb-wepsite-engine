@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { usePathname } from "next/navigation";
-import { buildAgencyNav, buildStoreNav, findActiveKey, parseStoreScope, type NavItem, type StoreScope } from "./nav-model";
+import { buildAgencyNav, buildKarpanelNav, buildStoreNav, findActiveKey, isKarpanelPath, parseStoreScope, type NavItem, type StoreScope } from "./nav-model";
 import { buildSwitcherEntries, findCurrentEntry, type ShellData, type SwitcherEntry } from "./switcher-model";
 
 export interface ShellView {
@@ -29,7 +29,8 @@ export function useShell(data: ShellData): ShellView {
     const scope = parseStoreScope(pathname);
     const entries = buildSwitcherEntries(data, { allowedCustomerIds: data.allowedCustomerIds, currentStoreId: scope?.storeId ?? null });
     const current = findCurrentEntry(entries, pathname);
-    const nav = scope ? buildStoreNav(scope.base) : buildAgencyNav(data.isAdmin);
+    // Faz 2b güncellemesi: KârPanel içindeyken kendi menüsü (mağaza deseni), ajans menüsü değil.
+    const nav = scope ? buildStoreNav(scope.base) : isKarpanelPath(pathname) ? buildKarpanelNav() : buildAgencyNav(data.isAdmin);
     return {
       pathname,
       scope,
