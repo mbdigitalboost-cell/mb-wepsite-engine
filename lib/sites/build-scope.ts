@@ -102,7 +102,50 @@ export function matchesRepoPattern(file: string, pattern: string): boolean {
 
 const NON_BUILD_REGEXES = NON_BUILD_PATTERNS.map(patternToRegExp);
 
-export function changedFilesAffectSite(input: { siteKey: string; files: readonly string[] | null }, sites: readonly SiteDefinition[] = SITES): BuildDecision {
+/**
+ * Günlük güvenlik derlemesi: karar ATLA olacakken, bu projenin son başarılı
+ * yayınının commit'i (VERCEL_GIT_PREVIOUS_SHA) yeni commit'ten bu kadar saniyeden
+ * FAZLA eskiyse yine de derlenir. Sahiplik haritasında ya da `sharedBuildInputs`'ta
+ * gözden kaçmış bir bağımlılık varsa canlı en çok ~1 gün eski kalır.
+ */
+export const DAILY_SAFETY_BUILD_SECONDS = 24 * 60 * 60;
+
+/** Commit zamanları (Unix saniye, `git log -1 --format=%ct`); okunamayan null. */
+export interface CommitTimes {
+  previous: number | null;
+  current: number | null;
+}
+
+/**
+ * ATLA kararına günlük güvenlik kuralını uygular. DERLE kararlarını değiştirmez.
+ * Zaman okunamazsa (null / sayı değil) → DERLE.
+ */
+function applyDailySafetyBuild(decision: BuildDecision, times: CommitTimes): BuildDecision {
+  if (decision.build) return decision;
+  const { previous, current } = times;
+  if (typeof previous !== "number" || typeof current !== "number" || !Number.isFinite(previous) || !Number.isFinite(current)) {
+    return { build: true, reason: `commit zamanı okunamadı; güvenli yol: derle (dosya kararı ATLA idi: ${decision.reason})` };
+  }
+  const ageSeconds = current - previous;
+  if (ageSeconds > DAILY_SAFETY_BUILD_SECONDS) {
+    return { build: true, reason: `günlük güvenlik derlemesi: canlı 24 saatten eski (önceki yayının commit'i ${Math.floor(ageSeconds / 3600)} saat önce; dosya kararı ATLA idi)` };
+  }
+  return decision;
+}
+
+/**
+ * `commitTimes` verilirse ATLA kararına günlük güvenlik kuralı uygulanır
+ * (scripts/vercel-should-build.mjs her zaman verir). Verilmezse yalnız dosya kararı döner.
+ */
+export function changedFilesAffectSite(
+  input: { siteKey: string; files: readonly string[] | null; commitTimes?: CommitTimes },
+  sites: readonly SiteDefinition[] = SITES,
+): BuildDecision {
+  const decision = changedFilesDecision(input, sites);
+  return input.commitTimes === undefined ? decision : applyDailySafetyBuild(decision, input.commitTimes);
+}
+
+function changedFilesDecision(input: { siteKey: string; files: readonly string[] | null }, sites: readonly SiteDefinition[]): BuildDecision {
   const siteKey = input.siteKey?.trim().toLowerCase();
   const site = siteKey ? sites.find((candidate) => candidate.key === siteKey) : undefined;
   if (!site) return { build: true, reason: `SITE_KEY ${siteKey ? `"${siteKey}" registry'de yok` : "tanımlı değil"}; değişen dosyalar değerlendirilemedi` };

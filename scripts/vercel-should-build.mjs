@@ -30,6 +30,13 @@
 // deployment" sayılmadığı için bir sonraki karşılaştırmaya kendiliğinden dahil
 // olur; atlanan değişiklik ilgili siteyi sonradan etkilerse yine derlenir.
 //
+// GÜNLÜK GÜVENLİK DERLEMESİ: dosya kararı ATLA olsa bile önceki başarılı
+// yayının commit'i yeni commit'ten 24 saatten FAZLA eskiyse derlenir; commit
+// zamanı okunamazsa da derlenir (build-scope.ts → DAILY_SAFETY_BUILD_SECONDS).
+// Gece çalışan .github/workflows/nightly-refresh.yml Deploy Hook'u bu kuralı
+// tetikler: Vercel'in KB'sine göre Deploy Hook dalın en son commit'ini derler ve
+// Ignored Build Step o derlemede de çalışır.
+//
 // Yanlış ATLA canlı siteyi sessizce eski bırakır, yanlış DERLE yalnız dakika
 // kaybettirir: git hatası, geçersiz/boş SHA, her beklenmeyen durum → DERLE.
 import { execFileSync } from "node:child_process";
@@ -49,6 +56,21 @@ function gitDiffNames(previous, head) {
     stdio: ["ignore", "pipe", "pipe"],
     timeout: 30_000,
   });
+}
+
+/** Commit'in zamanı (Unix saniye); okunamazsa null (→ DERLE). */
+function commitTime(sha) {
+  try {
+    const text = execFileSync("git", ["log", "-1", "--format=%ct", sha], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      timeout: 15_000,
+    }).trim();
+    return /^\d+$/.test(text) ? Number(text) : null;
+  } catch (error) {
+    console.log(`[vercel-should-build] commit zamanı okunamadı: ${sha.slice(0, 7)} (${firstLine(error)})`);
+    return null;
+  }
 }
 
 /** Değişen dosyaların listesi; alınamazsa null (→ DERLE). */
@@ -90,6 +112,10 @@ try {
     const newRef = SHA_PATTERN.test(rawCommit) ? rawCommit : "HEAD";
     const files = previous === null ? null : changedFiles(previous, newRef);
     final = changedFilesAffectSite({ siteKey: site.key, files });
+    // Günlük güvenlik derlemesi yalnız ATLA kararında gerekir (diff başarılı → önceki SHA yerelde var).
+    if (!final.build) {
+      final = changedFilesAffectSite({ siteKey: site.key, files, commitTimes: { previous: commitTime(previous), current: commitTime(newRef) } });
+    }
     detail = ` önceki=${previous === null ? "yok" : previous.slice(0, 7)} yeni=${newRef === "HEAD" ? "HEAD" : newRef.slice(0, 7)} dosya=${files === null ? "bilinmiyor" : files.length}`;
   }
 } catch (error) {
