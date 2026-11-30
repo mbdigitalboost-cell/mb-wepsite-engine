@@ -79,6 +79,8 @@ Env (Production + Preview) — başka bir projenin env'i körlemesine **kopyalan
 
 Baştaki dosya denetimi şarttır: Vercel komutu derlenen dalın kendi dosyalarıyla çalıştırır; betiğin olmadığı bir dalda çıplak `node …` komutu "atla" yerine **hatalı deployment** üretir. Derlenen dallar: `deployBranch`, `<key>-*` ve (main'den yayınlanan projelerde) `faz-*`, `shared-*`. Başka sitenin dalları hiçbir zaman derlenmez.
 
+**Deploy Hook** (yalnız `main`'den yayınlanan projeler; isteğe bağlı): Settings → Git → Deploy Hooks'ta `main` için bir hook oluşturun ve URL'sini GitHub → Settings → Secrets → Actions'a `VERCEL_DEPLOY_HOOK_<SİTE ANAHTARI BÜYÜK HARF>` adıyla ekleyin. `.github/workflows/nightly-refresh.yml` her gece bu hook'u çağırır; atlanan derlemeler yüzünden canlı 24 saatten fazla eski kalmaz. Secret yoksa site gece yenilemesinden atlanır.
+
 Domaini bağla: Vercel → Project → Domains (www ↔ apex yönlendirmesi dahil).
 
 ### 5. Veri

@@ -1,0 +1,98 @@
+# Gece güvenlik yenilemesi (derleme kapsamının güvenlik ağı).
+#
+# main'e yapılan push'ta bir proje "bu değişiklik beni etkilemiyor" diyerek
+# derlemeyi atlayabilir (scripts/vercel-should-build.mjs). Sahiplik haritasında
+# gözden kaçmış bir bağımlılık varsa canlı eski kalabilir. Bu iş akışı her gece
+# 03:17'de (Europe/Istanbul) main'den yayınlanan her sitenin Vercel Deploy
+# Hook'unu çağırır. Hook derlemesinde Ignored Build Step yine çalışır ve önceki
+# başarılı yayının commit'i 24 saatten eskiyse "günlük güvenlik derlemesi" ile
+# derler.
+#
+# Hook yalnız production main'in son commit'inden GERİDEYSE çağrılır; aynıysa
+# yenilenecek bir şey yoktur (scripts/nightly-refresh-sites.mjs gate).
+#
+# Gizli anahtarlar (GitHub → Settings → Secrets → Actions; kullanıcı ekler):
+#   VERCEL_DEPLOY_HOOK_<SITE ANAHTARI BÜYÜK HARF>  (ör. VERCEL_DEPLOY_HOOK_PANEL)
+# Tanımlı olmayan site atlanır, hata vermez. Hook URL'si hiçbir adımda yazdırılmaz;
+# betiğe yalnız "var / yok" bilgisi verilir, URL'yi yalnız curl adımı okur.
+# Site listesi lib/sites/registry.ts'ten gelir (deployBranch = main olanlar).
+name: nightly-refresh
+
+on:
+  schedule:
+    # 00:17 UTC = 03:17 Europe/Istanbul (Türkiye UTC+3, yaz saati yok).
+    - cron: "17 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: read
+
+jobs:
+  sites:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sites: ${{ steps.list.outputs.sites }}
+    steps:
+      - name: Kodu al (main)
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Node kur
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: main'den yayınlanan siteler
+        id: list
+        run: node scripts/nightly-refresh-sites.mjs list
+
+  refresh:
+    needs: sites
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.sites.outputs.sites) }}
+    name: refresh (${{ matrix.site }})
+    steps:
+      - name: Kodu al (main)
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Node kur
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      # URL betiğe verilmez; yalnız tanımlı olup olmadığı.
+      - name: Hook çağrılmalı mı
+        id: gate
+        env:
+          SITE: ${{ matrix.site }}
+          HOOK_PRESENT: ${{ secrets[matrix.hookSecret] != '' }}
+          MAIN_SHA: ${{ github.sha }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/nightly-refresh-sites.mjs gate
+
+      - name: Deploy Hook'u çağır
+        if: steps.gate.outputs.call == 'true'
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets[matrix.hookSecret] }}
+          SITE: ${{ matrix.site }}
+        run: |
+          # URL yazdırılmaz: curl sessiz, yalnız HTTP kodu okunur.
+          code="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 -X POST "$DEPLOY_HOOK_URL" || echo "000")"
+          if [ "$code" -ge 200 ] && [ "$code" -lt 300 ]; then
+            echo "$SITE: Deploy Hook çağrıldı (HTTP $code)."
+          else
+            echo "::error::$SITE: Deploy Hook çağrısı başarısız (HTTP $code)."
+            exit 1
+          fi
