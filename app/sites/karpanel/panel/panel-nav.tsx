@@ -27,7 +27,7 @@ const GROUPS: ReadonlyArray<[label: string, items: ReadonlyArray<{ label: string
     "Araçlar",
     [
       { label: "Kampanyalar", href: null },
-      { label: "Pazar Radarı", href: null },
+      { label: "Pazar Radarı", href: "/panel/pazar-radari" },
       { label: "Rapor", href: null },
       { label: "Kâr hesaplayıcı", href: null },
       { label: "Dosya yükle", href: null },
