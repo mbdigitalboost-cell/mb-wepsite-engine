@@ -152,6 +152,8 @@ export function buildAgencyNav(isAdmin: boolean): NavItem[] {
     { key: "agency-stores", label: "Mağazalar", href: "/dashboard/stores", icon: "agency-stores", placement: "main", matchPrefixes: ["/dashboard/stores"], subs: [] },
     { key: "agency-websites", label: "Web Siteleri", href: "/dashboard/websites", icon: "agency-websites", placement: "main", matchPrefixes: ["/dashboard/websites"], subs: [] },
     { key: "agency-users", label: "Kullanıcılar", href: "/dashboard/users", icon: "agency-users", placement: "main", matchPrefixes: ["/dashboard/users"], subs: [] },
+    // Faz 2b (KârPanel): ajansın sattığı kâr takip SaaS'ının yönetimi — tenant'lar, krediler, ayarlar, Pazar Radarı kuyruğu.
+    { key: "agency-karpanel", label: "KârPanel", href: "/dashboard/karpanel", icon: "reports", placement: "main", matchPrefixes: ["/dashboard/karpanel"], subs: [] },
     settings,
   ];
 }

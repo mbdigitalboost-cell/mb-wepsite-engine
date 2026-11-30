@@ -1,0 +1,145 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireAdmin } from "@/lib/auth/require-admin";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import {
+  createKarpanelAdminClient,
+  describeKarpanelDbError,
+  TENANT_STATUS_LABELS,
+  type KarpanelCreditEntry,
+  type KarpanelTenant,
+  type KarpanelTenantUser,
+} from "../karpanel-db";
+import { TenantStatusForm } from "./tenant-status-form";
+import { CreditForm } from "./credit-form";
+import { AddTenantUserForm, ResetTenantUserPasswordForm } from "./tenant-user-forms";
+
+/**
+ * [panel] KârPanel müşteri (tenant) detayı — Faz 2b: durum/demo/abonelik,
+ * kredi yükleme + hareket dökümü, kullanıcılar. Profil e-postaları public
+ * şemadaki profiles'tan AYRI istemciyle okunur; iki şema tek sorguda
+ * buluşmaz (izolasyon).
+ */
+
+const dateFmt = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", year: "numeric" });
+const fmtDate = (value: string | null) => (value ? dateFmt.format(new Date(value)) : "—");
+const toInputDate = (value: string | null) => (value ? new Date(value).toISOString().slice(0, 10) : "");
+
+export default async function KarpanelTenantPage({ params }: { params: Promise<{ tenantId: string }> }) {
+  await requireAdmin();
+  const { tenantId } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(tenantId)) notFound();
+
+  const kp = createKarpanelAdminClient();
+  const [tenantResult, usersResult, ledgerResult, packagesResult] = await Promise.all([
+    kp.from("tenants").select("*").eq("id", tenantId).maybeSingle(),
+    kp.from("tenant_users").select("*").eq("tenant_id", tenantId).order("created_at"),
+    kp.from("credit_ledger").select("*").eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(50),
+    kp.from("settings").select("value").eq("key", "kredi_paketleri").maybeSingle(),
+  ]);
+
+  if (tenantResult.error) {
+    return <p className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">{describeKarpanelDbError(tenantResult.error.message)}</p>;
+  }
+  const tenant = tenantResult.data as KarpanelTenant | null;
+  if (!tenant) notFound();
+
+  const users = (usersResult.data ?? []) as KarpanelTenantUser[];
+  const ledger = (ledgerResult.data ?? []) as KarpanelCreditEntry[];
+  const packages = ((packagesResult.data?.value as { adet: number; fiyat_try: number }[] | undefined) ?? []).slice(0, 10);
+  const balance = ledger.reduce((sum, entry) => sum + entry.delta, 0);
+
+  // E-postalar public.profiles'tan (ayrı istemci, ayrı şema — bilinçli).
+  const platformAdmin = createSupabaseAdminClient();
+  const authIds = users.map((member) => member.auth_user_id);
+  let profileById = new Map<string, { email: string; fullName: string | null }>();
+  if (authIds.length > 0) {
+    const { data: profiles } = await platformAdmin.from("profiles").select("id, email, full_name").in("id", authIds);
+    profileById = new Map((profiles ?? []).map((profile) => [profile.id, { email: profile.email, fullName: profile.full_name }]));
+  }
+
+  return (
+    <div className="max-w-3xl">
+      <Link href="/dashboard/karpanel" className="text-sm text-foreground/50 hover:text-foreground">← KârPanel</Link>
+      <div className="mt-2 flex flex-wrap items-baseline gap-3">
+        <h1 className="text-xl font-semibold tracking-tight">{tenant.name}</h1>
+        <span className="text-sm text-foreground/40">{tenant.slug}</span>
+        <span className="text-sm text-foreground/60">{TENANT_STATUS_LABELS[tenant.status]}</span>
+      </div>
+      <p className="mt-1 text-sm text-foreground/60">
+        Kayıt: {fmtDate(tenant.created_at)} · Kredi bakiyesi: <b className="tabular-nums">{balance}</b>
+      </p>
+
+      <section className="mt-6 rounded-lg border border-black/10 p-5">
+        <h2 className="text-sm font-semibold tracking-tight">Durum, demo ve abonelik</h2>
+        <div className="mt-4">
+          <TenantStatusForm
+            tenantId={tenant.id}
+            status={tenant.status}
+            demoExpiresAt={toInputDate(tenant.demo_expires_at)}
+            subscriptionUntil={toInputDate(tenant.subscription_until)}
+            subscriptionNote={tenant.subscription_note ?? ""}
+          />
+        </div>
+      </section>
+
+      <section className="mt-6 rounded-lg border border-black/10 p-5">
+        <h2 className="text-sm font-semibold tracking-tight">Kredi yükle</h2>
+        <p className="mt-1 text-xs text-foreground/50">
+          Paket fiyatları Ayarlar&apos;dan gelir. Her hareket deftere yazılır; yanlış yükleme ters kayıtla düzeltilir.
+        </p>
+        <div className="mt-4">
+          <CreditForm tenantId={tenant.id} packages={packages} />
+        </div>
+        <h3 className="mt-6 text-xs font-semibold text-foreground/50">Son hareketler</h3>
+        <table className="mt-2 w-full text-sm">
+          <tbody>
+            {ledger.length === 0 ? (
+              <tr><td className="py-3 text-foreground/50">Henüz kredi hareketi yok.</td></tr>
+            ) : (
+              ledger.map((entry) => (
+                <tr key={entry.id} className="border-b border-black/5 last:border-0">
+                  <td className={`py-2 pr-3 font-semibold tabular-nums ${entry.delta > 0 ? "text-emerald-700" : "text-red-600"}`}>
+                    {entry.delta > 0 ? `+${entry.delta}` : entry.delta}
+                  </td>
+                  <td className="py-2 pr-3">{entry.reason}{entry.package ? ` · ${entry.package}` : ""}</td>
+                  <td className="py-2 pr-3 tabular-nums text-foreground/60">
+                    {entry.price_try ? `${new Intl.NumberFormat("tr-TR").format(Number(entry.price_try))} ₺` : "—"}
+                  </td>
+                  <td className="py-2 tabular-nums text-foreground/50">{fmtDate(entry.created_at)}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="mt-6 rounded-lg border border-black/10 p-5">
+        <h2 className="text-sm font-semibold tracking-tight">Kullanıcılar</h2>
+        <table className="mt-3 w-full text-sm">
+          <tbody>
+            {users.map((member) => {
+              const profile = profileById.get(member.auth_user_id);
+              return (
+                <tr key={member.id} className="border-b border-black/5 last:border-0">
+                  <td className="py-2 pr-3">
+                    <span className="font-medium">{profile?.fullName ?? "—"}</span>
+                    <span className="ml-2 text-foreground/50">{profile?.email ?? member.auth_user_id}</span>
+                  </td>
+                  <td className="py-2 pr-3 text-foreground/60">{member.role === "owner" ? "Sahip" : "Personel"}</td>
+                  <td className="py-2 text-right">
+                    <ResetTenantUserPasswordForm tenantId={tenant.id} authUserId={member.auth_user_id} email={profile?.email ?? ""} />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <h3 className="mt-5 text-xs font-semibold text-foreground/50">Kullanıcı ekle</h3>
+        <div className="mt-2">
+          <AddTenantUserForm tenantId={tenant.id} />
+        </div>
+      </section>
+    </div>
+  );
+}

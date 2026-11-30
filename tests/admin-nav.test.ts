@@ -69,13 +69,14 @@ test("findActiveKey", () => {
 test("ajans menüsü: admin ve mağaza kullanıcısı", () => {
   assert.deepEqual(
     buildAgencyNav(true).map((i) => i.href),
-    ["/dashboard", "/dashboard/customers", "/dashboard/stores", "/dashboard/websites", "/dashboard/users", "/dashboard/settings"],
+    ["/dashboard", "/dashboard/customers", "/dashboard/stores", "/dashboard/websites", "/dashboard/users", "/dashboard/karpanel", "/dashboard/settings"],
   );
   assert.deepEqual(
     buildAgencyNav(false).map((i) => i.href),
     ["/dashboard", "/dashboard/settings"],
   );
   assert.equal(findActiveKey(buildAgencyNav(true), "/dashboard/customers/c1"), "agency-customers");
+  assert.equal(findActiveKey(buildAgencyNav(true), "/dashboard/karpanel/t1"), "agency-karpanel");
   assert.equal(findActiveKey(buildAgencyNav(true), "/dashboard"), "overview");
   assert.equal(findActiveKey(buildAgencyNav(true), "/dashboard/settings/mfa"), "settings");
   assert.equal(buildAgencyNav(true).at(-1)!.placement, "bottom");
