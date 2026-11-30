@@ -59,6 +59,15 @@ export interface SiteDefinition {
    * scripts/check-live-leaks.mjs). Yeni site eklerken DOLDURULMASI zorunlu.
    */
   leakTokens: readonly string[];
+  /**
+   * Derleme kapsamı — bu siteye ait olup BAŞKA sahipli (ortak ya da başka site)
+   * bir dosyanın içe aktardığı / yüklediği dosyalar; glob deseni olabilir
+   * ("**" alt klasörler dahil her şey, "*" tek yol parçası). Bunlardan biri
+   * değişince main'den yayınlanan HER proje derlenir (lib/sites/build-scope.ts).
+   * Yeni bir çapraz içe aktarma eklenirse tests/build-scope-imports.test.ts
+   * kırılır ve yolu buraya yazmayı söyler. Yoksa boş dizi.
+   */
+  sharedBuildInputs: readonly string[];
 }
 
 export const SITES: readonly SiteDefinition[] = [
@@ -74,6 +83,7 @@ export const SITES: readonly SiteDefinition[] = [
     // sitelerinde görünmemeli (/dashboard yönlendirmeleri registry'den
     // okunur, sabit yazılmaz).
     leakTokens: ["mb-digital-boost-web-panel.vercel.app"],
+    sharedBuildInputs: [],
   },
   {
     key: "taktikalp46",
@@ -84,6 +94,9 @@ export const SITES: readonly SiteDefinition[] = [
     deployBranch: "main",
     vercelProject: "taktikalp46-store",
     leakTokens: ["taktikalp", "t46store", "kydex", "0537 322 26 46", "taktikalp46@gmail.com"],
+    // Ortak kod bunları içe alıyor: lib/commerce/public/storefront-showcases.ts → showcase.tsx,
+    // lib/fonts/store-fonts.ts (next/font/local) → lib/fonts/store/*.woff2.
+    sharedBuildInputs: ["lib/sites/taktikalp46/showcase.tsx", "lib/fonts/store/**"],
   },
   {
     // Petra'nın GERÇEK production'ı ayrı, dondurulmuş `petra-production`
@@ -99,6 +112,8 @@ export const SITES: readonly SiteDefinition[] = [
     // "petraamuhendislik" (çift a): Petra'nın Instagram kullanıcı adı;
     // "petramuhendislik" ifadesi onu yakalamadığı için ayrıca yazıldı.
     leakTokens: ["petra mühendislik", "petramuhendislik", "petraamuhendislik", "petra iklimlendirme", "0535 791 11 96"],
+    // Ortak kod bunları içe alıyor: app/not-found.tsx → petra-not-found.tsx, app/sitemap.ts → petra-sitemap.ts.
+    sharedBuildInputs: ["components/sites/petra/petra-not-found.tsx", "lib/sites/petra-sitemap.ts"],
   },
   {
     // Kârdayım (eski adıyla KârPanel) — platformun sattığı çok kiracılı kâr
@@ -115,6 +130,7 @@ export const SITES: readonly SiteDefinition[] = [
     vercelProject: "karpanel",
     // Eski marka adları da leak sayılır: başka sitelerde hiçbiri geçemez.
     leakTokens: ["kârdayim", "kardayim", "kardayim.com", "kârpanel", "karpanel", "karpanel-app.vercel.app"],
+    sharedBuildInputs: [],
   },
 ];
 

@@ -97,7 +97,7 @@ Bir koruma yanlış alarm veriyorsa koruma gevşetilmez. Ya kod düzeltilir ya d
 ## 6. Yeni site ekleme kontrol listesi (Belmonta ve sonrakiler)
 
 1. **Tür kararı:** mağaza (`store`) mı, kurumsal (`corporate`) mu? Kurumsalsa sayfalar `app/sites/<key>/` altına yazılır, kök `app/(public)` kullanılmaz (Petra'yla çakışır).
-2. **Registry kaydı** (`lib/sites/registry.ts`): `key`, `kind`, `displayName`, `canonicalOrigin`, `deployBranch`, `vercelProject` (Vercel proje adı; yayın sonrası otomatik denetim bunu kullanır), `leakTokens` (ad, domain, telefon, e-posta). Diğer sitelerin `leakTokens`'ı bu sitede otomatik yasaklanır. Panel ana sayfasındaki "Canlı siteler" listesi ve sayacı da bu kayıttan okur (kullanıcı kuralı, 2026-11-30): kayda giren site orada KENDİLİĞİNDEN görünür, elle bir yere eklenmez.
+2. **Registry kaydı** (`lib/sites/registry.ts`): `key`, `kind`, `displayName`, `canonicalOrigin`, `deployBranch`, `vercelProject` (Vercel proje adı; yayın sonrası otomatik denetim bunu kullanır), `leakTokens` (ad, domain, telefon, e-posta), `sharedBuildInputs` (bu siteye ait olup ortak kod ya da başka bir sitenin içe aldığı/yüklediği dosyalar; yoksa `[]`; bunlar değişince main'den yayınlanan her proje derlenir, `tests/build-scope-imports.test.ts` doğrular). Diğer sitelerin `leakTokens`'ı bu sitede otomatik yasaklanır. Panel ana sayfasındaki "Canlı siteler" listesi ve sayacı da bu kayıttan okur (kullanıcı kuralı, 2026-11-30): kayda giren site orada KENDİLİĞİNDEN görünür, elle bir yere eklenmez.
 3. **Sahiplik haritası** (`lib/sites/ownership.ts`): yeni sitenin klasörleri eklenir.
 4. **Ayrı Vercel projesi:** `SITE_KEY`, `NEXT_PUBLIC_SITE_URL`, Ignored Build Step (`scripts/vercel-should-build.mjs`), kendi domaini.
 5. **Veri:**

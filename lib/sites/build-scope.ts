@@ -1,3 +1,4 @@
+import { SHARED_OWNER, normalizeRepoPath, ownerOf } from "./ownership.ts";
 import { SHARED_BRANCH, SITES, type SiteDefinition } from "./registry.ts";
 
 /**
@@ -51,4 +52,84 @@ export function shouldBuild(input: { siteKey?: string | null; ref?: string | nul
   }
 
   return { build: false, reason: `"${ref}" ${site.key} sitesinin dalı değil (derlenenler: ${site.deployBranch}, ${site.key}-*${site.deployBranch === SHARED_BRANCH ? `, ${SHARED_PREVIEW_PREFIXES.map((prefix) => `${prefix}*`).join(", ")}` : ""})` };
+}
+
+/**
+ * Derleme kapsamı — "değişen dosyalar bu siteyi etkiliyor mu?" kararı (saf mantık).
+ * scripts/vercel-should-build.mjs bunu `git diff` çıktısıyla çağırır.
+ *
+ * Yanlış ATLA canlı siteyi sessizce eski bırakır; yanlış DERLE yalnız dakika
+ * kaybettirir. Bu yüzden şüphede karar DERLE'dir.
+ *
+ * Kural (her değişen dosya için):
+ *  1. NON_BUILD_PATTERNS'e uyuyorsa sahibi kim olursa olsun yok sayılır.
+ *  2. Sahibi ortak ("shared"), bu site ya da bir sitenin sharedBuildInputs deseninde ise → DERLE.
+ *  3. Geriye yalnız başka sitelerin dosyaları kaldıysa (ya da hepsi yok sayıldıysa) → ATLA.
+ * `files` null (bilinmiyor) / boş ya da siteKey registry'de yoksa → DERLE.
+ */
+
+/**
+ * Derlemeyi etkilemeyen yollar. Doğrulandı: app/lib/components/next.config/proxy bu
+ * klasörlerden hiçbir şey içe almaz ve çalışırken okumaz (yalnız yorumlarda adı geçer).
+ * "*.md" yalnız kök dizindeki dosyalar; docs/** altındaki her şey zaten kapsanır.
+ */
+export const NON_BUILD_PATTERNS: readonly string[] = ["docs/**", "*.md", "tests/**", ".github/**", ".githooks/**", "supabase/**"];
+
+/**
+ * Başka bir sahibin (ortak kod ya da başka bir site) içe aldığı / yüklediği site
+ * dosyalarının desenleri: her sitenin `sharedBuildInputs` alanı (lib/sites/registry.ts).
+ * Bunlardan biri değişince diğer projelerin çıktısı da değişir; bu yüzden ortak dosya
+ * gibi sayılır. Liste tests/build-scope-imports.test.ts ile depodan taranarak doğrulanır.
+ */
+export function sharedBuildInputPatterns(sites: readonly SiteDefinition[] = SITES): string[] {
+  return sites.flatMap((site) => site.sharedBuildInputs);
+}
+
+/** "**" kalan her şey (alt klasörler dahil), "*" tek yol parçası içinde her şey. */
+function patternToRegExp(pattern: string): RegExp {
+  const source = pattern
+    .split("**")
+    .map((part) => part.split("*").map((chunk) => chunk.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join("[^/]*"))
+    .join(".*");
+  return new RegExp(`^${source}$`);
+}
+
+/** Yol (normalleştirilmiş, "/" ayraçlı) desene uyuyor mu? */
+export function matchesRepoPattern(file: string, pattern: string): boolean {
+  return patternToRegExp(pattern).test(normalizeRepoPath(file));
+}
+
+const NON_BUILD_REGEXES = NON_BUILD_PATTERNS.map(patternToRegExp);
+
+export function changedFilesAffectSite(input: { siteKey: string; files: readonly string[] | null }, sites: readonly SiteDefinition[] = SITES): BuildDecision {
+  const siteKey = input.siteKey?.trim().toLowerCase();
+  const site = siteKey ? sites.find((candidate) => candidate.key === siteKey) : undefined;
+  if (!site) return { build: true, reason: `SITE_KEY ${siteKey ? `"${siteKey}" registry'de yok` : "tanımlı değil"}; değişen dosyalar değerlendirilemedi` };
+  if (input.files === null) return { build: true, reason: "değişen dosya listesi bilinmiyor" };
+  if (input.files.length === 0) return { build: true, reason: "değişen dosya listesi boş (karşılaştırma yapılamadı)" };
+
+  const inputRegexes = sharedBuildInputPatterns(sites).map(patternToRegExp);
+  let relevant = 0;
+  let first: string | undefined;
+  let firstWhy = "";
+  for (const raw of input.files) {
+    const file = normalizeRepoPath(raw);
+    if (NON_BUILD_REGEXES.some((regex) => regex.test(file))) continue;
+    const owner = ownerOf(file);
+    let why: string | null = null;
+    if (owner === SHARED_OWNER) why = "ortak dosya";
+    else if (owner === site.key) why = `${site.key} sitesinin dosyası`;
+    else if (inputRegexes.some((regex) => regex.test(file))) why = `${owner} dosyası ama ortak kod içe alıyor`;
+    if (why === null) continue;
+    relevant += 1;
+    if (first === undefined) {
+      first = file;
+      firstWhy = why;
+    }
+  }
+
+  if (first !== undefined) {
+    return { build: true, reason: `${first} (${firstWhy})${relevant > 1 ? ` ve ${relevant - 1} dosya daha` : ""} ${site.key} derlemesini etkiliyor; toplam ${input.files.length} dosya değişti` };
+  }
+  return { build: false, reason: `yalnız başka sitelerin / derlemeyi etkilemeyen dosyalar değişti (${input.files.length} dosya); ${site.key} çıktısı aynı kalır` };
 }

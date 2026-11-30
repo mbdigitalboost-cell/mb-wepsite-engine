@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { shouldBuild } from "../lib/sites/build-scope.ts";
+import { NON_BUILD_PATTERNS, changedFilesAffectSite, matchesRepoPattern, sharedBuildInputPatterns, shouldBuild } from "../lib/sites/build-scope.ts";
+import { ownerOf } from "../lib/sites/ownership.ts";
 import { SITES } from "../lib/sites/registry.ts";
 
 /** Faz 38 — Vercel Ignored Build Step: her proje yalnız kendi sitesinin dallarını derler. */
@@ -68,4 +70,191 @@ test("betik: Vercel sözleşmesi — çıkış 1 derle, çıkış 0 atla", () =>
   assert.match(skip.stdout, /ATLA/);
   assert.equal(run("panel", "petra-production").status, 0);
   assert.equal(run("petra", "petra-production").status, 1);
+});
+
+/**
+ * Derleme kapsamı — "değişen dosyalar bu siteyi etkiliyor mu?" (changedFilesAffectSite).
+ * Yanlış ATLA canlı siteyi sessizce eski bırakır; şüphede karar DERLE'dir.
+ */
+
+const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const MAIN_SITES = ["panel", "taktikalp46", "karpanel"];
+
+/** Yolun gerçekten var olduğunu ve haritanın beklenen sahibi verdiğini doğrular (varsayım değil). */
+function real(owner: string, file: string): string {
+  assert.ok(existsSync(path.join(REPO_ROOT, file)), `${file} repoda yok`);
+  assert.equal(ownerOf(file), owner, `${file} sahibi ${owner} olmalı`);
+  return file;
+}
+
+function decisions(files: readonly string[] | null): Record<string, boolean> {
+  return Object.fromEntries(MAIN_SITES.map((siteKey) => [siteKey, changedFilesAffectSite({ siteKey, files }).build]));
+}
+
+const KARPANEL_FILES = [
+  real("karpanel", "app/sites/karpanel/page.tsx"),
+  real("karpanel", "lib/sites/karpanel/auth.ts"),
+  real("karpanel", "app/api/webhooks/shopify/route.ts"), // açık karpanel kuralı
+];
+const PANEL_FILES = [
+  real("panel", "app/dashboard/admin-theme.css"),
+  real("panel", "components/dashboard/pending-submit-button.tsx"),
+  real("panel", "app/(auth)/login/page.tsx"),
+  real("panel", "app/auth/callback/route.ts"),
+];
+const TAKTIKALP_FILES = [
+  real("taktikalp46", "public/images/taktikalp46/taktikalp46-logo.png"),
+  real("taktikalp46", "public/images/hero/kydex-sarjor-kilifi-hero.jpg"),
+  real("taktikalp46", "lib/sites/taktikalp46/storefront-home.tsx"),
+];
+const SHARED_FILES = [
+  real("shared", "lib/commerce/cart-refresh.ts"),
+  real("shared", "lib/commerce/public/branding.ts"),
+  real("shared", "components/ui/button.tsx"),
+  real("shared", "app/layout.tsx"),
+  real("shared", "package.json"),
+  real("shared", "proxy.ts"),
+  real("shared", "scripts/check-isolation.mjs"),
+  real("shared", "lib/sites/registry.ts"),
+];
+
+test("yalnız karpanel dosyası → karpanel DERLE; panel ve taktikalp46 ATLA", () => {
+  for (const file of KARPANEL_FILES) {
+    assert.deepEqual(decisions([file]), { panel: false, taktikalp46: false, karpanel: true }, file);
+  }
+  assert.deepEqual(decisions(KARPANEL_FILES), { panel: false, taktikalp46: false, karpanel: true });
+});
+
+test("yalnız panel dosyası → panel DERLE; taktikalp46 ve karpanel ATLA", () => {
+  for (const file of PANEL_FILES) {
+    assert.deepEqual(decisions([file]), { panel: true, taktikalp46: false, karpanel: false }, file);
+  }
+});
+
+test("yalnız taktikalp46 dosyası → taktikalp46 DERLE; panel ve karpanel ATLA", () => {
+  for (const file of TAKTIKALP_FILES) {
+    assert.deepEqual(decisions([file]), { panel: false, taktikalp46: true, karpanel: false }, file);
+  }
+});
+
+test("yalnız app/store/** → haritaya göre ORTAK (taktikalp46'ya atanmamış) → hepsi DERLE", () => {
+  // Haritada app/store/** için kural yok; ownerOf "shared" verir. Bu yüzden mağaza
+  // sayfası değişince panel ve karpanel de derlenir (yanlış ATLA olmasın diye).
+  const file = "app/store/[storeSlug]/page.tsx";
+  assert.equal(ownerOf(file), "shared");
+  assert.deepEqual(decisions([file]), { panel: true, taktikalp46: true, karpanel: true });
+});
+
+test("ortak dosya (en az 5 gerçek yol) → hepsi DERLE", () => {
+  assert.ok(SHARED_FILES.length >= 5);
+  for (const file of SHARED_FILES) {
+    assert.deepEqual(decisions([file]), { panel: true, taktikalp46: true, karpanel: true }, file);
+  }
+  // petra projesi de ortak dosyada derler (kendi dalında olduğu sürece; karar yalnız dosyaya bakar)
+  assert.equal(changedFilesAffectSite({ siteKey: "petra", files: [SHARED_FILES[0]] }).build, true);
+});
+
+test("yalnız docs/x.md + tests/y.test.ts → hepsi ATLA", () => {
+  assert.deepEqual(decisions(["docs/x.md", "tests/y.test.ts"]), { panel: false, taktikalp46: false, karpanel: false });
+});
+
+test("her NON_BUILD kalıbı tek başına ATLA'ya yol açar", () => {
+  const SAMPLES: Record<string, string> = {
+    "docs/**": "docs/superpowers/plans/x.txt",
+    "*.md": "CHANGELOG.md",
+    "tests/**": "tests/alt/klasor/z.test.ts",
+    ".github/**": ".github/workflows/check-live.yml",
+    ".githooks/**": ".githooks/pre-push",
+    "supabase/**": "supabase/platform/migrations/9999_x.sql",
+  };
+  assert.deepEqual([...NON_BUILD_PATTERNS].sort(), Object.keys(SAMPLES).sort(), "NON_BUILD_PATTERNS ile test örnekleri aynı kalıpları kapsamalı");
+  for (const [pattern, sample] of Object.entries(SAMPLES)) {
+    assert.deepEqual(decisions([sample]), { panel: false, taktikalp46: false, karpanel: false }, `${pattern} → ${sample}`);
+    assert.equal(changedFilesAffectSite({ siteKey: "petra", files: [sample] }).build, false, `${pattern} → ${sample} (petra)`);
+  }
+});
+
+test("kök *.md ve docs/ altı atlanır ama iç klasördeki .md atlanmaz (kalıp daha dar)", () => {
+  assert.equal(changedFilesAffectSite({ siteKey: "panel", files: ["README.md"] }).build, false);
+  assert.equal(changedFilesAffectSite({ siteKey: "panel", files: ["docs/a/b/c.md"] }).build, false);
+  assert.equal(changedFilesAffectSite({ siteKey: "panel", files: ["lib/fonts/README.md"] }).build, true);
+});
+
+test("NON_BUILD dosyası sahibi kim olursa olsun yok sayılır (petra/karpanel/taktikalp46'ya ait supabase dosyası)", () => {
+  const files = [
+    real("taktikalp46", "supabase/platform/migrations/0025_taktikalp46_catalog_categories.sql"),
+    real("karpanel", "supabase/platform/migrations/0060_karpanel_schema.sql"),
+  ];
+  assert.deepEqual(decisions(files), { panel: false, taktikalp46: false, karpanel: false });
+});
+
+test("files null / boş → DERLE", () => {
+  assert.deepEqual(decisions(null), { panel: true, taktikalp46: true, karpanel: true });
+  assert.deepEqual(decisions([]), { panel: true, taktikalp46: true, karpanel: true });
+  assert.match(changedFilesAffectSite({ siteKey: "panel", files: null }).reason, /bilinm/i);
+});
+
+test("registry'de olmayan siteKey → DERLE", () => {
+  assert.equal(changedFilesAffectSite({ siteKey: "yok-boyle-site", files: ["docs/x.md"] }).build, true);
+  assert.equal(changedFilesAffectSite({ siteKey: "", files: ["docs/x.md"] }).build, true);
+});
+
+test("karışık: karpanel + ortak → hepsi DERLE", () => {
+  assert.deepEqual(decisions([KARPANEL_FILES[0], SHARED_FILES[0]]), { panel: true, taktikalp46: true, karpanel: true });
+});
+
+test("karışık: karpanel + docs → karpanel DERLE, diğerleri ATLA", () => {
+  assert.deepEqual(decisions([KARPANEL_FILES[0], "docs/x.md"]), { panel: false, taktikalp46: false, karpanel: true });
+});
+
+test("karışık: iki farklı sitenin dosyası → ikisi de DERLE, üçüncüsü ATLA", () => {
+  assert.deepEqual(decisions([KARPANEL_FILES[0], PANEL_FILES[0]]), { panel: true, taktikalp46: false, karpanel: true });
+});
+
+const CROSS_OWNER_FILES = [
+  real("petra", "components/sites/petra/petra-not-found.tsx"),
+  real("petra", "lib/sites/petra-sitemap.ts"),
+  real("taktikalp46", "lib/sites/taktikalp46/showcase.tsx"),
+  real("taktikalp46", "lib/fonts/store/barlow-400-latin.woff2"), // lib/fonts/store/** deseni
+];
+
+test("registry sharedBuildInputs'a uyan site dosyası ortak dosya gibi → hepsi DERLE", () => {
+  assert.ok(sharedBuildInputPatterns().length > 0);
+  for (const file of CROSS_OWNER_FILES) {
+    assert.deepEqual(decisions([file]), { panel: true, taktikalp46: true, karpanel: true }, file);
+  }
+});
+
+test("sharedBuildInputs deseni: ** alt klasörleri de kapsar, * tek parça; sahte site özel desenini kullanır", () => {
+  assert.equal(matchesRepoPattern("lib/fonts/store/a/b.woff2", "lib/fonts/store/**"), true);
+  assert.equal(matchesRepoPattern("lib/fonts/other/a.woff2", "lib/fonts/store/**"), false);
+  assert.equal(matchesRepoPattern("lib/x/a/b.ts", "lib/x/*.ts"), false);
+  const fake = [{ ...SITES[0], key: "sahte", sharedBuildInputs: ["lib/sites/karpanel/phone.ts"] }, SITES[0]];
+  assert.equal(changedFilesAffectSite({ siteKey: "panel", files: ["lib/sites/karpanel/phone.ts"] }, fake).build, true);
+  assert.equal(changedFilesAffectSite({ siteKey: "panel", files: ["lib/sites/karpanel/phone.ts"] }, [SITES[0]]).build, false);
+});
+
+test("petra'ya ait ama başkasının içe almadığı dosya → üç ana site de ATLA", () => {
+  const file = real("petra", "lib/data/petra/process-icons.ts");
+  assert.ok(!sharedBuildInputPatterns().some((pattern) => matchesRepoPattern(file, pattern)));
+  assert.deepEqual(decisions([file]), { panel: false, taktikalp46: false, karpanel: false });
+});
+
+test("Windows tarzı ters eğik çizgili yollar ileri eğik çizgiyle aynı davranır", () => {
+  const win = (file: string) => file.replace(/\//g, "\\");
+  assert.deepEqual(decisions([win(KARPANEL_FILES[0])]), decisions([KARPANEL_FILES[0]]));
+  assert.deepEqual(decisions([win("docs/x.md"), win("tests/y.test.ts")]), { panel: false, taktikalp46: false, karpanel: false });
+  assert.deepEqual(decisions([win(SHARED_FILES[0])]), { panel: true, taktikalp46: true, karpanel: true });
+  assert.deepEqual(decisions([win(CROSS_OWNER_FILES[0])]), { panel: true, taktikalp46: true, karpanel: true });
+  assert.deepEqual(decisions(["./docs/x.md"]), { panel: false, taktikalp46: false, karpanel: false });
+});
+
+test("karar nedeni Türkçe ve neyin belirlediğini söyler", () => {
+  const build = changedFilesAffectSite({ siteKey: "panel", files: [SHARED_FILES[3], "docs/x.md"] });
+  assert.equal(build.build, true);
+  assert.ok(build.reason.includes(SHARED_FILES[3]), build.reason);
+  const skip = changedFilesAffectSite({ siteKey: "panel", files: [KARPANEL_FILES[0], "docs/x.md"] });
+  assert.equal(skip.build, false);
+  assert.match(skip.reason, /başka sitelerin/);
+  assert.match(changedFilesAffectSite({ siteKey: "panel", files: ["docs/x.md"] }).reason, /derlemeyi etkilemeyen/);
 });

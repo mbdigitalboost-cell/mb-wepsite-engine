@@ -141,6 +141,7 @@ const SAAS: SiteDefinition = {
   deployBranch: "main",
   vercelProject: "ornek-saas",
   leakTokens: [],
+  sharedBuildInputs: [],
 };
 const saasNotFound: RouteDecision = { type: "notFound", rewriteTo: "/sites/ornek-saas/__404" };
 const SAAS_MATRIX: Array<[string, RouteDecision]> = [
