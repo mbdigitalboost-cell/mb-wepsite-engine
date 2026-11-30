@@ -281,26 +281,26 @@ test("karar nedeni Türkçe ve neyin belirlediğini söyler", () => {
 
 /**
  * Günlük güvenlik derlemesi — karar ATLA olacaksa ve önceki başarılı yayının commit'i
- * yeni commit'ten 24 saatten eskiyse DERLE; commit zamanı okunamazsa DERLE.
+ * ŞU ANDAN 24 saatten eskiyse DERLE; commit zamanı okunamazsa DERLE.
  * `commitTimes` verilmezse (yalnız dosya mantığını sınayan çağrılar) bu kural uygulanmaz.
  */
 const HOUR = 3600;
 const NOW = 1_800_000_000;
 
 test("güvenlik ağı: ATLA kararı + önceki commit 24 saatten yeni → ATLA kalır", () => {
-  const decision = changedFilesAffectSite({ siteKey: "panel", files: [KARPANEL_FILES[0]], commitTimes: { previous: NOW - 23 * HOUR, current: NOW } });
+  const decision = changedFilesAffectSite({ siteKey: "panel", files: [KARPANEL_FILES[0]], commitTimes: { previous: NOW - 23 * HOUR, now: NOW } });
   assert.equal(decision.build, false);
 });
 
 test("güvenlik ağı: tam 24 saat → ATLA kalır (sınır: 24 saatten FAZLA)", () => {
   assert.equal(DAILY_SAFETY_BUILD_SECONDS, 24 * HOUR);
-  const decision = changedFilesAffectSite({ siteKey: "panel", files: [KARPANEL_FILES[0]], commitTimes: { previous: NOW - 24 * HOUR, current: NOW } });
+  const decision = changedFilesAffectSite({ siteKey: "panel", files: [KARPANEL_FILES[0]], commitTimes: { previous: NOW - 24 * HOUR, now: NOW } });
   assert.equal(decision.build, false);
 });
 
 test("güvenlik ağı: ATLA kararı + önceki commit 24 saatten eski → DERLE (günlük güvenlik derlemesi)", () => {
   for (const siteKey of ["panel", "taktikalp46"]) {
-    const decision = changedFilesAffectSite({ siteKey, files: [KARPANEL_FILES[0], "docs/x.md"], commitTimes: { previous: NOW - 24 * HOUR - 1, current: NOW } });
+    const decision = changedFilesAffectSite({ siteKey, files: [KARPANEL_FILES[0], "docs/x.md"], commitTimes: { previous: NOW - 24 * HOUR - 1, now: NOW } });
     assert.equal(decision.build, true, siteKey);
     assert.match(decision.reason, /günlük güvenlik derlemesi: canlı 24 saatten eski/);
   }
@@ -308,10 +308,10 @@ test("güvenlik ağı: ATLA kararı + önceki commit 24 saatten eski → DERLE (
 
 test("güvenlik ağı: commit zamanı okunamazsa (null / sayı değil) ATLA yerine DERLE", () => {
   for (const commitTimes of [
-    { previous: null, current: NOW },
-    { previous: NOW, current: null },
-    { previous: null, current: null },
-    { previous: Number.NaN, current: NOW },
+    { previous: null, now: NOW },
+    { previous: NOW, now: null },
+    { previous: null, now: null },
+    { previous: Number.NaN, now: NOW },
   ]) {
     const decision = changedFilesAffectSite({ siteKey: "panel", files: [KARPANEL_FILES[0]], commitTimes });
     assert.equal(decision.build, true, JSON.stringify(commitTimes));
@@ -319,15 +319,15 @@ test("güvenlik ağı: commit zamanı okunamazsa (null / sayı değil) ATLA yeri
   }
 });
 
-test("güvenlik ağı: önceki commit yeniden daha yeni görünürse (saat kayması) 24 saat sayılmaz → ATLA", () => {
-  const decision = changedFilesAffectSite({ siteKey: "panel", files: [KARPANEL_FILES[0]], commitTimes: { previous: NOW + HOUR, current: NOW } });
+test("güvenlik ağı: önceki commit şimdiden daha yeni görünürse (saat kayması) 24 saat sayılmaz → ATLA", () => {
+  const decision = changedFilesAffectSite({ siteKey: "panel", files: [KARPANEL_FILES[0]], commitTimes: { previous: NOW + HOUR, now: NOW } });
   assert.equal(decision.build, false);
 });
 
 test("güvenlik ağı DERLE kararlarını değiştirmez (zamandan bağımsız, gerekçe aynı)", () => {
   const without = changedFilesAffectSite({ siteKey: "karpanel", files: [KARPANEL_FILES[0]] });
-  const withTimes = changedFilesAffectSite({ siteKey: "karpanel", files: [KARPANEL_FILES[0]], commitTimes: { previous: NOW - 30 * 24 * HOUR, current: NOW } });
-  const unreadable = changedFilesAffectSite({ siteKey: "karpanel", files: [KARPANEL_FILES[0]], commitTimes: { previous: null, current: null } });
+  const withTimes = changedFilesAffectSite({ siteKey: "karpanel", files: [KARPANEL_FILES[0]], commitTimes: { previous: NOW - 30 * 24 * HOUR, now: NOW } });
+  const unreadable = changedFilesAffectSite({ siteKey: "karpanel", files: [KARPANEL_FILES[0]], commitTimes: { previous: null, now: null } });
   assert.equal(withTimes.build, true);
   assert.equal(withTimes.reason, without.reason);
   assert.equal(unreadable.reason, without.reason);
