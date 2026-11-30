@@ -25,6 +25,7 @@ export function TenantStatusForm({ tenantId, status, demoExpiresAt, subscription
       <div>
         <label htmlFor={`${formId}-status`} className="mb-1.5 block text-sm font-medium">Durum</label>
         <select id={`${formId}-status`} name="status" defaultValue={status} className={inputClasses}>
+          <option value="pending">Onay bekliyor</option>
           <option value="demo">Demo</option>
           <option value="active">Aktif abone</option>
           <option value="frozen">Donduruldu</option>

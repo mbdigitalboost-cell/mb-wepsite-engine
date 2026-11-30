@@ -10,6 +10,7 @@ import {
   type KarpanelTenant,
   type KarpanelTenantUser,
 } from "../karpanel-db";
+import { ApproveTenantForm } from "./approve-form";
 import { TenantStatusForm } from "./tenant-status-form";
 import { CreditForm } from "./credit-form";
 import { AddTenantUserForm, ResetTenantUserPasswordForm } from "./tenant-user-forms";
@@ -68,7 +69,27 @@ export default async function KarpanelTenantPage({ params }: { params: Promise<{
       </div>
       <p className="mt-1 text-sm text-foreground/60">
         Kayıt: {fmtDate(tenant.created_at)} · Kredi bakiyesi: <b className="tabular-nums">{balance}</b>
+        {tenant.phone ? (
+          <>
+            {" "}· Tel:{" "}
+            <a className="underline underline-offset-2" href={`https://wa.me/${tenant.phone.replace(/\D/g, "").replace(/^0/, "90")}`} target="_blank" rel="noopener">
+              {tenant.phone}
+            </a>
+          </>
+        ) : null}
       </p>
+
+      {tenant.status === "pending" ? (
+        <section className="mt-6 rounded-lg border-2 border-rose-200 bg-rose-50/50 p-5">
+          <h2 className="text-sm font-semibold tracking-tight">Üyelik başvurusu — onay bekliyor</h2>
+          <p className="mt-1 text-xs text-foreground/60">
+            Üye ol formundan geldi; sen onaylayana kadar uygulaması kilitli. Onaylayınca WhatsApp&apos;tan haber vermeyi unutma.
+          </p>
+          <div className="mt-4">
+            <ApproveTenantForm tenantId={tenant.id} />
+          </div>
+        </section>
+      ) : null}
 
       <section className="mt-6 rounded-lg border border-black/10 p-5">
         <h2 className="text-sm font-semibold tracking-tight">Durum, demo ve abonelik</h2>

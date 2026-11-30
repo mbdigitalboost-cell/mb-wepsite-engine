@@ -96,7 +96,7 @@ export async function createTenantAction(
 
 const statusSchema = z.object({
   tenantId: z.string().uuid(),
-  status: z.enum(["demo", "active", "frozen", "closed"]),
+  status: z.enum(["pending", "demo", "active", "frozen", "closed"]),
   demoExpiresAt: z.string().trim(),
   subscriptionUntil: z.string().trim(),
   subscriptionNote: z.string().trim().max(300),
@@ -141,6 +141,41 @@ export async function updateTenantStatusAction(
   revalidatePath(`/dashboard/karpanel/${tenantId}`);
   revalidatePath("/dashboard/karpanel");
   return { error: null, success: "Durum güncellendi." };
+}
+
+/**
+ * Üye olma onayı (tek tık): pending → demo + süre. Başvuran telefonuna
+ * WhatsApp'tan haber vermek admin'e kalır (uygulama e-posta göndermez).
+ */
+export async function approveTenantAction(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
+  const { user } = await requireAdmin();
+  const tenantId = String(formData.get("tenantId") ?? "");
+  const demoDays = Math.min(Math.max(Number(formData.get("demoDays") ?? 14) || 14, 1), 365);
+  if (!/^[0-9a-f-]{36}$/i.test(tenantId)) return { error: "Geçersiz müşteri.", success: null };
+
+  const kp = createKarpanelAdminClient();
+  const { error } = await kp
+    .from("tenants")
+    .update({
+      status: "demo",
+      demo_expires_at: new Date(Date.now() + demoDays * 864e5).toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", tenantId)
+    .eq("status", "pending");
+  if (error) return { error: describeKarpanelDbError(error.message), success: null };
+
+  await logAuditEvent({
+    userId: user.id,
+    customerId: null,
+    action: "karpanel.tenant.approve",
+    entityType: "karpanel_tenant",
+    entityId: tenantId,
+    metadata: { demoDays },
+  });
+  revalidatePath(`/dashboard/karpanel/${tenantId}`);
+  revalidatePath("/dashboard/karpanel");
+  return { error: null, success: `Onaylandı — ${demoDays} günlük demo başladı.` };
 }
 
 const creditSchema = z.object({

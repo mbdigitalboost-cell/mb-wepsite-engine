@@ -33,13 +33,14 @@ export function createKarpanelAdminClient() {
   });
 }
 
-export type KarpanelTenantStatus = "demo" | "active" | "frozen" | "closed";
+export type KarpanelTenantStatus = "pending" | "demo" | "active" | "frozen" | "closed";
 
 export interface KarpanelTenant {
   id: string;
   name: string;
   slug: string;
   status: KarpanelTenantStatus;
+  phone: string | null;
   demo_expires_at: string | null;
   subscription_until: string | null;
   subscription_note: string | null;
@@ -86,6 +87,7 @@ export interface KarpanelSettingRow {
 }
 
 export const TENANT_STATUS_LABELS: Record<KarpanelTenantStatus, string> = {
+  pending: "Onay bekliyor",
   demo: "Demo",
   active: "Aktif abone",
   frozen: "Donduruldu",

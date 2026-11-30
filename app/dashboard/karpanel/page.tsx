@@ -17,6 +17,7 @@ const dateFmt = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short
 const fmtDate = (value: string | null) => (value ? dateFmt.format(new Date(value)) : "—");
 
 const STATUS_PILL: Record<string, string> = {
+  pending: "bg-rose-100 text-rose-900",
   demo: "bg-amber-100 text-amber-900",
   active: "bg-emerald-100 text-emerald-900",
   frozen: "bg-sky-100 text-sky-900",
@@ -28,7 +29,7 @@ export default async function KarpanelHomePage() {
   const kp = createKarpanelAdminClient();
 
   const [tenantsResult, pendingResult, ledgerResult] = await Promise.all([
-    kp.from("tenants").select("id, name, slug, status, demo_expires_at, subscription_until, subscription_note, created_at").order("created_at", { ascending: false }),
+    kp.from("tenants").select("id, name, slug, status, phone, demo_expires_at, subscription_until, subscription_note, created_at").order("created_at", { ascending: false }),
     kp.from("analysis_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
     kp.from("credit_ledger").select("price_try, delta"),
   ]);
@@ -44,15 +45,20 @@ export default async function KarpanelHomePage() {
     );
   }
 
-  const tenants = (tenantsResult.data ?? []) as KarpanelTenant[];
+  // Onay bekleyen başvurular (üye ol formundan) her zaman en üstte.
+  const tenants = ((tenantsResult.data ?? []) as KarpanelTenant[]).sort(
+    (a, b) => Number(b.status === "pending") - Number(a.status === "pending"),
+  );
   const pendingCount = pendingResult.count ?? 0;
   const ledger = (ledgerResult.data ?? []) as { price_try: number | null; delta: number }[];
   const creditRevenue = ledger.reduce((sum, row) => sum + (row.price_try ? Number(row.price_try) : 0), 0);
   const activeCount = tenants.filter((tenant) => tenant.status === "active").length;
   const demoCount = tenants.filter((tenant) => tenant.status === "demo").length;
+  const pendingApproval = tenants.filter((tenant) => tenant.status === "pending").length;
 
   const cards = [
     { label: "Müşteri", value: String(tenants.length) },
+    { label: "Onay bekleyen başvuru", value: String(pendingApproval) },
     { label: "Aktif abone", value: String(activeCount) },
     { label: "Demo", value: String(demoCount) },
     { label: "Bekleyen analiz talebi", value: String(pendingCount) },
@@ -81,7 +87,7 @@ export default async function KarpanelHomePage() {
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {cards.map((card) => (
           <div key={card.label} className="rounded-lg border border-black/10 p-4">
             <p className="text-xs text-foreground/50">{card.label}</p>
