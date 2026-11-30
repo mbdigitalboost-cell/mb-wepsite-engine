@@ -83,7 +83,8 @@ export const SITES: readonly SiteDefinition[] = [
     // sitelerinde görünmemeli (/dashboard yönlendirmeleri registry'den
     // okunur, sabit yazılmaz).
     leakTokens: ["mb-digital-boost-web-panel.vercel.app"],
-    sharedBuildInputs: [],
+    // app/auth/callback/route.ts panelin dosyası ama mağaza sitelerinde de sunulur (route-policy).
+    sharedBuildInputs: ["app/auth/callback/**"],
   },
   {
     key: "taktikalp46",
@@ -152,7 +153,9 @@ export const SITES: readonly SiteDefinition[] = [
     // Eski marka adları da leak sayılır: başka sitelerde hiçbiri geçemez.
     leakTokens: ["kârdayim", "kardayim", "kardayim.com", "kârpanel", "karpanel", "karpanel-app.vercel.app"],
     // lib/sites/route-policy.ts (ortak) /sites/karpanel/apple-touch-icon.png adresini kullanıyor.
-    sharedBuildInputs: ["public/sites/karpanel/**"],
+    // app/api/jobs/daily/route.ts diğer sitelerde de sunulur (cron, saas dışında no-op); dinamik
+    // import ettiği Kârdayım dosyaları oralarda çalışmaz, o yüzden yalnız rota dosyası girdi sayılır.
+    sharedBuildInputs: ["public/sites/karpanel/**", "app/api/jobs/daily/route.ts"],
   },
 ];
 

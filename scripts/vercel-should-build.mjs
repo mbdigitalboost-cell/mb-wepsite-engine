@@ -44,7 +44,7 @@ function firstLine(error) {
 }
 
 function gitDiffNames(previous, head) {
-  return execFileSync("git", ["diff", "--name-only", "--no-renames", previous, head], {
+  return execFileSync("git", ["-c", "core.quotePath=false", "diff", "--name-only", "--no-renames", previous, head], {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
     timeout: 30_000,

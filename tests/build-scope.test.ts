@@ -100,7 +100,6 @@ const PANEL_FILES = [
   real("panel", "app/dashboard/admin-theme.css"),
   real("panel", "components/dashboard/pending-submit-button.tsx"),
   real("panel", "app/(auth)/login/page.tsx"),
-  real("panel", "app/auth/callback/route.ts"),
 ];
 const TAKTIKALP_FILES = [
   real("taktikalp46", "public/images/taktikalp46/taktikalp46-logo.png"),
@@ -240,6 +239,13 @@ test("petra'ya ait, başka sahipten ulaşılamayan dosya (yalnız app/(public) k
   const file = real("petra", "components/sections/engineering-process.tsx");
   assert.ok(!sharedBuildInputPatterns().some((pattern) => matchesRepoPattern(file, pattern)));
   assert.deepEqual(decisions([file]), { panel: false, taktikalp46: false, karpanel: false });
+});
+
+test("başka sitede de sunulan rota dosyaları → hepsi DERLE", () => {
+  // /auth/callback mağaza sitelerinde de açık (route-policy); cron rotası her sitede açık.
+  for (const file of [real("panel", "app/auth/callback/route.ts"), real("karpanel", "app/api/jobs/daily/route.ts")]) {
+    assert.deepEqual(decisions([file]), { panel: true, taktikalp46: true, karpanel: true }, file);
+  }
 });
 
 test("dolaylı ulaşılan site dosyaları (zincirin ucu) ve public adresleri → hepsi DERLE", () => {

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { matchesRepoPattern } from "../lib/sites/build-scope.ts";
 import { ownerOf, SHARED_OWNER } from "../lib/sites/ownership.ts";
 import { SITES } from "../lib/sites/registry.ts";
+import { decideRoute } from "../lib/sites/route-policy.ts";
 
 /**
  * Derleme kapsamı — "başka sahibin dosyasını içe alan dosya" taraması.
@@ -91,12 +92,48 @@ function buildGraph(): { edges: Map<string, Set<string>>; files: string[] } {
 }
 
 /**
+ * İSTİSNA (denetçi kararı): bu rota dosyaları başka sitede de sunulur ama o sitelerde
+ * dinamik `import()` satırlarına HİÇ ulaşılmaz; bu yüzden rota dosyasının kendisi girdi
+ * sayılır, `import()` ile yüklediği dosyalar TAKİP EDİLMEZ.
+ * app/api/jobs/daily/route.ts: saas dışındaki sitelerde işleyici en başta
+ * `getCurrentSite().kind !== "saas"` ise `{ skipped: true }` döner; Kârdayım kütüphaneleri
+ * (lib/sites/karpanel/notices, meta-ads) yalnız bu denetimden sonra, dinamik olarak yüklenir
+ * ve diğer projelerde hiç çalışmaz.
+ */
+const SERVED_ELSEWHERE_DYNAMIC_IMPORTS_NOT_FOLLOWED: readonly string[] = ["app/api/jobs/daily/route.ts"];
+
+const ROUTE_ENTRY = /\/(?:page|route)\.[jt]sx?$/;
+
+/**
+ * Sahibi bir site olan her app/**\/(page|route) dosyası için URL yolunu çıkarır (grup `(x)`
+ * ve `_`/`@` klasörleri atılır, `[param]` → örnek değer) ve route-policy'ye sorar: main'den
+ * yayınlanan BAŞKA bir sitede "next" (sunuluyor) ise dosya o sitede de derlenir → girdi.
+ */
+function servedElsewhereEntries(files: readonly string[]): string[] {
+  const mainSites = SITES.filter((site) => site.deployBranch === "main");
+  const served: string[] = [];
+  for (const file of files) {
+    if (!file.startsWith("app/") || !ROUTE_ENTRY.test(file)) continue;
+    const owner = ownerOf(file);
+    if (owner === SHARED_OWNER) continue;
+    const segments = file
+      .replace(/^app\//, "")
+      .replace(ROUTE_ENTRY, "")
+      .split("/")
+      .filter((segment) => segment && !/^\(.*\)$/.test(segment) && !segment.startsWith("@") && !segment.startsWith("_"));
+    const pathname = `/${segments.map((segment) => (segment.startsWith("[") ? "x" : segment)).join("/")}`;
+    if (mainSites.some((site) => site.key !== owner && decideRoute({ site, pathname }).type === "next")) served.push(file);
+  }
+  return served;
+}
+
+/**
  * Başka bir sahibin dosyasından (ortak ya da başka site) doğrudan ya da DOLAYLI olarak
  * ulaşılan her site dosyası → ulaşan dosyalar. Önce sahibi farklı kenarlar bulunur
  * (başlangıç), sonra o dosyalardan her zincir boyunca (BFS) ilerlenir.
  */
 function findCrossOwnerTargets(): Map<string, string[]> {
-  const { edges } = buildGraph();
+  const { edges, files } = buildGraph();
   const reached = new Map<string, string[]>();
   const queue: string[] = [];
   const add = (target: string, via: string) => {
@@ -109,12 +146,14 @@ function findCrossOwnerTargets(): Map<string, string[]> {
     reached.set(target, [via]);
     queue.push(target);
   };
+  for (const entry of servedElsewhereEntries(files)) add(entry, "route-policy: başka sitede de sunuluyor");
   for (const [source, targets] of edges) {
     const sourceOwner = ownerOf(source);
     for (const target of targets) if (ownerOf(target) !== sourceOwner) add(target, `${source} (${sourceOwner})`);
   }
   while (queue.length > 0) {
     const current = queue.shift() as string;
+    if (SERVED_ELSEWHERE_DYNAMIC_IMPORTS_NOT_FOLLOWED.includes(current)) continue;
     for (const next of edges.get(current) ?? []) add(next, `${current} (dolaylı)`);
   }
   return reached;

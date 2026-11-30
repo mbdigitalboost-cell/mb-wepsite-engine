@@ -14,7 +14,7 @@ Bunu sağlayan yapı:
 | Build: `SITE_KEY` / adres doğru mu | `scripts/check-site-env.mjs` (prebuild) |
 | Build + test: site dosyasında başka sitenin izi / importu var mı | `scripts/check-isolation.mjs` (prebuild, `npm test`, `npm run check:isolation`) |
 | Push: bir commit iki siteye dokunuyor mu, dal doğru mu | `.githooks/pre-push` → `scripts/check-branch-scope.mjs` |
-| Vercel: proje yalnız kendi dalını derlesin | `scripts/vercel-should-build.mjs` (Ignored Build Step) |
+| Vercel: proje yalnız kendi dalını derlesin; `main`'de değişen dosyalar siteyi etkilemiyorsa atlasın (sahiplik haritası + `sharedBuildInputs`) | `scripts/vercel-should-build.mjs` (Ignored Build Step) |
 | Yayından sonra: canlıda başka sitenin izi var mı, HTTP durumları doğru mu | `npm run check:live -- <siteKey>` — panel ve mağazada her production yayınından sonra otomatik çalışır (`.github/workflows/check-live.yml`); kırmızıda GitHub issue açılır. Petra'da elle. |
 
 ## Başlamadan önce (her bilgisayarda bir kez)
