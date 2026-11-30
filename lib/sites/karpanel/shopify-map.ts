@@ -29,6 +29,7 @@ export interface ShopifyLineItem {
 }
 
 export interface ShopifyOrderPayload {
+  id?: number | string | null;
   name?: string | null;
   order_number?: number | null;
   created_at?: string | null;

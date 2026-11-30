@@ -1,33 +1,93 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useActionState, useId, useState } from "react";
 import { initialPanelFormState } from "../form-state";
-import { connectShopifyAction, resyncShopifyAction } from "./actions";
+import { resetShopifyAction, resyncShopifyAction, saveShopifyKeyAction } from "./actions";
 
-/** [karpanel] Shopify bağlama + yeniden senkron formları. */
+/**
+ * [karpanel] Shopify kurulumu — BASİT AKIŞ (prototipteki ekran): müşteri
+ * token/uygulama kurmaz; Shopify'ın kendi webhook sayfasından 4 adımda
+ * bağlar, yalnız imzalama anahtarını yapıştırır.
+ */
 
-export function ShopifyConnectForm({ shopDomain }: { shopDomain: string | null }) {
-  const [state, formAction, pending] = useActionState(connectShopifyAction, initialPanelFormState);
+const stepStyle: React.CSSProperties = { display: "flex", gap: 10, alignItems: "flex-start" };
+const numStyle: React.CSSProperties = {
+  flex: "0 0 auto", width: 22, height: 22, borderRadius: "50%", background: "#101114", color: "#fff",
+  fontSize: 12, fontWeight: 700, display: "grid", placeItems: "center", marginTop: 2,
+};
+
+function Step({ n, children }: { n: number; children: React.ReactNode }) {
+  return (
+    <div style={stepStyle}>
+      <span style={numStyle}>{n}</span>
+      <div style={{ fontSize: 14, lineHeight: 1.55 }}>{children}</div>
+    </div>
+  );
+}
+
+export function ShopifySetupForm({ webhookUrl, keySaved, shopDomain }: { webhookUrl: string; keySaved: boolean; shopDomain: string | null }) {
+  const [state, formAction, pending] = useActionState(saveShopifyKeyAction, initialPanelFormState);
+  const [copied, setCopied] = useState(false);
   const id = useId();
   return (
-    <form action={formAction} style={{ display: "grid", gap: 12 }}>
-      <label className="kp-f" htmlFor={`${id}-shop`}>Mağaza adresi (.myshopify.com)
-        <input id={`${id}-shop`} name="shopDomain" defaultValue={shopDomain ?? ""} placeholder="magazam.myshopify.com" required />
-      </label>
-      <label className="kp-f" htmlFor={`${id}-token`}>Admin API erişim belirteci (shpat_…)
-        <input id={`${id}-token`} name="accessToken" type="password" placeholder="shpat_…" required autoComplete="off" />
-      </label>
-      <label className="kp-f" htmlFor={`${id}-secret`}>API gizli anahtarı (API secret key)
-        <input id={`${id}-secret`} name="webhookSecret" type="password" placeholder="shpss_… ya da hex" required autoComplete="off" />
-      </label>
-      {state.error ? <p style={{ margin: 0, color: "#d93d52", fontSize: 14 }}>{state.error}</p> : null}
-      {state.success ? <p style={{ margin: 0, color: "#0b8f5f", fontSize: 14, fontWeight: 600 }}>{state.success}</p> : null}
-      <div>
-        <button className="kp-btn kp-pri" type="submit" disabled={pending}>
-          {pending ? "Bağlanıyor ve siparişler çekiliyor… (1-2 dk sürebilir)" : "Bağla ve eski siparişleri çek"}
+    <div style={{ display: "grid", gap: 14 }}>
+      <Step n={1}>Shopify yöneticisinde <b>Ayarlar → Bildirimler → Webhook&apos;lar</b> sayfasını aç.</Step>
+      <Step n={2}>
+        <b>Webhook oluştur:</b> olay &quot;Sipariş oluşturma&quot;, biçim JSON, URL olarak bunu yapıştır:
+        <code style={{ display: "block", background: "#f4f5f6", borderRadius: 8, padding: "9px 11px", margin: "8px 0 6px", fontSize: 12.5, wordBreak: "break-all" }}>{webhookUrl}</code>
+        <button
+          type="button"
+          className="kp-btn"
+          onClick={() => { void navigator.clipboard?.writeText(webhookUrl).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }); }}
+        >
+          {copied ? "Kopyalandı ✓" : "Adresi kopyala"}
         </button>
-      </div>
-    </form>
+      </Step>
+      <Step n={3}>Aynı adresle <b>&quot;Sipariş güncelleme&quot;, &quot;Sipariş iptali&quot; ve &quot;Sipariş gönderimi&quot;</b> olaylarını da ekle.</Step>
+      <Step n={4}>Webhook sayfasının en altındaki <b>imzalama anahtarını</b> kopyalayıp buraya yapıştır.</Step>
+
+      <form action={formAction} style={{ display: "grid", gap: 10 }}>
+        <div style={{ display: "flex", gap: 8 }}>
+          <input id={`${id}-key`} name="signingKey" type="password" placeholder="İmzalama anahtarı" required autoComplete="off" style={{ flex: 1 }} />
+          <button className="kp-btn kp-pri" type="submit" disabled={pending}>{pending ? "Kaydediliyor…" : "Kaydet"}</button>
+        </div>
+
+        <details>
+          <summary style={{ cursor: "pointer", fontSize: 13.5, fontWeight: 600 }}>Eski siparişleri de çekmek ister misin? (isteğe bağlı)</summary>
+          <div style={{ display: "grid", gap: 10, padding: "10px 0 2px" }}>
+            <p className="kp-sub" style={{ margin: 0 }}>
+              Webhook yalnız YENİ siparişleri getirir. Geçmiş ~1000 siparişi de almak istersen Shopify&apos;da küçük bir uygulama gerekir:
+              <i> Ayarlar → Uygulamalar → Uygulama geliştir → Oluştur</i> → <b>read_orders</b> iznini ver → yükle → <b>Admin API erişim belirtecini</b> (shpat_…) buraya yaz.
+              İstemezsen boş bırak — bugünden sonrası zaten kendiliğinden düşer.
+            </p>
+            <label className="kp-f" htmlFor={`${id}-shop`}>Mağaza adresi (.myshopify.com)
+              <input id={`${id}-shop`} name="shopDomain" defaultValue={shopDomain ?? ""} placeholder="magazam.myshopify.com" />
+            </label>
+            <label className="kp-f" htmlFor={`${id}-token`}>Admin API erişim belirteci (shpat_…)
+              <input id={`${id}-token`} name="accessToken" type="password" placeholder="shpat_…" autoComplete="off" />
+            </label>
+          </div>
+        </details>
+
+        {state.error ? <p style={{ margin: 0, color: "#d93d52", fontSize: 14 }}>{state.error}</p> : null}
+        {state.success ? <p style={{ margin: 0, color: "#0b8f5f", fontSize: 14, fontWeight: 600 }}>{state.success}</p> : null}
+      </form>
+
+      <details>
+        <summary style={{ cursor: "pointer", fontSize: 13.5, fontWeight: 600 }}>Webhook sayfasını bulamıyor musun?</summary>
+        <p className="kp-sub" style={{ margin: "8px 0 0" }}>
+          Shopify yöneticisinde sol alttaki <b>Ayarlar</b> (Settings) → <b>Bildirimler</b> (Notifications) → sayfanın en altında
+          <b> Webhook&apos;lar</b> bölümü. İngilizce panelde: Settings → Notifications → Webhooks. İmzalama anahtarı
+          (&quot;Your webhooks will be signed with…&quot;) webhook listesinin hemen altında yazar.
+        </p>
+      </details>
+
+      {keySaved ? (
+        <p className="kp-sub" style={{ margin: 0 }}>
+          Anahtar kayıtlı ✓ — bağlantı, ilk doğrulanmış webhook (test bildirimi ya da gerçek sipariş) gelince &quot;Bağlı&quot; olur.
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -38,6 +98,24 @@ export function ShopifyResyncForm() {
       <button className="kp-btn" type="submit" disabled={pending}>
         {pending ? "Çekiliyor…" : "Eski siparişleri tekrar çek"}
       </button>
+      {state.error ? <p style={{ margin: 0, color: "#d93d52", fontSize: 14 }}>{state.error}</p> : null}
+      {state.success ? <p style={{ margin: 0, color: "#0b8f5f", fontSize: 14 }}>{state.success}</p> : null}
+    </form>
+  );
+}
+
+export function ShopifyResetForm() {
+  const [state, formAction, pending] = useActionState(resetShopifyAction, initialPanelFormState);
+  const [armed, setArmed] = useState(false);
+  return (
+    <form action={formAction} style={{ display: "grid", gap: 8, justifyItems: "start" }}>
+      {armed ? (
+        <button className="kp-btn" type="submit" disabled={pending} style={{ color: "#d93d52" }}>
+          {pending ? "Sıfırlanıyor…" : "Evet, bağlantıyı sıfırla (ayda 1 hak)"}
+        </button>
+      ) : (
+        <button className="kp-btn" type="button" onClick={() => setArmed(true)}>Mağazayı değiştir / bağlantıyı sıfırla</button>
+      )}
       {state.error ? <p style={{ margin: 0, color: "#d93d52", fontSize: 14 }}>{state.error}</p> : null}
       {state.success ? <p style={{ margin: 0, color: "#0b8f5f", fontSize: 14 }}>{state.success}</p> : null}
     </form>

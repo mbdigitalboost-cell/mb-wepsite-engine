@@ -127,6 +127,7 @@ export const OWNERSHIP_RULES: readonly OwnershipRule[] = [
   { pattern: "app/api/webhooks/shopify/**", owner: "karpanel", basis: "exclusive", note: "route-policy: yalnız saas sitesinde açık; Kârdayım Shopify webhook'u." },
   { pattern: "app/api/webhooks/kargo/**", owner: "karpanel", basis: "exclusive", note: "route-policy: yalnız saas; Kârdayım'ın Basit Kargo durum webhook'u." },
   { pattern: "app/api/jobs/daily/**", owner: "karpanel", basis: "exclusive", note: "route-policy: her sitede açık ama handler saas dışında no-op; içerik Kârdayım cron'u." },
+  { pattern: "app/api/jobs/report/**", owner: "karpanel", basis: "exclusive", note: "route-policy: yalnız saas; Pazar Radarı rapor teslim ucu (settings 'rapor_api' secret)." },
 
   // ───────────── Panel (MB Digital Boost admin) ─────────────
   { pattern: "app/dashboard/**", owner: "panel", basis: "name" },

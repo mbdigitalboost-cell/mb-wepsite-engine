@@ -1,26 +1,31 @@
 import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { publicEnv, serverEnv } from "@/lib/config/env";
 import { KARDAYIM_ORIGIN } from "./email";
 import { allowStatusUpdate, mapShopifyOrder, type MappedOrder, type ProductRef, type ShopifyOrderPayload } from "./shopify-map";
 
 /**
- * [karpanel] Shopify bağlantısı (Faz 6) — belgeli service-role istisnası.
- * Neden service role: access_token/webhook_secret müşteriye bile geri
- * OKUTULMAZ (connections tablosunda policy yok). Bütün sorgular yine de
- * AÇIK tenant_id/shop_domain filtresi taşır (izolasyon kural 6).
- * Plan kuralları: bir abonelik = bir mağaza; bağlantı ayda en çok 1 kez
- * DEĞİŞTİRİLEBİLİR (ilk kurulum sayılmaz; sayaç conn_changes); webhook
- * mağaza domainine kilitlidir — başka mağazanın isteği imzası doğru olsa
- * bile kendi tenant'ı dışında hiçbir yere yazamaz.
+ * [karpanel] Shopify bağlantısı — BASİT AKIŞ (kullanıcı kararı 2026-12-01,
+ * prototipteki ekran): müşteri custom app/token KURMAZ. Shopify yöneticisinde
+ * Ayarlar → Bildirimler → Webhook'lar'dan tenant'a özel adresimizi ekler ve o
+ * sayfadaki İMZALAMA ANAHTARINI panele yapıştırır. Mağaza domaini ilk
+ * doğrulanmış webhook'tan öğrenilir ve KİLİTLENİR. Admin API belirteci yalnız
+ * eski siparişleri çekmek isteyene İSTEĞE BAĞLIDIR.
+ *
+ * Belgeli service-role istisnası: anahtarlar müşteriye bile geri okutulmaz
+ * (connections'ta policy yok). Her sorgu açık tenant_id / hook_token filtresi
+ * taşır (izolasyon kural 6). Plan kuralları: bir abonelik = bir mağaza;
+ * bağlantı sıfırlama/mağaza değişimi ayda en çok 1 (sayaç conn_changes);
+ * webhook domaine kilitlidir — imza doğru olsa bile başka mağazanın isteği
+ * başka tenant'a yazamaz.
  */
 
 const API_VERSION = "2025-01";
-const WEBHOOK_ADDRESS = `${KARDAYIM_ORIGIN}/api/webhooks/shopify`;
-const WEBHOOK_TOPICS = ["orders/create", "orders/updated"] as const;
 const BACKFILL_PAGES = 4; // 4 × 250 = en çok 1000 eski sipariş
+/** Shopify "test bildirimi gönder" örnek siparişinin sabit kimliği. */
+const SHOPIFY_TEST_ORDER_ID = 820982911946154508;
 
 function service() {
   const key = serverEnv.supabaseServiceRoleKey;
@@ -33,7 +38,7 @@ function service() {
 
 export function normalizeShopDomain(raw: string): string | null {
   let domain = raw.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
-  if (domain && !domain.includes(".") ) domain = `${domain}.myshopify.com`;
+  if (domain && !domain.includes(".")) domain = `${domain}.myshopify.com`;
   return /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(domain) ? domain : null;
 }
 
@@ -60,40 +65,59 @@ async function loadProductIndex(tenantId: string): Promise<ProductRef[]> {
 }
 
 export interface ShopifyStatus {
+  /** İlk doğrulanmış webhook geldi, bağlantı canlı. */
   connected: boolean;
+  /** İmzalama anahtarı kaydedildi, ilk webhook bekleniyor. */
+  keySaved: boolean;
+  /** Eski siparişleri çekebilecek Admin API belirteci kayıtlı mı? */
+  canBackfill: boolean;
   shopDomain: string | null;
-  status: string | null;
   lastSyncAt: string | null;
+  webhookUrl: string;
   changeUsedThisMonth: boolean;
 }
 
+/** Tenant'ın webhook satırını (ve adresini) garantiler; durumuyla döner. */
 export async function getShopifyStatus(tenantId: string): Promise<ShopifyStatus> {
   const kp = service();
   const month = new Date().toISOString().slice(0, 7);
-  const [connResult, changeResult] = await Promise.all([
-    kp.from("connections").select("shop_domain, status, last_sync_at").eq("tenant_id", tenantId).eq("provider", "shopify").maybeSingle(),
-    kp.from("conn_changes").select("cnt").eq("tenant_id", tenantId).eq("month", month).maybeSingle(),
-  ]);
+  let { data: conn } = await kp
+    .from("connections")
+    .select("hook_token, shop_domain, status, last_sync_at, webhook_secret, access_token")
+    .eq("tenant_id", tenantId)
+    .eq("provider", "shopify")
+    .maybeSingle();
+  if (!conn) {
+    const hookToken = `kd_${randomBytes(15).toString("hex")}`;
+    const { data: created } = await kp
+      .from("connections")
+      .insert({ tenant_id: tenantId, provider: "shopify", hook_token: hookToken, status: "pending" })
+      .select("hook_token, shop_domain, status, last_sync_at, webhook_secret, access_token")
+      .single();
+    conn = created ?? { hook_token: hookToken, shop_domain: null, status: "pending", last_sync_at: null, webhook_secret: null, access_token: null };
+  }
+  const { data: change } = await kp.from("conn_changes").select("cnt").eq("tenant_id", tenantId).eq("month", month).maybeSingle();
   return {
-    connected: Boolean(connResult.data),
-    shopDomain: connResult.data?.shop_domain ?? null,
-    status: connResult.data?.status ?? null,
-    lastSyncAt: connResult.data?.last_sync_at ?? null,
-    changeUsedThisMonth: (changeResult.data?.cnt ?? 0) >= 1,
+    connected: conn.status === "active",
+    keySaved: Boolean(conn.webhook_secret),
+    canBackfill: Boolean(conn.access_token && conn.shop_domain),
+    shopDomain: conn.shop_domain,
+    lastSyncAt: conn.last_sync_at,
+    webhookUrl: `${KARDAYIM_ORIGIN}/api/webhooks/shopify?hook=${conn.hook_token}`,
+    changeUsedThisMonth: (change?.cnt ?? 0) >= 1,
   };
 }
 
-/** Bağla (ya da değiştir): doğrula → webhook kur → kaydet. Hata metni döner, yoksa null. */
-export async function connectShopify(
+/**
+ * İmzalama anahtarını kaydet. İsteğe bağlı: eski siparişleri çekmek için
+ * mağaza adresi + Admin API belirteci. Hata metni döner, yoksa null.
+ */
+export async function saveShopifySigning(
   tenantId: string,
-  input: { shopDomain: string; accessToken: string; webhookSecret: string },
+  input: { signingKey: string; shopDomain?: string; accessToken?: string },
 ): Promise<string | null> {
-  const shopDomain = normalizeShopDomain(input.shopDomain);
-  if (!shopDomain) return "Mağaza adresi xxx.myshopify.com biçiminde olmalı.";
-  const accessToken = input.accessToken.trim();
-  const webhookSecret = input.webhookSecret.trim();
-  if (!accessToken.startsWith("shpat_")) return "Admin API erişim belirteci shpat_ ile başlar — Shopify'da uygulamandan kopyala.";
-  if (webhookSecret.length < 10) return "API gizli anahtarını (API secret key) gir — webhook imzası için gerekli.";
+  const signingKey = input.signingKey.trim();
+  if (signingKey.length < 10) return "İmzalama anahtarını gir — Shopify'daki webhook sayfasının en altında yazar.";
 
   const kp = service();
   const { data: existing } = await kp
@@ -102,69 +126,76 @@ export async function connectShopify(
     .eq("tenant_id", tenantId)
     .eq("provider", "shopify")
     .maybeSingle();
+  if (!existing) return "Önce Bağlantılar sayfasını yenile (webhook adresin oluşmamış).";
 
-  // Ayda 1 değişiklik kuralı: yalnız MAĞAZA DEĞİŞİYORSA sayılır (ilk kurulum
-  // ve aynı mağazada anahtar tazeleme bedava).
-  const month = new Date().toISOString().slice(0, 7);
-  const isDomainChange = Boolean(existing && existing.shop_domain !== shopDomain);
-  if (isDomainChange) {
-    const { data: change } = await kp.from("conn_changes").select("cnt").eq("tenant_id", tenantId).eq("month", month).maybeSingle();
-    if ((change?.cnt ?? 0) >= 1) {
-      return "Mağaza bağlantısı ayda en çok 1 kez değiştirilebilir. Destek için Talepler'den yaz.";
+  const update: Record<string, unknown> = { webhook_secret: signingKey, updated_at: new Date().toISOString() };
+
+  const rawDomain = input.shopDomain?.trim() ?? "";
+  const rawToken = input.accessToken?.trim() ?? "";
+  if (rawToken && !rawDomain) return "Eski siparişleri çekmek için mağaza adresini de gir (xxx.myshopify.com).";
+  if (rawDomain) {
+    const shopDomain = normalizeShopDomain(rawDomain);
+    if (!shopDomain) return "Mağaza adresi xxx.myshopify.com biçiminde olmalı.";
+    // Ayda 1 değişiklik kuralı: yalnız DOLU bir domain DEĞİŞİYORSA sayılır.
+    const month = new Date().toISOString().slice(0, 7);
+    const isDomainChange = Boolean(existing.shop_domain && existing.shop_domain !== shopDomain);
+    if (isDomainChange) {
+      const { data: change } = await kp.from("conn_changes").select("cnt").eq("tenant_id", tenantId).eq("month", month).maybeSingle();
+      if ((change?.cnt ?? 0) >= 1) return "Mağaza bağlantısı ayda en çok 1 kez değiştirilebilir. Destek için Talepler'den yaz.";
+      const { data: again } = await kp.from("conn_changes").select("cnt").eq("tenant_id", tenantId).eq("month", month).maybeSingle();
+      await kp.from("conn_changes").upsert({ tenant_id: tenantId, month, cnt: (again?.cnt ?? 0) + 1 });
     }
-  }
-
-  // Mağaza + belirteç gerçekten çalışıyor mu?
-  let shopName = "";
-  try {
-    const response = await shopifyFetch(shopDomain, accessToken, "shop.json");
-    if (response.status === 401 || response.status === 403) return "Shopify belirteci reddetti — Admin API erişim belirtecini ve izinleri (read_orders) kontrol et.";
-    if (!response.ok) return `Shopify'a ulaşılamadı (${response.status}). Mağaza adresini kontrol et.`;
-    const body = (await response.json()) as { shop?: { name?: string } };
-    shopName = body.shop?.name ?? "";
-  } catch {
-    return "Shopify'a bağlanılamadı — adresi kontrol edip tekrar dene.";
-  }
-
-  // Webhook'ları kur (varsa dokunma).
-  try {
-    const listResponse = await shopifyFetch(shopDomain, accessToken, "webhooks.json?limit=100");
-    const list = listResponse.ok ? ((await listResponse.json()) as { webhooks?: { topic: string; address: string }[] }).webhooks ?? [] : [];
-    for (const topic of WEBHOOK_TOPICS) {
-      const already = list.some((hook) => hook.topic === topic && hook.address === WEBHOOK_ADDRESS);
-      if (already) continue;
-      const createResponse = await shopifyFetch(shopDomain, accessToken, "webhooks.json", {
-        method: "POST",
-        body: JSON.stringify({ webhook: { topic, address: WEBHOOK_ADDRESS, format: "json" } }),
-      });
-      if (!createResponse.ok) {
-        return `Webhook kurulamadı (${topic}): uygulamada write yetkisi olmayabilir. Shopify uygulaman için read_orders yeterli değil; webhook'u Shopify'ın izin verdiği bir belirteçle kurmak gerekir (${createResponse.status}).`;
+    update.shop_domain = shopDomain;
+    if (rawToken) {
+      if (!rawToken.startsWith("shpat_")) return "Admin API erişim belirteci shpat_ ile başlar.";
+      try {
+        const response = await shopifyFetch(shopDomain, rawToken, "shop.json");
+        if (response.status === 401 || response.status === 403) return "Shopify belirteci reddetti — belirteci ve read_orders iznini kontrol et.";
+        if (!response.ok) return `Shopify'a ulaşılamadı (${response.status}). Mağaza adresini kontrol et.`;
+      } catch {
+        return "Shopify'a bağlanılamadı — adresi kontrol edip tekrar dene.";
       }
+      update.access_token = rawToken;
     }
-  } catch {
-    return "Webhook kurulurken Shopify'a ulaşılamadı — tekrar dene.";
   }
 
-  const row = {
-    tenant_id: tenantId,
-    provider: "shopify",
-    shop_domain: shopDomain,
-    access_token: accessToken,
-    webhook_secret: webhookSecret,
-    status: "active",
-    updated_at: new Date().toISOString(),
-  };
-  const { error } = await kp.from("connections").upsert(row, { onConflict: "tenant_id,provider" });
+  const { error } = await kp.from("connections").update(update).eq("tenant_id", tenantId).eq("provider", "shopify");
   if (error) {
     return /unique|duplicate/i.test(error.message)
       ? "Bu mağaza başka bir Kârdayım hesabına bağlı. Destek için Talepler'den yaz."
       : error.message;
   }
-  if (isDomainChange) {
+  return null;
+}
+
+/** Bağlantıyı sıfırla (mağaza değişimi için): ayda en çok 1 kez. */
+export async function resetShopifyConnection(tenantId: string): Promise<string | null> {
+  const kp = service();
+  const { data: existing } = await kp
+    .from("connections")
+    .select("id, shop_domain")
+    .eq("tenant_id", tenantId)
+    .eq("provider", "shopify")
+    .maybeSingle();
+  if (!existing) return null;
+  const month = new Date().toISOString().slice(0, 7);
+  if (existing.shop_domain) {
     const { data: change } = await kp.from("conn_changes").select("cnt").eq("tenant_id", tenantId).eq("month", month).maybeSingle();
+    if ((change?.cnt ?? 0) >= 1) return "Mağaza bağlantısı ayda en çok 1 kez değiştirilebilir. Destek için Talepler'den yaz.";
     await kp.from("conn_changes").upsert({ tenant_id: tenantId, month, cnt: (change?.cnt ?? 0) + 1 });
   }
-  console.log(`[karpanel-shopify] bağlandı tenant=${tenantId} shop=${shopDomain} (${shopName})`);
+  await kp
+    .from("connections")
+    .update({
+      shop_domain: null,
+      access_token: null,
+      webhook_secret: null,
+      status: "pending",
+      hook_token: `kd_${randomBytes(15).toString("hex")}`,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("tenant_id", tenantId)
+    .eq("provider", "shopify");
   return null;
 }
 
@@ -210,16 +241,18 @@ async function insertMappedOrder(tenantId: string, mapped: MappedOrder): Promise
   return "inserted";
 }
 
-/** Eski siparişleri çek (en yeni ~1000). Dönen: özet metni ya da hata. */
+/** Eski siparişleri çek (en yeni ~1000). İsteğe bağlı Admin API belirteci gerekir. */
 export async function backfillShopifyOrders(tenantId: string): Promise<{ error: string | null; inserted: number; skipped: number }> {
   const kp = service();
   const { data: conn } = await kp
     .from("connections")
-    .select("shop_domain, access_token, status")
+    .select("shop_domain, access_token")
     .eq("tenant_id", tenantId)
     .eq("provider", "shopify")
     .maybeSingle();
-  if (!conn || conn.status !== "active") return { error: "Önce mağazanı bağla.", inserted: 0, skipped: 0 };
+  if (!conn?.access_token || !conn.shop_domain) {
+    return { error: "Eski siparişler için Bağlantılar'daki isteğe bağlı alandan mağaza adresi + Admin API belirteci kaydet.", inserted: 0, skipped: 0 };
+  }
 
   const products = await loadProductIndex(tenantId);
   let inserted = 0;
@@ -256,21 +289,65 @@ export function verifyShopifyHmac(secret: string, rawBody: string, hmacHeader: s
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Webhook işleme: domain → tenant kilidi + imza doğrulama ÇAĞIRANDA yapılmış olmalı. */
-export async function applyShopifyWebhook(shopDomain: string, payload: ShopifyOrderPayload): Promise<void> {
+export interface ShopifyHookConn {
+  tenantId: string;
+  secret: string;
+  shopDomain: string | null;
+  status: string;
+}
+
+/** Webhook adresindeki hook_token ile bağlantıyı bul (imza doğrulama için). */
+export async function getShopifyHookConn(hookToken: string): Promise<ShopifyHookConn | null> {
+  if (!hookToken.startsWith("kd_")) return null;
   const kp = service();
-  const { data: conn } = await kp
+  const { data } = await kp
     .from("connections")
-    .select("tenant_id, status")
-    .eq("shop_domain", shopDomain)
+    .select("tenant_id, webhook_secret, shop_domain, status")
     .eq("provider", "shopify")
+    .eq("hook_token", hookToken)
     .maybeSingle();
-  if (!conn || conn.status !== "active") return;
-  const tenantId = conn.tenant_id;
+  if (!data?.webhook_secret) return null;
+  return { tenantId: data.tenant_id, secret: data.webhook_secret, shopDomain: data.shop_domain, status: data.status };
+}
+
+/**
+ * Doğrulanmış webhook'u işle. İmza ÇAĞIRANDA doğrulanmış olmalı.
+ * İlk webhook: mağaza domainini kaydedip bağlantıyı "active" yapar (domain
+ * başka tenant'ta kayıtlıysa reddeder). Sonraki webhook'larda farklı domain
+ * gelirse yazmaz (domain kilidi). Shopify'ın test bildirimi sipariş yazmaz,
+ * yalnız bağlantıyı canlı işaretler.
+ */
+export async function applyShopifyWebhook(conn: ShopifyHookConn, headerDomain: string, payload: ShopifyOrderPayload): Promise<"ok" | "domain-mismatch" | "domain-taken"> {
+  const kp = service();
+  const tenantId = conn.tenantId;
+  const now = new Date().toISOString();
+
+  if (!conn.shopDomain) {
+    const { error } = await kp
+      .from("connections")
+      .update({ shop_domain: headerDomain, status: "active", last_sync_at: now, updated_at: now })
+      .eq("tenant_id", tenantId)
+      .eq("provider", "shopify");
+    if (error) {
+      console.error("[karpanel-shopify-webhook] domain claim failed", tenantId, headerDomain, error.message);
+      return "domain-taken";
+    }
+  } else if (conn.shopDomain !== headerDomain) {
+    return "domain-mismatch";
+  } else {
+    await kp
+      .from("connections")
+      .update({ status: "active", last_sync_at: now })
+      .eq("tenant_id", tenantId)
+      .eq("provider", "shopify");
+  }
+
+  // Shopify "test bildirimi": sipariş yazma, bağlantı canlandı demek yeterli.
+  if (Number(payload.id) === SHOPIFY_TEST_ORDER_ID) return "ok";
 
   const products = await loadProductIndex(tenantId);
   const mapped = mapShopifyOrder(payload, products);
-  if (!mapped) return;
+  if (!mapped) return "ok";
 
   const { data: existing } = await kp
     .from("orders")
@@ -281,7 +358,7 @@ export async function applyShopifyWebhook(shopDomain: string, payload: ShopifyOr
 
   if (!existing) {
     await insertMappedOrder(tenantId, mapped);
-    return;
+    return "ok";
   }
   const update: Record<string, unknown> = {};
   if (mapped.trackingNo && !existing.tracking_no) update.tracking_no = mapped.trackingNo;
@@ -291,17 +368,7 @@ export async function applyShopifyWebhook(shopDomain: string, payload: ShopifyOr
     update.shipping_cost = mapped.shippingCost;
     update.delivered_at = null;
   }
-  if (Object.keys(update).length === 0) return;
+  if (Object.keys(update).length === 0) return "ok";
   await kp.from("orders").update(update).eq("id", existing.id).eq("tenant_id", tenantId);
-}
-
-export async function getShopifyConnectionSecret(shopDomain: string): Promise<string | null> {
-  const kp = service();
-  const { data } = await kp
-    .from("connections")
-    .select("webhook_secret, status")
-    .eq("shop_domain", shopDomain)
-    .eq("provider", "shopify")
-    .maybeSingle();
-  return data && data.status === "active" ? data.webhook_secret : null;
+  return "ok";
 }

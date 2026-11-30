@@ -2,7 +2,7 @@ import { loadKarpanelSession } from "@/lib/sites/karpanel/auth";
 import { getShopifyStatus } from "@/lib/sites/karpanel/shopify";
 import { getMetaStatus } from "@/lib/sites/karpanel/meta-ads";
 import { getKargoStatus } from "@/lib/sites/karpanel/kargo";
-import { ShopifyConnectForm, ShopifyResyncForm } from "./connect-forms";
+import { ShopifyResetForm, ShopifyResyncForm, ShopifySetupForm } from "./connect-forms";
 import { CopyField, KargoEnableForm, MetaConnectForm } from "./meta-kargo-forms";
 
 /**
@@ -31,32 +31,34 @@ export default async function KarpanelConnectionsPage() {
       </p>
 
       <div className="kp-kpis">
-        <div className="kp-kpi"><div className="l">Shopify (siparişler)</div><div className={`v ${status.connected ? "kp-pos" : ""}`}>{status.connected ? "Bağlı" : "Bağlı değil"}</div></div>
+        <div className="kp-kpi"><div className="l">Shopify (siparişler)</div><div className={`v ${status.connected ? "kp-pos" : ""}`}>{status.connected ? "Bağlı" : status.keySaved ? "Webhook bekleniyor" : "Kurulum bekliyor"}</div></div>
         <div className="kp-kpi"><div className="l">Meta (reklam harcaması)</div><div className={`v ${meta.connected ? "kp-pos" : ""}`}>{meta.connected ? "Bağlı" : "Bağlı değil"}</div></div>
         <div className="kp-kpi"><div className="l">Basit Kargo (teslim/iade)</div><div className={`v ${kargo.connected ? "kp-pos" : ""}`}>{kargo.connected ? "Bağlı" : "Bağlı değil"}</div></div>
       </div>
 
-      {status.connected ? (
-        <div className="kp-panelbox">
-          <h2>Senkron</h2>
-          <p style={{ color: "#5d6476", margin: "0 0 12px", fontSize: 14 }}>
-            Yeni siparişler webhook ile anında düşer; istersen geçmişi tekrar tarat (en yeni ~1000 sipariş, olanlar atlanır).
-          </p>
-          <ShopifyResyncForm />
-        </div>
-      ) : null}
-
       <div className="kp-panelbox">
-        <h2>{status.connected ? "Bağlantıyı güncelle" : "Shopify mağazanı bağla"}</h2>
-        <div className="kp-note" style={{ marginBottom: 14 }}>
-          <b>Anahtarlar nereden alınır?</b> Shopify yöneticisinde: <i>Settings → Apps and sales channels → Develop apps →
-          Create an app</i> → Configuration&apos;da <b>read_orders</b> iznini ver (webhook için <b>write_orders</b> gerekmez ama
-          bazı mağazalarda istenir) → Install app → <b>Admin API access token</b> (shpat_…) ve <b>API secret key</b> değerlerini
-          buraya yapıştır. Değerler kaydedilince bir daha gösterilmez.
-          {status.connected ? " Mağaza değişikliği ayda en çok 1 kezdir; aynı mağazada anahtar tazeleme serbesttir." : ""}
-          {status.changeUsedThisMonth ? " Bu ayın mağaza değiştirme hakkı kullanıldı." : ""}
-        </div>
-        <ShopifyConnectForm shopDomain={status.shopDomain} />
+        <h2>{status.connected ? `Shopify — ${status.shopDomain ?? "bağlı"}` : "Shopify siparişleri"}</h2>
+        {status.connected ? (
+          <div style={{ display: "grid", gap: 12 }}>
+            <p style={{ color: "#5d6476", margin: 0, fontSize: 14 }}>
+              Bağlı ✓ Yeni siparişler kendiliğinden düşüyor. Son olay: {status.lastSyncAt ? status.lastSyncAt.slice(0, 16).replace("T", " ") : "—"}.
+              {status.canBackfill ? " İstersen geçmişi tekrar tarat (en yeni ~1000 sipariş, olanlar atlanır)." : ""}
+            </p>
+            {status.canBackfill ? <ShopifyResyncForm /> : null}
+            <ShopifyResetForm />
+            {status.changeUsedThisMonth ? <p className="kp-sub" style={{ margin: 0 }}>Bu ayın mağaza değiştirme hakkı kullanıldı.</p> : null}
+          </div>
+        ) : (
+          <>
+            <p style={{ color: "#5d6476", margin: "0 0 14px", fontSize: 14 }}>
+              API anahtarı ya da uygulama kurulumu gerekmez — Shopify&apos;ın kendi webhook sayfasından 4 adımda bağlanır.
+            </p>
+            <ShopifySetupForm webhookUrl={status.webhookUrl} keySaved={status.keySaved} shopDomain={status.shopDomain} />
+          </>
+        )}
+        <p className="kp-sub" style={{ margin: "12px 0 0" }}>
+          Güvenlik sınırı: bir abonelik bir mağaza içindir; mağaza bağlantısı ayda 1 kez değiştirilebilir. Webhook adresi sana özeldir, kimseyle paylaşma.
+        </p>
       </div>
 
       <div className="kp-panelbox">

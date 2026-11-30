@@ -61,6 +61,8 @@ export const API_ROUTE_OWNERS: Record<string, readonly SiteKind[]> = {
   // sitede açılır; handler saas dışında no-op 200 döner (dosyanın sahibi
   // karpanel — ownership haritasına bakın).
   "/api/jobs/daily": ["panel", "store", "corporate", "saas"],
+  // jobs/report: MB tarafındaki rapor üreticisinin teslim ucu (secret'lı)
+  "/api/jobs/report": ["saas"],
 };
 
 function matchesPrefix(pathname: string, prefix: string): boolean {
