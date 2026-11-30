@@ -101,19 +101,20 @@ export const SITES: readonly SiteDefinition[] = [
     leakTokens: ["petra mühendislik", "petramuhendislik", "petraamuhendislik", "petra iklimlendirme", "0535 791 11 96"],
   },
   {
-    // KârPanel — platformun sattığı çok kiracılı kâr takip SaaS'ı
-    // (docs/karpanel/prototip-v15.html; plan: Cowork claude/KARPANEL_SITE_EKLEME_PLAN.md).
-    // Domain kararı verilene dek vercel.app adresiyle yayınlanır
-    // (karpanel.vercel.app globalde doluydu → karpanel-app). "MB Digital
-    // Boost" KârPanel sayfalarında bilinçli olarak geçer (ürün markalaması) —
-    // ALLOWED_EVERYWHERE zaten izin verir, baseline istisnası gerekmez.
+    // Kârdayım (eski adıyla KârPanel) — platformun sattığı çok kiracılı kâr
+    // takip SaaS'ı (docs/karpanel/prototip-v15.html; plan: Cowork
+    // claude/KARPANEL_SITE_EKLEME_PLAN.md). Marka 2026-11-30'da Kârdayım'a
+    // döndü (karpanel.com başkasındaydı); kod anahtarı/şema `karpanel` kalır.
+    // Domain: kardayim.com (Cloudflare DNS → Vercel; www kanonik).
+    // "MB Digital Boost" ürün sayfalarında bilinçli geçer (ALLOWED_EVERYWHERE).
     key: "karpanel",
     kind: "saas",
-    displayName: "KârPanel",
-    canonicalOrigin: "https://karpanel-app.vercel.app",
+    displayName: "Kârdayım",
+    canonicalOrigin: "https://www.kardayim.com",
     deployBranch: "main",
     vercelProject: "karpanel",
-    leakTokens: ["kârpanel", "karpanel", "karpanel-app.vercel.app"],
+    // Eski marka adları da leak sayılır: başka sitelerde hiçbiri geçemez.
+    leakTokens: ["kârdayim", "kardayim", "kardayim.com", "kârpanel", "karpanel", "karpanel-app.vercel.app"],
   },
 ];
 

@@ -15,7 +15,7 @@ MB Digital Boost bir ajanstır. Tek repo ve tek platform Supabase'i kullanılır
 | `panel` | MB Digital Boost (admin) | mb-digital-boost-web-panel.vercel.app | `main` | `mb-digital-boost-web-panel` | Platform Supabase `wnedgbbyqpvylfiwkwen` |
 | `taktikalp46` | Taktikalp46 (mağaza) | www.t46store.com | `main` | `taktikalp46-store` | Platform Supabase, `store_id 4bd25830-…` |
 | `petra` | Petra Mühendislik (kurumsal) | www.petramuhendislik.com | **`petra-production`** (ayrı, dondurulmuş dal) | `petra-muhendislik` | Petra'nın KENDİ Supabase'i `wahbjfhvizalenyxjywb` |
-| `karpanel` | KârPanel (MB ürünü, saas) | karpanel-app.vercel.app (domain kararı bekliyor) | `main` | `karpanel` | Platform Supabase'de ayrı `karpanel` şeması (Faz 2a'da kuruldu) |
+| `karpanel` | Kârdayım (MB ürünü, saas; eski adı KârPanel) | www.kardayim.com (Cloudflare DNS; yedek karpanel-app.vercel.app) | `main` | `karpanel` | Platform Supabase'de ayrı `karpanel` şeması (Faz 2a'da kuruldu) |
 
 **Gelecek siteler** (ör. Belmonta) §6'daki kontrol listesiyle eklenir.
 

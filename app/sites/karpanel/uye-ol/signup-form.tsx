@@ -15,7 +15,7 @@ export function KarpanelSignupForm() {
         <span className="kp-dot">K</span>
         <div>
           <div className="kp-brandname">Üye ol</div>
-          <div className="kp-sub">KârPanel — e-ticaretin kâr paneli</div>
+          <div className="kp-sub">Kârdayım — e-ticaretin kâr paneli</div>
         </div>
       </div>
       <p style={{ margin: 0 }}>Hesabın hemen açılır; mağazan kısa bir onaydan sonra kullanıma hazır olur.</p>

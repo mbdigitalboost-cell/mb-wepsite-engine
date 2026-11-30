@@ -68,7 +68,7 @@ export default async function KarpanelPanelLayout({ children }: { children: Reac
       <aside className="kp-side">
         <div>
           <span className="kp-lg">
-            <span className="kp-dot">K</span>KârPanel
+            <span className="kp-dot">K</span>Kârdayım
           </span>
           <small>MB Digital Boost ürünü</small>
         </div>

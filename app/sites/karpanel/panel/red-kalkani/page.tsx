@@ -2,7 +2,7 @@ import { createKarpanelDataClient, loadKarpanelSession } from "@/lib/sites/karpa
 import { RiskAddForm, RiskQueryForm, RiskSyncForm } from "./risk-forms";
 
 /**
- * [karpanel] Red Kalkanı — KârPanel mağazalarının ORTAK risk havuzu.
+ * [karpanel] Red Kalkanı — Kârdayım mağazalarının ORTAK risk havuzu.
  * Numaralar yalnız SHA-256 hash olarak saklanır; sorgu "kaç farklı mağazada
  * işaretli" sayısından fazlasını DÖNDÜREMEZ (security-definer risk_count).
  * Hangi mağazanın işaretlediği hiçbir mağazaya gösterilmez.
@@ -27,7 +27,7 @@ export default async function KarpanelRiskShieldPage() {
     <div>
       <h1>Red Kalkanı</h1>
       <p className="kp-lead">
-        Kapıda ödeme reddi yiyen numaralar tüm KârPanel mağazalarının ortak havuzunda. Şüpheli bir siparişte numarayı sorgula;
+        Kapıda ödeme reddi yiyen numaralar tüm Kârdayım mağazalarının ortak havuzunda. Şüpheli bir siparişte numarayı sorgula;
         kendi iade/ulaşılamayanlarını da havuza işle ki kalkan herkes için büyüsün. Havuzda ham numara durmaz — yalnız şifrelenmiş izi (hash).
       </p>
 

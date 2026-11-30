@@ -32,12 +32,12 @@ export async function karpanelSignInAction(
     return { error: "E-posta ya da şifre hatalı. Giriş bilgilerini MB Digital Boost'tan aldığın gibi gir." };
   }
 
-  // Hesap KârPanel'e bağlı mı? (aynı auth havuzunu başka ürünler de kullanıyor)
+  // Hesap Kârdayım'e bağlı mı? (aynı auth havuzunu başka ürünler de kullanıyor)
   const data = await createKarpanelDataClient();
   const { data: membership } = await data.from("tenant_users").select("id").limit(1).maybeSingle();
   if (!membership) {
     await supabase.auth.signOut();
-    return { error: "Bu hesap bir KârPanel mağazasına bağlı değil. Bize ulaş: @mbdigitalboost" };
+    return { error: "Bu hesap bir Kârdayım mağazasına bağlı değil. Bize ulaş: @mbdigitalboost" };
   }
 
   redirect("/panel");

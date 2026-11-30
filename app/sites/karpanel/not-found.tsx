@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 /** [karpanel] Faz 1 — markalı 404 (store not-found modeli). */
 export const metadata: Metadata = {
-  title: { absolute: "Sayfa bulunamadı | KârPanel" },
+  title: { absolute: "Sayfa bulunamadı | Kârdayım" },
   robots: { index: false, follow: true },
 };
 
@@ -12,7 +12,7 @@ export default function KarpanelNotFound() {
       <div className="kp-card">
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <span className="kp-dot">K</span>
-          <div className="kp-brandname">KârPanel</div>
+          <div className="kp-brandname">Kârdayım</div>
         </div>
         <p style={{ margin: 0 }}>Aradığın sayfa yok ya da taşınmış.</p>
         <a className="kp-btn kp-pri" href="/">

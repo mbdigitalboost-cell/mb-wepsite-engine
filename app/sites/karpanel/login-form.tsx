@@ -14,7 +14,7 @@ export function KarpanelLoginForm() {
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <span className="kp-dot">K</span>
         <div>
-          <div className="kp-brandname">KârPanel</div>
+          <div className="kp-brandname">Kârdayım</div>
           <div className="kp-sub">e-ticaretin kâr paneli</div>
         </div>
       </div>

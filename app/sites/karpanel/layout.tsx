@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import "./karpanel.css";
 
 /**
- * [karpanel] Faz 1 — KârPanel segment kabuğu. Ziyaretçi bu sayfaları temiz
+ * [karpanel] Faz 1 — Kârdayım segment kabuğu. Ziyaretçi bu sayfaları temiz
  * adreste görür (karpanel.vercel.app/...); proxy kökü buraya rewrite eder
  * (lib/sites/route-policy.ts, saas dalı). Görünüm docs/karpanel/
  * prototip-v15.html'den türetilir; fonts: prototipteki Inter + Fraunces
  * (runtime <link>, build ağa çıkmaz — kök layout'un next/font kararıyla uyumlu).
  */
 export const metadata: Metadata = {
-  title: { absolute: "KârPanel — e-ticaretin kâr paneli", template: "%s | KârPanel" },
+  title: { absolute: "Kârdayım — e-ticaretin kâr paneli", template: "%s | Kârdayım" },
   description: "E-ticaret satıcıları için sipariş bazlı net kâr takibi. Bir MB Digital Boost ürünüdür.",
   // Faz 1: uygulama ön izlemesi; robots.ts zaten bütün siteyi kapatıyor.
   robots: { index: false, follow: false },
