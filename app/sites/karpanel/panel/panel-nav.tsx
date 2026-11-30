@@ -9,11 +9,10 @@ const GROUPS: ReadonlyArray<[label: string, items: ReadonlyArray<{ label: string
     [
       { label: "Genel bakış", href: "/panel" },
       { label: "Siparişler", href: "/panel/siparisler" },
-      { label: "Alıcılar", href: null },
-      { label: "Red Kalkanı", href: null },
-      { label: "Param Nerede?", href: null },
-      { label: "Kargo ve iade", href: null },
-      { label: "İstatistik", href: null },
+      { label: "Alıcılar", href: "/panel/alicilar" },
+      { label: "Red Kalkanı", href: "/panel/red-kalkani" },
+      { label: "Param Nerede?", href: "/panel/param-nerede" },
+      { label: "İstatistik", href: "/panel/istatistik" },
     ],
   ],
   [

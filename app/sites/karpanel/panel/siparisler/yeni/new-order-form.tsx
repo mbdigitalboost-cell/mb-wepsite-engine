@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useActionState, useId, useState } from "react";
 import { createOrderAction } from "../../actions";
 import { initialPanelFormState } from "../../form-state";
 
@@ -9,10 +9,25 @@ interface NewOrderFormProps {
   products: { id: string; name: string }[];
 }
 
-/** [karpanel] Yeni sipariş (v1: tek ürün kalemi; çoklu kalem sonraki adımda). */
+/** [karpanel] Yeni sipariş — çoklu ürün kalemi: satır ekle/çıkar, toplam otomatik. */
 export function NewOrderForm({ today, products }: NewOrderFormProps) {
   const [state, formAction, pending] = useActionState(createOrderAction, initialPanelFormState);
   const formId = useId();
+  const [rows, setRows] = useState<{ key: number; qty: string; price: string }[]>([
+    { key: 0, qty: "1", price: "" },
+  ]);
+  const [nextKey, setNextKey] = useState(1);
+
+  const addRow = () => {
+    setRows((current) => [...current, { key: nextKey, qty: "1", price: "" }]);
+    setNextKey((key) => key + 1);
+  };
+  const removeRow = (key: number) => setRows((current) => current.filter((row) => row.key !== key));
+  const setRow = (key: number, patch: Partial<{ qty: string; price: string }>) =>
+    setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
+
+  const grandTotal = rows.reduce((sum, row) => sum + (Number(row.qty) || 0) * (Number(row.price) || 0), 0);
+  const TL = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 });
 
   return (
     <form action={formAction} style={{ display: "grid", gap: 14 }}>
@@ -30,18 +45,34 @@ export function NewOrderForm({ today, products }: NewOrderFormProps) {
         <label className="kp-f" htmlFor={`${formId}-phone`}>Telefon<input id={`${formId}-phone`} name="phone" maxLength={20} placeholder="05xx…" /></label>
         <label className="kp-f" htmlFor={`${formId}-city`}>Şehir<input id={`${formId}-city`} name="city" maxLength={60} /></label>
       </div>
-      <div className="kp-formgrid">
-        <label className="kp-f" htmlFor={`${formId}-product`}>Ürün
-          <select id={`${formId}-product`} name="productId" required defaultValue="">
-            <option value="" disabled>Seç…</option>
-            {products.map((product) => (
-              <option key={product.id} value={product.id}>{product.name}</option>
-            ))}
-          </select>
-        </label>
-        <label className="kp-f" htmlFor={`${formId}-qty`}>Adet<input id={`${formId}-qty`} name="qty" type="number" min={1} max={999} defaultValue={1} required /></label>
-        <label className="kp-f" htmlFor={`${formId}-price`}>Birim satış (₺)<input id={`${formId}-price`} name="unitPrice" type="number" min={0} step="0.01" required /></label>
+
+      <div style={{ display: "grid", gap: 10 }}>
+        <span style={{ fontSize: 14, fontWeight: 600 }}>Ürün kalemleri</span>
+        {rows.map((row, index) => (
+          <div key={row.key} className="kp-formgrid" style={{ gridTemplateColumns: "minmax(170px, 2fr) minmax(90px, 1fr) minmax(120px, 1fr) max-content", alignItems: "end" }}>
+            <label className="kp-f" htmlFor={`${formId}-product-${row.key}`}>{index === 0 ? "Ürün" : undefined}
+              <select id={`${formId}-product-${row.key}`} name="productId" required={index === 0} defaultValue="" aria-label="Ürün">
+                <option value="" disabled>Seç…</option>
+                {products.map((product) => (
+                  <option key={product.id} value={product.id}>{product.name}</option>
+                ))}
+              </select>
+            </label>
+            <label className="kp-f" htmlFor={`${formId}-qty-${row.key}`}>{index === 0 ? "Adet" : undefined}
+              <input id={`${formId}-qty-${row.key}`} name="qty" type="number" min={1} max={999} value={row.qty} onChange={(event) => setRow(row.key, { qty: event.target.value })} required aria-label="Adet" />
+            </label>
+            <label className="kp-f" htmlFor={`${formId}-price-${row.key}`}>{index === 0 ? "Birim satış (₺)" : undefined}
+              <input id={`${formId}-price-${row.key}`} name="unitPrice" type="number" min={0} step="0.01" value={row.price} onChange={(event) => setRow(row.key, { price: event.target.value })} required aria-label="Birim satış (₺)" />
+            </label>
+            <button type="button" className="kp-btn kp-sm" onClick={() => removeRow(row.key)} disabled={rows.length === 1} aria-label="Kalemi sil">✕</button>
+          </div>
+        ))}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <button type="button" className="kp-btn kp-sm" onClick={addRow} disabled={rows.length >= 20}>+ Kalem ekle</button>
+          <span className="kp-num" style={{ fontWeight: 700 }}>Toplam: {TL.format(grandTotal)} ₺</span>
+        </div>
       </div>
+
       <div className="kp-formgrid">
         <label className="kp-f" htmlFor={`${formId}-ship`}>Kargo ücreti (₺)<input id={`${formId}-ship`} name="shippingCost" type="number" min={0} step="0.01" defaultValue={0} /></label>
         <label className="kp-f" htmlFor={`${formId}-fee`}>Komisyon/KÖ ücreti (₺)<input id={`${formId}-fee`} name="paymentFee" type="number" min={0} step="0.01" defaultValue={0} /></label>

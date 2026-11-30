@@ -91,9 +91,16 @@ const orderSchema = z.object({
   customerName: z.string().trim().max(120),
   phone: z.string().trim().max(20),
   city: z.string().trim().max(60),
-  productId: z.string().uuid("Ürün seç."),
-  qty: z.coerce.number().int().min(1).max(999),
-  unitPrice: moneySchema,
+  items: z
+    .array(
+      z.object({
+        productId: z.string().uuid("Ürün seç."),
+        qty: z.coerce.number().int().min(1).max(999),
+        unitPrice: moneySchema,
+      }),
+    )
+    .min(1, "En az bir ürün kalemi gir.")
+    .max(20, "En fazla 20 kalem."),
   shippingCost: moneySchema,
   paymentFee: moneySchema,
   cod: z.coerce.boolean(),
@@ -102,6 +109,16 @@ const orderSchema = z.object({
 export async function createOrderAction(_prev: PanelFormState, formData: FormData): Promise<PanelFormState> {
   const ctx = await requireTenant();
   if (!ctx) return { error: "Oturum bulunamadı.", success: null };
+  // Çoklu kalem: aynı ada sahip alanlar satır sırasıyla gelir.
+  const productIds = formData.getAll("productId");
+  const itemRows = productIds
+    .map((productId, index) => ({
+      productId,
+      qty: formData.getAll("qty")[index],
+      unitPrice: formData.getAll("unitPrice")[index],
+    }))
+    // Boş bırakılan ek satırlar (ürün seçilmemiş) sessizce atlanır.
+    .filter((row) => typeof row.productId === "string" && row.productId !== "");
   const parsed = orderSchema.safeParse({
     orderedAt: formData.get("orderedAt"),
     channel: formData.get("channel"),
@@ -109,9 +126,7 @@ export async function createOrderAction(_prev: PanelFormState, formData: FormDat
     customerName: formData.get("customerName") ?? "",
     phone: formData.get("phone") ?? "",
     city: formData.get("city") ?? "",
-    productId: formData.get("productId"),
-    qty: formData.get("qty"),
-    unitPrice: formData.get("unitPrice"),
+    items: itemRows,
     shippingCost: formData.get("shippingCost"),
     paymentFee: formData.get("paymentFee"),
     cod: formData.get("cod") === "on",
@@ -120,16 +135,19 @@ export async function createOrderAction(_prev: PanelFormState, formData: FormDat
   const data = parsed.data;
 
   const kp = await createKarpanelDataClient();
-  const { data: product, error: productError } = await kp
+  const { data: products, error: productError } = await kp
     .from("products")
     .select("id, name, unit_cost, packaging_cost")
-    .eq("id", data.productId)
-    .eq("tenant_id", ctx.tenantId)
-    .maybeSingle();
-  if (productError || !product) return { error: "Ürün bulunamadı.", success: null };
+    .in("id", data.items.map((item) => item.productId))
+    .eq("tenant_id", ctx.tenantId);
+  if (productError) return { error: productError.message, success: null };
+  const productById = new Map((products ?? []).map((product) => [product.id, product]));
+  if (data.items.some((item) => !productById.has(item.productId))) {
+    return { error: "Ürün bulunamadı.", success: null };
+  }
 
   const orderNo = data.orderNo || `S-${Date.now().toString(36).toUpperCase()}`;
-  const total = data.qty * data.unitPrice;
+  const total = data.items.reduce((sum, item) => sum + item.qty * item.unitPrice, 0);
   const { data: order, error: orderError } = await kp
     .from("orders")
     .insert({
@@ -152,16 +170,20 @@ export async function createOrderAction(_prev: PanelFormState, formData: FormDat
   }
 
   // Kalem maliyeti = ürün birim maliyeti + paketleme (motor paketlemeyi ayrıca bilmez).
-  const unitCost = Number(product.unit_cost) + Number(product.packaging_cost);
-  const { error: itemError } = await kp.from("order_items").insert({
-    tenant_id: ctx.tenantId,
-    order_id: order.id,
-    product_id: product.id,
-    name: product.name,
-    qty: data.qty,
-    unit_price: data.unitPrice,
-    unit_cost: unitCost,
-  });
+  const { error: itemError } = await kp.from("order_items").insert(
+    data.items.map((item) => {
+      const product = productById.get(item.productId)!;
+      return {
+        tenant_id: ctx.tenantId,
+        order_id: order.id,
+        product_id: product.id,
+        name: product.name,
+        qty: item.qty,
+        unit_price: item.unitPrice,
+        unit_cost: Number(product.unit_cost) + Number(product.packaging_cost),
+      };
+    }),
+  );
   if (itemError) {
     await kp.from("orders").delete().eq("id", order.id).eq("tenant_id", ctx.tenantId);
     return { error: `Kalem yazılamadı: ${itemError.message}`, success: null };
