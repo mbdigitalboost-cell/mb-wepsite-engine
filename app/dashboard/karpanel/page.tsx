@@ -8,7 +8,7 @@ import {
 } from "./karpanel-db";
 
 /**
- * [panel] KârPanel modülü ana sayfası — Faz 2b: özet kartları + müşteri
+ * [panel] Kârdayım modülü ana sayfası — Faz 2b: özet kartları + müşteri
  * (tenant) listesi. Veri karpanel şemasından service role ile okunur
  * (karpanel-db.ts'in izolasyon notları).
  */
@@ -39,7 +39,7 @@ export default async function KarpanelHomePage() {
   if (tenantsResult.error) {
     return (
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">KârPanel</h1>
+        <h1 className="text-xl font-semibold tracking-tight">Kârdayım</h1>
         <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           {describeKarpanelDbError(tenantsResult.error.message)}
         </p>
@@ -85,7 +85,7 @@ export default async function KarpanelHomePage() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">KârPanel</h1>
+          <h1 className="text-xl font-semibold tracking-tight">Kârdayım</h1>
           <p className="mt-1 text-sm text-foreground/60">
             Kâr takip uygulamasının müşterileri, kredileri ve ayarları buradan yönetilir.
           </p>

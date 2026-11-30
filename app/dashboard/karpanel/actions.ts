@@ -9,11 +9,11 @@ import { createKarpanelAdminClient, describeKarpanelDbError } from "./karpanel-d
 import type { CreateTenantFormState, SimpleFormState, TenantUserFormState } from "./form-state";
 
 /**
- * [panel] KârPanel yönetim action'ları — Faz 2b.
+ * [panel] Kârdayım yönetim action'ları — Faz 2b.
  *
  * Her action: requireAdmin() → karpanel şemasına sabit service-role istemci →
  * tenant_id'li sorgu → audit log ("karpanel.*" action adlarıyla; customerId
- * null çünkü KârPanel tenant'ı bir platform müşterisi DEĞİL, metadata'da
+ * null çünkü Kârdayım tenant'ı bir platform müşterisi DEĞİL, metadata'da
  * tenantId taşınır). Kredi hareketleri yalnız EKLENİR (defter); yanlış
  * yükleme ters kayıtla düzeltilir, satır silinmez.
  *

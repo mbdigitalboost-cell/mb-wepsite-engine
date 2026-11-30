@@ -11,7 +11,7 @@ interface CreditFormProps {
   packages: { adet: number; fiyat_try: number }[];
 }
 
-/** [panel] KârPanel kredi yükleme formu — paketli ya da elle (ters kayıt dahil). */
+/** [panel] Kârdayım kredi yükleme formu — paketli ya da elle (ters kayıt dahil). */
 export function CreditForm({ tenantId, packages }: CreditFormProps) {
   const [state, formAction, pending] = useActionState(addCreditAction, initialSimpleFormState);
   const [mode, setMode] = useState<"package" | "custom">("package");

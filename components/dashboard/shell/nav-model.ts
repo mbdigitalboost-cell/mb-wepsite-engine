@@ -157,7 +157,7 @@ export function buildAgencyNav(isAdmin: boolean): NavItem[] {
 }
 
 /**
- * Faz 2b güncellemesi (kullanıcı, 2026-11-30): KârPanel ajans menüsünde DEĞİL,
+ * Faz 2b güncellemesi (kullanıcı, 2026-11-30): Kârdayım ajans menüsünde DEĞİL,
  * üstteki değiştiricide bir "uygulama" olarak durur (Taktikalp/Petra gibi).
  * İçine girince kabuk bu menüyü çizer — mağaza menüsü deseninin aynısı.
  */

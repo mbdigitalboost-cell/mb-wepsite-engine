@@ -14,7 +14,7 @@ interface TenantStatusFormProps {
   subscriptionNote: string;
 }
 
-/** [panel] KârPanel tenant durum/demo/abonelik formu. */
+/** [panel] Kârdayım tenant durum/demo/abonelik formu. */
 export function TenantStatusForm({ tenantId, status, demoExpiresAt, subscriptionUntil, subscriptionNote }: TenantStatusFormProps) {
   const [state, formAction, pending] = useActionState(updateTenantStatusAction, initialSimpleFormState);
   const formId = useId();

@@ -29,7 +29,7 @@ export function useShell(data: ShellData): ShellView {
     const scope = parseStoreScope(pathname);
     const entries = buildSwitcherEntries(data, { allowedCustomerIds: data.allowedCustomerIds, currentStoreId: scope?.storeId ?? null });
     const current = findCurrentEntry(entries, pathname);
-    // Faz 2b güncellemesi: KârPanel içindeyken kendi menüsü (mağaza deseni), ajans menüsü değil.
+    // Faz 2b güncellemesi: Kârdayım içindeyken kendi menüsü (mağaza deseni), ajans menüsü değil.
     const nav = scope ? buildStoreNav(scope.base) : isKarpanelPath(pathname) ? buildKarpanelNav() : buildAgencyNav(data.isAdmin);
     return {
       pathname,

@@ -1,4 +1,4 @@
-/** [panel] KârPanel modülü form state'leri (bkz. app/dashboard/users/form-state.ts deseni). */
+/** [panel] Kârdayım modülü form state'leri (bkz. app/dashboard/users/form-state.ts deseni). */
 
 export interface CreateTenantFormState {
   error: string | null;

@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { publicEnv, serverEnv } from "@/lib/config/env";
 
 /**
- * [panel] KârPanel yönetim modülünün veri erişimi — Faz 2b.
+ * [panel] Kârdayım yönetim modülünün veri erişimi — Faz 2b.
  *
  * İZOLASYON (SITE_IZOLASYON + KARPANEL_FAZ2 planı):
  *  - Bu istemci `karpanel` ŞEMASINA SABİTLENMİŞTİR (db.schema). Panelin

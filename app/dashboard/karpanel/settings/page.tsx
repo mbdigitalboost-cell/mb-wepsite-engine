@@ -4,7 +4,7 @@ import { createKarpanelAdminClient, describeKarpanelDbError } from "../karpanel-
 import { SettingsForm } from "./settings-form";
 
 /**
- * [panel] KârPanel ayarları — Faz 2b: abonelik fiyatı, kredi paketleri ve
+ * [panel] Kârdayım ayarları — Faz 2b: abonelik fiyatı, kredi paketleri ve
  * kredi kuralları karpanel.settings'te durur; uygulama ve kredi yükleme
  * buradan okur (hiçbir fiyat koda sabitlenmez).
  */
@@ -23,8 +23,8 @@ export default async function KarpanelSettingsPage() {
 
   return (
     <div className="max-w-xl">
-      <Link href="/dashboard/karpanel" className="text-sm text-foreground/50 hover:text-foreground">← KârPanel</Link>
-      <h1 className="mt-2 text-xl font-semibold tracking-tight">KârPanel ayarları</h1>
+      <Link href="/dashboard/karpanel" className="text-sm text-foreground/50 hover:text-foreground">← Kârdayım</Link>
+      <h1 className="mt-2 text-xl font-semibold tracking-tight">Kârdayım ayarları</h1>
       <p className="mt-1 text-sm text-foreground/60">
         Fiyatlar ve kurallar burada değişir, uygulama ve kredi yükleme anında buradan okur.
       </p>

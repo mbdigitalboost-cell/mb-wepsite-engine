@@ -58,15 +58,15 @@ export type SwitcherEntry =
       pendingCount: number;
     }
   | { kind: "site"; key: string; customerId: string; label: string; sublabel: string; href: string; color: string }
-  /** Ajansın kendi SaaS uygulaması (bugün: KârPanel). Yalnız platform admin görür. */
+  /** Ajansın kendi SaaS uygulaması (bugün: Kârdayım). Yalnız platform admin görür. */
   | { kind: "app"; key: string; label: string; sublabel: string; href: string; color: string };
 
-/** KârPanel'in değiştirici satırı — altın marka rengi app/sites/karpanel tasarımından. */
+/** Kârdayım'in değiştirici satırı — altın marka rengi app/sites/karpanel tasarımından. */
 const KARPANEL_ENTRY: SwitcherEntry = {
   kind: "app",
   key: "app:karpanel",
-  label: "KârPanel",
-  sublabel: "Kâr takip uygulaması · karpanel-app.vercel.app",
+  label: "Kârdayım",
+  sublabel: "Kâr takip uygulaması · kardayim.com",
   href: KARPANEL_BASE,
   color: "#b98d3e",
 };

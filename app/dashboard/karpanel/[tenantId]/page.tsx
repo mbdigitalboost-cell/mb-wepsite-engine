@@ -17,7 +17,7 @@ import { AddTenantUserForm, ResetTenantUserPasswordForm } from "./tenant-user-fo
 import { SupportReplyForm } from "./support-reply-form";
 
 /**
- * [panel] KârPanel müşteri (tenant) detayı — Faz 2b: durum/demo/abonelik,
+ * [panel] Kârdayım müşteri (tenant) detayı — Faz 2b: durum/demo/abonelik,
  * kredi yükleme + hareket dökümü, kullanıcılar. Profil e-postaları public
  * şemadaki profiles'tan AYRI istemciyle okunur; iki şema tek sorguda
  * buluşmaz (izolasyon).
@@ -94,7 +94,7 @@ export default async function KarpanelTenantPage({ params }: { params: Promise<{
 
   return (
     <div className="max-w-3xl">
-      <Link href="/dashboard/karpanel" className="text-sm text-foreground/50 hover:text-foreground">← KârPanel</Link>
+      <Link href="/dashboard/karpanel" className="text-sm text-foreground/50 hover:text-foreground">← Kârdayım</Link>
       <div className="mt-2 flex flex-wrap items-baseline gap-3">
         <h1 className="text-xl font-semibold tracking-tight">{tenant.name}</h1>
         <span className="text-sm text-foreground/40">{tenant.slug}</span>

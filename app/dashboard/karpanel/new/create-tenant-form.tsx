@@ -8,7 +8,7 @@ import { TempPasswordReveal } from "@/app/dashboard/users/temp-password-reveal";
 import { createTenantAction } from "../actions";
 import { initialCreateTenantFormState } from "../form-state";
 
-/** [panel] KârPanel yeni müşteri formu (CreateUserForm deseni + tek seferlik şifre gösterimi). */
+/** [panel] Kârdayım yeni müşteri formu (CreateUserForm deseni + tek seferlik şifre gösterimi). */
 export function CreateTenantForm() {
   const [state, formAction, pending] = useActionState(createTenantAction, initialCreateTenantFormState);
   const formId = useId();

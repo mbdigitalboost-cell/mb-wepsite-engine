@@ -33,7 +33,7 @@ export default async function KarpanelRequestsPage() {
 
   return (
     <div className="max-w-3xl">
-      <Link href="/dashboard/karpanel" className="text-sm text-foreground/50 hover:text-foreground">← KârPanel</Link>
+      <Link href="/dashboard/karpanel" className="text-sm text-foreground/50 hover:text-foreground">← Kârdayım</Link>
       <h1 className="mt-2 text-xl font-semibold tracking-tight">Pazar Radarı talepleri</h1>
       <p className="mt-1 text-sm text-foreground/60">
         Müşterinin istediği rakip analizleri. Raporu hazırlayıp linkini girince müşteri uygulamada görür.

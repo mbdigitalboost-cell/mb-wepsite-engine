@@ -55,8 +55,8 @@ export default async function UsersPage() {
           şifre değiştirmesi zorunlu tutulur.
         </p>
         <p className="mt-2 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">
-          <b>KârPanel kullanıcıları buradan açılmaz:</b> üstteki mağaza değiştiricisinden <b>KârPanel → Müşteriler</b>
-          &apos;e gir — yeni müşteri orada açılır, mevcut müşteriye kullanıcı da müşteri detayından eklenir. (KârPanel&apos;e
+          <b>Kârdayım kullanıcıları buradan açılmaz:</b> üstteki mağaza değiştiricisinden <b>Kârdayım → Müşteriler</b>
+          &apos;e gir — yeni müşteri orada açılır, mevcut müşteriye kullanıcı da müşteri detayından eklenir. (Kârdayım&apos;e
           dair her şey kendi panelinde durur; buradaki liste platform/mağaza kullanıcılarıdır.)
         </p>
         <div className="mt-4">

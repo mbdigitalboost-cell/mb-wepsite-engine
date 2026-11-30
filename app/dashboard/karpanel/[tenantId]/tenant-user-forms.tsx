@@ -7,7 +7,7 @@ import { TempPasswordReveal } from "@/app/dashboard/users/temp-password-reveal";
 import { addTenantUserAction, resetTenantUserPasswordAction } from "../actions";
 import { initialTenantUserFormState } from "../form-state";
 
-/** [panel] KârPanel tenant kullanıcı formları: ekleme + tek seferlik şifre sıfırlama. */
+/** [panel] Kârdayım tenant kullanıcı formları: ekleme + tek seferlik şifre sıfırlama. */
 
 export function AddTenantUserForm({ tenantId }: { tenantId: string }) {
   const [state, formAction, pending] = useActionState(addTenantUserAction, initialTenantUserFormState);

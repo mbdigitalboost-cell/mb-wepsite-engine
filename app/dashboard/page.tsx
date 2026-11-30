@@ -41,7 +41,7 @@ export default async function DashboardOverviewPage() {
     // KURAL (kullanıcı, 2026-11-30): canlı site sayısı ve listesi TEK doğruluk
     // kaynağından, site kaydından (lib/sites/registry.ts) gelir — websites CMS
     // tablosundan DEĞİL (orada yalnız CMS'li kurumsal site vardı; mağaza sitesi
-    // ve KârPanel görünmüyordu, sayılar tutmuyordu). Yeni bir site yapmanın
+    // ve Kârdayım görünmüyordu, sayılar tutmuyordu). Yeni bir site yapmanın
     // zorunlu adımı zaten registry kaydı (SITE_IZOLASYON §6.2); o kayıt girince
     // site bu listede ve sayaçta KENDİLİĞİNDEN görünür, elle ekleme yoktur.
     const liveSites = SITES.filter((site) => site.key !== "panel");

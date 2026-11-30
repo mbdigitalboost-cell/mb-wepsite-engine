@@ -12,7 +12,7 @@ interface SettingsFormProps {
   kurallar: Record<string, number>;
 }
 
-/** [panel] KârPanel ayar formu — abonelik, kredi paketleri (en çok 6), kredi kuralları. */
+/** [panel] Kârdayım ayar formu — abonelik, kredi paketleri (en çok 6), kredi kuralları. */
 export function SettingsForm({ abonelik, paketler, kurallar }: SettingsFormProps) {
   const [state, formAction, pending] = useActionState(updateSettingsAction, initialSimpleFormState);
   const [packCount, setPackCount] = useState(Math.max(paketler.length, 1));

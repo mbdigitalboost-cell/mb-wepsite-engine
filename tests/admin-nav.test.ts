@@ -82,7 +82,7 @@ test("ajans menüsü: admin ve mağaza kullanıcısı", () => {
   assert.equal(buildAgencyNav(false).at(-1)!.placement, "bottom");
 });
 
-test("KârPanel menüsü: değiştiriciden girilince kendi menüsü (ajans menüsünde yok)", () => {
+test("Kârdayım menüsü: değiştiriciden girilince kendi menüsü (ajans menüsünde yok)", () => {
   assert.deepEqual(
     buildKarpanelNav().map((i) => i.href),
     ["/dashboard/karpanel", "/dashboard/karpanel/requests", "/dashboard/karpanel/settings"],
