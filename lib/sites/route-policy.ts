@@ -51,6 +51,13 @@ export const API_ROUTE_OWNERS: Record<string, readonly SiteKind[]> = {
   "/api/health/supabase": ["panel"],
   "/api/forms/discovery-request": ["corporate"],
   "/api/revalidate": ["corporate"],
+  // webhooks/shopify: saas uygulamasının sipariş webhook'u; mağazayı
+  // X-Shopify-Shop-Domain + kayıtlı secret'tan çözer → yalnız saas.
+  "/api/webhooks/shopify": ["saas"],
+  // jobs/daily: vercel.json cron'u HER projede kurulduğundan route her
+  // sitede açılır; handler saas dışında no-op 200 döner (dosyanın sahibi
+  // karpanel — ownership haritasına bakın).
+  "/api/jobs/daily": ["panel", "store", "corporate", "saas"],
 };
 
 function matchesPrefix(pathname: string, prefix: string): boolean {
