@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Users, Globe, CheckCircle2 } from "lucide-react";
+import { Users, Globe, ExternalLink } from "lucide-react";
 import { loadRoleContext } from "@/lib/auth/require-role";
 import { resolveDashboardHome, storeUserHomeHref } from "@/lib/auth/dashboard-home";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { SITES, type SiteKind } from "@/lib/sites/registry";
 import { StatCard } from "@/components/ui/stat-card";
 
 /**
@@ -35,14 +36,22 @@ export default async function DashboardOverviewPage() {
 
   if (home.kind === "admin") {
     const supabase = await createSupabaseServerClient();
-    const [customerCount, websiteCount, activeWebsiteCount] = await Promise.all([
-      supabase.from("customers").select("id", { count: "exact", head: true }),
-      supabase.from("websites").select("id", { count: "exact", head: true }),
-      supabase
-        .from("websites")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "active"),
-    ]);
+    const customerCount = await supabase.from("customers").select("id", { count: "exact", head: true });
+
+    // KURAL (kullanıcı, 2026-11-30): canlı site sayısı ve listesi TEK doğruluk
+    // kaynağından, site kaydından (lib/sites/registry.ts) gelir — websites CMS
+    // tablosundan DEĞİL (orada yalnız CMS'li kurumsal site vardı; mağaza sitesi
+    // ve KârPanel görünmüyordu, sayılar tutmuyordu). Yeni bir site yapmanın
+    // zorunlu adımı zaten registry kaydı (SITE_IZOLASYON §6.2); o kayıt girince
+    // site bu listede ve sayaçta KENDİLİĞİNDEN görünür, elle ekleme yoktur.
+    const liveSites = SITES.filter((site) => site.key !== "panel");
+    const KIND_LABEL: Record<SiteKind, string> = {
+      store: "Mağaza sitesi",
+      corporate: "Kurumsal site",
+      saas: "Uygulama (SaaS)",
+      panel: "Panel",
+    };
+    const hostOf = (origin: string) => origin.replace(/^https?:\/\//, "");
 
     return (
       <div>
@@ -51,11 +60,32 @@ export default async function DashboardOverviewPage() {
           Admin olarak platform genelindeki özet bilgileri görüyorsunuz.
         </p>
 
-        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <StatCard label="Müşteri" value={customerCount.count ?? 0} icon={Users} />
-          <StatCard label="Website" value={websiteCount.count ?? 0} icon={Globe} />
-          <StatCard label="Aktif Website" value={activeWebsiteCount.count ?? 0} icon={CheckCircle2} />
+          <StatCard label="Canlı web sitesi" value={liveSites.length} icon={Globe} />
         </div>
+
+        <h2 className="mt-8 text-sm font-semibold tracking-tight">Canlı siteler</h2>
+        <p className="mt-1 text-xs text-foreground/50">
+          Site kaydından okunur; yeni yapılan her site kayda girdiği anda burada görünür.
+        </p>
+        <ul className="mt-3 divide-y divide-black/5 rounded-lg border border-black/10">
+          {liveSites.map((site) => (
+            <li key={site.key} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+              <span className="font-medium">{site.displayName}</span>
+              <span className="text-xs text-foreground/50">{KIND_LABEL[site.kind]}</span>
+              <a
+                href={site.canonicalOrigin}
+                target="_blank"
+                rel="noopener"
+                className="inline-flex items-center gap-1 text-xs text-brand-accent underline-offset-2 hover:underline"
+              >
+                {hostOf(site.canonicalOrigin)}
+                <ExternalLink aria-hidden="true" className="h-3 w-3" />
+              </a>
+            </li>
+          ))}
+        </ul>
 
         <Link
           href="/dashboard/customers"

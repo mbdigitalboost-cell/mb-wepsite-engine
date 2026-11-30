@@ -15,7 +15,7 @@ MB Digital Boost bir ajanstır. Tek repo ve tek platform Supabase'i kullanılır
 | `panel` | MB Digital Boost (admin) | mb-digital-boost-web-panel.vercel.app | `main` | `mb-digital-boost-web-panel` | Platform Supabase `wnedgbbyqpvylfiwkwen` |
 | `taktikalp46` | Taktikalp46 (mağaza) | www.t46store.com | `main` | `taktikalp46-store` | Platform Supabase, `store_id 4bd25830-…` |
 | `petra` | Petra Mühendislik (kurumsal) | www.petramuhendislik.com | **`petra-production`** (ayrı, dondurulmuş dal) | `petra-muhendislik` | Petra'nın KENDİ Supabase'i `wahbjfhvizalenyxjywb` |
-| `karpanel` | KârPanel (MB ürünü, saas) | karpanel-app.vercel.app (domain kararı bekliyor) | `main` | `karpanel` | Platform Supabase'de ayrı `karpanel` şeması (Faz 2'de kurulacak) |
+| `karpanel` | KârPanel (MB ürünü, saas) | karpanel-app.vercel.app (domain kararı bekliyor) | `main` | `karpanel` | Platform Supabase'de ayrı `karpanel` şeması (Faz 2a'da kuruldu) |
 
 **Gelecek siteler** (ör. Belmonta) §6'daki kontrol listesiyle eklenir.
 
@@ -97,7 +97,7 @@ Bir koruma yanlış alarm veriyorsa koruma gevşetilmez. Ya kod düzeltilir ya d
 ## 6. Yeni site ekleme kontrol listesi (Belmonta ve sonrakiler)
 
 1. **Tür kararı:** mağaza (`store`) mı, kurumsal (`corporate`) mu? Kurumsalsa sayfalar `app/sites/<key>/` altına yazılır, kök `app/(public)` kullanılmaz (Petra'yla çakışır).
-2. **Registry kaydı** (`lib/sites/registry.ts`): `key`, `kind`, `displayName`, `canonicalOrigin`, `deployBranch`, `vercelProject` (Vercel proje adı; yayın sonrası otomatik denetim bunu kullanır), `leakTokens` (ad, domain, telefon, e-posta). Diğer sitelerin `leakTokens`'ı bu sitede otomatik yasaklanır.
+2. **Registry kaydı** (`lib/sites/registry.ts`): `key`, `kind`, `displayName`, `canonicalOrigin`, `deployBranch`, `vercelProject` (Vercel proje adı; yayın sonrası otomatik denetim bunu kullanır), `leakTokens` (ad, domain, telefon, e-posta). Diğer sitelerin `leakTokens`'ı bu sitede otomatik yasaklanır. Panel ana sayfasındaki "Canlı siteler" listesi ve sayacı da bu kayıttan okur (kullanıcı kuralı, 2026-11-30): kayda giren site orada KENDİLİĞİNDEN görünür, elle bir yere eklenmez.
 3. **Sahiplik haritası** (`lib/sites/ownership.ts`): yeni sitenin klasörleri eklenir.
 4. **Ayrı Vercel projesi:** `SITE_KEY`, `NEXT_PUBLIC_SITE_URL`, Ignored Build Step (`scripts/vercel-should-build.mjs`), kendi domaini.
 5. **Veri:**
