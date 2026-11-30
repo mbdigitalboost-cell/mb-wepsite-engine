@@ -54,6 +54,9 @@ export const API_ROUTE_OWNERS: Record<string, readonly SiteKind[]> = {
   // webhooks/shopify: saas uygulamasının sipariş webhook'u; mağazayı
   // X-Shopify-Shop-Domain + kayıtlı secret'tan çözer → yalnız saas.
   "/api/webhooks/shopify": ["saas"],
+  // webhooks/kargo: saas uygulamasının Basit Kargo durum webhook'u
+  // (?secret= ile tenant çözülür; mağaza motorundaki basit-kargo'dan ayrı).
+  "/api/webhooks/kargo": ["saas"],
   // jobs/daily: vercel.json cron'u HER projede kurulduğundan route her
   // sitede açılır; handler saas dışında no-op 200 döner (dosyanın sahibi
   // karpanel — ownership haritasına bakın).

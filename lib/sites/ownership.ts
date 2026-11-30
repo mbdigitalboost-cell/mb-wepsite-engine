@@ -125,6 +125,7 @@ export const OWNERSHIP_RULES: readonly OwnershipRule[] = [
   // ───────────── Kârdayım (saas; app/lib/public/sites/karpanel otomatik) ─────────────
   { pattern: "supabase/platform/migrations/*karpanel*", owner: "karpanel", basis: "name", note: "Kârdayım'ın ayrı `karpanel` şeması (Faz 2a)." },
   { pattern: "app/api/webhooks/shopify/**", owner: "karpanel", basis: "exclusive", note: "route-policy: yalnız saas sitesinde açık; Kârdayım Shopify webhook'u." },
+  { pattern: "app/api/webhooks/kargo/**", owner: "karpanel", basis: "exclusive", note: "route-policy: yalnız saas; Kârdayım'ın Basit Kargo durum webhook'u." },
   { pattern: "app/api/jobs/daily/**", owner: "karpanel", basis: "exclusive", note: "route-policy: her sitede açık ama handler saas dışında no-op; içerik Kârdayım cron'u." },
 
   // ───────────── Panel (MB Digital Boost admin) ─────────────
