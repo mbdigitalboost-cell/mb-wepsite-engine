@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createKarpanelDataClient, loadKarpanelSession } from "@/lib/sites/karpanel/auth";
+import { KARDAYIM_ORIGIN, sendKardayimEmail } from "@/lib/sites/karpanel/email";
 import type { PanelFormState } from "../form-state";
 
 /**
@@ -34,6 +35,25 @@ export async function requestAnalysisAction(_prev: PanelFormState, formData: For
   if (error) return { error: error.message, success: null };
 
   const result = (data ?? {}) as { cost?: number; cached?: boolean };
+
+  // Kredi bitti maili: bu talep kredi düşürdüyse ve bakiye 0'a indiyse haber
+  // ver (bir sonraki talep zaten "Yetersiz kredi" ile durur — tekrar gitmez).
+  if ((result.cost ?? 0) > 0 && session.user.email) {
+    const { data: ledger } = await kp.from("credit_ledger").select("delta").eq("tenant_id", session.tenant.id);
+    const balance = (ledger ?? []).reduce((sum, entry) => sum + entry.delta, 0);
+    if (balance <= 0) {
+      void sendKardayimEmail({
+        to: session.user.email,
+        subject: "Kârdayım — analiz kredin bitti",
+        heading: "Analiz kredin bitti",
+        paragraphs: [
+          "Son Pazar Radarı talebinle birlikte kredi bakiyen 0'a indi.",
+          "Yeni analiz isteyebilmek için kredi yükletmen yeterli — panelden Talepler bölümünden yaz, saniyesinde tanımlayalım.",
+        ],
+        cta: { label: "Talep oluştur", url: `${KARDAYIM_ORIGIN}/panel/talepler` },
+      });
+    }
+  }
   revalidatePath("/panel/pazar-radari");
   const note =
     parsed.data.kind === "lite"

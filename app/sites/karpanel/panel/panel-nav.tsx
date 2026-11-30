@@ -31,7 +31,7 @@ const GROUPS: ReadonlyArray<[label: string, items: ReadonlyArray<{ label: string
       { label: "Kâr hesaplayıcı", href: "/panel/kar-hesaplayici" },
       { label: "Dosya yükle", href: "/panel/dosya-yukle" },
       { label: "Talepler", href: "/panel/talepler" },
-      { label: "Bağlantılar", href: null },
+      { label: "Bağlantılar", href: "/panel/baglantilar" },
       { label: "Ayarlar", href: "/panel/ayarlar" },
     ],
   ],

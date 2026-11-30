@@ -33,6 +33,7 @@ export function KarpanelLoginForm() {
       <button className="kp-btn kp-pri" type="submit" disabled={pending}>
         {pending ? "Giriş yapılıyor…" : "Giriş yap"}
       </button>
+      <a href="/sifremi-unuttum" style={{ fontSize: 14, textAlign: "center" }}>Şifremi unuttum</a>
       <a href="/uye-ol" className="kp-btn" style={{ justifyContent: "center" }}>
         Hesabın yok mu? Üye ol
       </a>
