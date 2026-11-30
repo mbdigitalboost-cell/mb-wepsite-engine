@@ -19,20 +19,19 @@ const GROUPS: ReadonlyArray<[label: string, items: ReadonlyArray<{ label: string
     "Maliyet",
     [
       { label: "Ürünler", href: "/panel/urunler" },
-      { label: "Stok", href: null },
+      { label: "Stok", href: "/panel/stok" },
       { label: "Reklam harcaması", href: "/panel/reklam" },
     ],
   ],
   [
     "Araçlar",
     [
-      { label: "Kampanyalar", href: null },
+      { label: "Kampanyalar", href: "/panel/kampanyalar" },
       { label: "Pazar Radarı", href: "/panel/pazar-radari" },
-      { label: "Rapor", href: null },
-      { label: "Kâr hesaplayıcı", href: null },
-      { label: "Dosya yükle", href: null },
+      { label: "Kâr hesaplayıcı", href: "/panel/kar-hesaplayici" },
+      { label: "Dosya yükle", href: "/panel/dosya-yukle" },
       { label: "Bağlantılar", href: null },
-      { label: "Ayarlar", href: null },
+      { label: "Ayarlar", href: "/panel/ayarlar" },
     ],
   ],
 ];

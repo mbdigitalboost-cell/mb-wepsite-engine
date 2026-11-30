@@ -25,9 +25,12 @@
 
 .kp-dot {
   width: 34px; height: 34px; border-radius: 10px; flex: none;
-  background: linear-gradient(135deg, var(--kp-gold-1), var(--kp-gold-2));
+  /* Marka işareti (public/sites/karpanel/mark_512.png) — altın gradyan yedek
+     olarak kalır, görsel yüklenemezse harf görünür. */
+  background: url("/sites/karpanel/mark_512.png") center / cover no-repeat,
+    linear-gradient(135deg, var(--kp-gold-1), var(--kp-gold-2));
   display: grid; place-items: center;
-  font: 700 19px Inter, sans-serif; color: #1a1409;
+  font: 700 19px Inter, sans-serif; color: transparent;
 }
 .kp-brandname { font: 700 26px/1.1 Fraunces, Inter, sans-serif; }
 .kp-sub { font-size: 13px; color: var(--kp-mute); }

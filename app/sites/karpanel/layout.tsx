@@ -13,6 +13,17 @@ export const metadata: Metadata = {
   description: "E-ticaret satıcıları için sipariş bazlı net kâr takibi. Bir MB Digital Boost ürünüdür.",
   // Faz 1: uygulama ön izlemesi; robots.ts zaten bütün siteyi kapatıyor.
   robots: { index: false, follow: false },
+  // Marka paketi: public/sites/karpanel (Bilal'in hazırladığı set, 2026-11-30).
+  // İsim değişirse yalnız bu dosyalar + displayName güncellenir.
+  // Yalnız PNG: proxy matcher'ı png'leri middleware'e sokmaz, .ico ise saas
+  // dalında 308'e takılıp kökteki (panel) favicon'a düşerdi.
+  icons: {
+    icon: [
+      { url: "/sites/karpanel/mark_32.png", type: "image/png", sizes: "32x32" },
+      { url: "/sites/karpanel/mark_512.png", type: "image/png", sizes: "512x512" },
+    ],
+    apple: [{ url: "/sites/karpanel/apple-touch-icon.png", sizes: "180x180" }],
+  },
 };
 
 export default function KarpanelLayout({ children }: { children: React.ReactNode }) {
