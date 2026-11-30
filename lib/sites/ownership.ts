@@ -122,6 +122,9 @@ export const OWNERSHIP_RULES: readonly OwnershipRule[] = [
     note: "Yalnız Taktikalp mağazasının yasal metinlerini tohumlar (her ifade `where s.slug = 'taktikalp46'`).",
   },
 
+  // ───────────── KârPanel (saas; app/lib/public/sites/karpanel otomatik) ─────────────
+  { pattern: "supabase/platform/migrations/*karpanel*", owner: "karpanel", basis: "name", note: "KârPanel'in ayrı `karpanel` şeması (Faz 2a)." },
+
   // ───────────── Panel (MB Digital Boost admin) ─────────────
   { pattern: "app/dashboard/**", owner: "panel", basis: "name" },
   { pattern: "app/(auth)/**", owner: "panel", basis: "name", note: "Panel girişi ve MFA." },
