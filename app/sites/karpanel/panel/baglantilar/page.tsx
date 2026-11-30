@@ -1,6 +1,9 @@
 import { loadKarpanelSession } from "@/lib/sites/karpanel/auth";
 import { getShopifyStatus } from "@/lib/sites/karpanel/shopify";
+import { getMetaStatus } from "@/lib/sites/karpanel/meta-ads";
+import { getKargoStatus } from "@/lib/sites/karpanel/kargo";
 import { ShopifyConnectForm, ShopifyResyncForm } from "./connect-forms";
+import { CopyField, KargoEnableForm, MetaConnectForm } from "./meta-kargo-forms";
 
 /**
  * [karpanel] Bağlantılar — Shopify (Faz 6).
@@ -13,7 +16,11 @@ export default async function KarpanelConnectionsPage() {
   const session = await loadKarpanelSession();
   const tenantId = session?.tenant?.id;
   if (!tenantId) return null;
-  const status = await getShopifyStatus(tenantId);
+  const [status, meta, kargo] = await Promise.all([
+    getShopifyStatus(tenantId),
+    getMetaStatus(tenantId),
+    getKargoStatus(tenantId),
+  ]);
 
   return (
     <div>
@@ -24,9 +31,9 @@ export default async function KarpanelConnectionsPage() {
       </p>
 
       <div className="kp-kpis">
-        <div className="kp-kpi"><div className="l">Shopify</div><div className={`v ${status.connected ? "kp-pos" : ""}`}>{status.connected ? "Bağlı" : "Bağlı değil"}</div></div>
-        <div className="kp-kpi"><div className="l">Mağaza</div><div className="v" style={{ fontSize: 16 }}>{status.shopDomain ?? "—"}</div></div>
-        <div className="kp-kpi"><div className="l">Son senkron</div><div className="v" style={{ fontSize: 16 }}>{status.lastSyncAt ? status.lastSyncAt.slice(0, 16).replace("T", " ") : "—"}</div></div>
+        <div className="kp-kpi"><div className="l">Shopify (siparişler)</div><div className={`v ${status.connected ? "kp-pos" : ""}`}>{status.connected ? "Bağlı" : "Bağlı değil"}</div></div>
+        <div className="kp-kpi"><div className="l">Meta (reklam harcaması)</div><div className={`v ${meta.connected ? "kp-pos" : ""}`}>{meta.connected ? "Bağlı" : "Bağlı değil"}</div></div>
+        <div className="kp-kpi"><div className="l">Basit Kargo (teslim/iade)</div><div className={`v ${kargo.connected ? "kp-pos" : ""}`}>{kargo.connected ? "Bağlı" : "Bağlı değil"}</div></div>
       </div>
 
       {status.connected ? (
@@ -50,6 +57,39 @@ export default async function KarpanelConnectionsPage() {
           {status.changeUsedThisMonth ? " Bu ayın mağaza değiştirme hakkı kullanıldı." : ""}
         </div>
         <ShopifyConnectForm shopDomain={status.shopDomain} />
+      </div>
+
+      <div className="kp-panelbox">
+        <h2>Meta — reklam harcaması otomatik düşsün</h2>
+        <p style={{ color: "#5d6476", margin: "0 0 12px", fontSize: 14 }}>
+          {meta.connected ? (
+            <>Bağlı hesap: <b>{meta.accountName || `act_${meta.adAccountId}`}</b>. Son günlerin harcaması her sabah otomatik çekilir
+            (Reklam ekranındakiyle aynı yere, &quot;Meta&quot; kaynağıyla). Belirteç ~{meta.expiresHint ?? "60 gün"} civarı dolacak — bitmeden mail atarız.</>
+          ) : (
+            <>Meta Business ayarlarından 60 günlük bir erişim belirteci al (Business Settings → System/Kullanıcı belirteci, <b>ads_read</b> izni yeter)
+            ve reklam hesabı kimliğinle birlikte kaydet. Harcaman her sabah otomatik işlenir — elle girme biter. Hesabında hiçbir şey değiştirmeyiz, yalnız okuruz.</>
+          )}
+        </p>
+        <MetaConnectForm adAccountId={meta.adAccountId ? `act_${meta.adAccountId}` : null} />
+      </div>
+
+      <div className="kp-panelbox">
+        <h2>Basit Kargo — Teslim/İade kendiliğinden işlensin</h2>
+        <p style={{ color: "#5d6476", margin: "0 0 12px", fontSize: 14 }}>
+          Kargolarını Basit Kargo&apos;dan basıyorsan buradaki adresi Basit Kargo panelinde <b>Ayarlar → Webhook</b>&apos;a yapıştır.
+          Kargo teslim olduğunda sipariş otomatik <b>Teslim</b> (kapıda onayıyla birlikte), iade dönerse otomatik <b>İade</b> olur — kârın kendiliğinden kesinleşir.
+          Eşleşme kargo barkodu ya da sipariş numarasıyla yapılır (Basit Kargo&apos;da sipariş no&apos;yu Shopify&apos;dakiyle aynı gir).
+        </p>
+        {kargo.webhookUrl ? (
+          <>
+            <CopyField value={kargo.webhookUrl} />
+            <p className="kp-sub" style={{ marginTop: 8 }}>
+              Bu adres sana özeldir, kimseyle paylaşma. Son olay: {kargo.lastEventAt ? kargo.lastEventAt.slice(0, 16).replace("T", " ") : "henüz yok"}.
+            </p>
+          </>
+        ) : (
+          <KargoEnableForm />
+        )}
       </div>
 
       <div className="kp-panelbox">

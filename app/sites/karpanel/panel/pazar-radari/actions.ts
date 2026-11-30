@@ -36,6 +36,36 @@ export async function requestAnalysisAction(_prev: PanelFormState, formData: For
 
   const result = (data ?? {}) as { cost?: number; cached?: boolean };
 
+  // Bildirimler (best-effort): müşteriye "alındı", yöneticiye "yeni talep".
+  // Yönetici adresi ayarlardan (settings: bildirim.admin_email) okunur.
+  if (session.user.email) {
+    void sendKardayimEmail({
+      to: session.user.email,
+      subject: "Kârdayım — analiz talebin alındı",
+      heading: "Talebin sırada",
+      paragraphs: [
+        `${parsed.data.url} için ${parsed.data.kind === "deep" ? "derin" : "Lite"} analiz talebin alındı.`,
+        "Raporun hazırlanınca hem panelinde görünecek hem de sana e-posta göndereceğiz.",
+      ],
+      cta: { label: "Taleplerimi gör", url: `${KARDAYIM_ORIGIN}/panel/pazar-radari` },
+    });
+  }
+  const { data: notifySetting } = await kp.from("settings").select("value").eq("key", "bildirim").maybeSingle();
+  const adminEmail = (notifySetting?.value as { admin_email?: string } | null)?.admin_email;
+  if (adminEmail) {
+    void sendKardayimEmail({
+      to: adminEmail,
+      subject: `Kârdayım — YENİ analiz talebi (${session.tenant.name})`,
+      heading: "Yeni Pazar Radarı talebi",
+      paragraphs: [
+        `Mağaza: ${session.tenant.name}`,
+        `Adres: ${parsed.data.url}`,
+        `Tür: ${parsed.data.kind === "deep" ? "Derin (kredili)" : "Lite"}`,
+        "Panel → Kârdayım → Analiz talepleri kuyruğundan işle.",
+      ],
+    });
+  }
+
   // Kredi bitti maili: bu talep kredi düşürdüyse ve bakiye 0'a indiyse haber
   // ver (bir sonraki talep zaten "Yetersiz kredi" ile durur — tekrar gitmez).
   if ((result.cost ?? 0) > 0 && session.user.email) {

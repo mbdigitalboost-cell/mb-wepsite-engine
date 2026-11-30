@@ -42,6 +42,7 @@ export interface ShopifyOrderPayload {
   shipping_address?: ShopifyAddress | null;
   billing_address?: ShopifyAddress | null;
   line_items?: ShopifyLineItem[] | null;
+  fulfillments?: { tracking_number?: string | null }[] | null;
 }
 
 export interface ProductRef {
@@ -62,6 +63,8 @@ export interface MappedOrder {
   city: string | null;
   total: number;
   shippingCost: number;
+  /** Kargo takip no (fulfillment'tan) — Basit Kargo eşlemesi bunu kullanır. */
+  trackingNo: string | null;
   items: { productId: string | null; name: string; qty: number; unitPrice: number; unitCost: number }[];
 }
 
@@ -129,6 +132,7 @@ export function mapShopifyOrder(payload: ShopifyOrderPayload, products: ProductR
     city: address?.city?.trim() || address?.province?.trim() || null,
     total: toNumber(payload.total_price),
     shippingCost: toNumber(payload.total_shipping_price_set?.shop_money?.amount),
+    trackingNo: (payload.fulfillments ?? []).map((f) => f.tracking_number?.trim()).find(Boolean) ?? null,
     items,
   };
 }

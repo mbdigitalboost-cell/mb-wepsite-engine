@@ -18,7 +18,11 @@ export async function GET(request: Request) {
   if (!secret || auth !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
-  const { runKardayimDailyNotices } = await import("@/lib/sites/karpanel/notices");
-  const result = await runKardayimDailyNotices();
-  return NextResponse.json(result);
+  const [{ runKardayimDailyNotices }, { runMetaDailyPull }] = await Promise.all([
+    import("@/lib/sites/karpanel/notices"),
+    import("@/lib/sites/karpanel/meta-ads"),
+  ]);
+  const notices = await runKardayimDailyNotices();
+  const meta = await runMetaDailyPull();
+  return NextResponse.json({ notices, meta });
 }

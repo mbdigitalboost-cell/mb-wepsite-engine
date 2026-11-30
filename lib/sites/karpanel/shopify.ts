@@ -185,6 +185,7 @@ async function insertMappedOrder(tenantId: string, mapped: MappedOrder): Promise
       shipping_cost: mapped.shippingCost,
       payment_fee: 0,
       ordered_at: mapped.orderedAt,
+      tracking_no: mapped.trackingNo,
     })
     .select("id")
     .single();
@@ -273,7 +274,7 @@ export async function applyShopifyWebhook(shopDomain: string, payload: ShopifyOr
 
   const { data: existing } = await kp
     .from("orders")
-    .select("id, status")
+    .select("id, status, tracking_no")
     .eq("tenant_id", tenantId)
     .eq("order_no", mapped.orderNo)
     .maybeSingle();
@@ -282,17 +283,16 @@ export async function applyShopifyWebhook(shopDomain: string, payload: ShopifyOr
     await insertMappedOrder(tenantId, mapped);
     return;
   }
-  if (!allowStatusUpdate(existing.status, mapped.status)) return;
-  await kp
-    .from("orders")
-    .update({
-      status: mapped.status,
-      total: mapped.total,
-      shipping_cost: mapped.shippingCost,
-      delivered_at: null,
-    })
-    .eq("id", existing.id)
-    .eq("tenant_id", tenantId);
+  const update: Record<string, unknown> = {};
+  if (mapped.trackingNo && !existing.tracking_no) update.tracking_no = mapped.trackingNo;
+  if (allowStatusUpdate(existing.status, mapped.status)) {
+    update.status = mapped.status;
+    update.total = mapped.total;
+    update.shipping_cost = mapped.shippingCost;
+    update.delivered_at = null;
+  }
+  if (Object.keys(update).length === 0) return;
+  await kp.from("orders").update(update).eq("id", existing.id).eq("tenant_id", tenantId);
 }
 
 export async function getShopifyConnectionSecret(shopDomain: string): Promise<string | null> {
