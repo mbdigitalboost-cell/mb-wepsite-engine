@@ -38,6 +38,8 @@ interface ReportBody {
   action?: "processing" | "done";
   html?: string;
   note?: string;
+  /** Teslim edilmiş bir raporun dosyasını yenile: durum/tarih korunur, MAİL ATILMAZ. */
+  revise?: boolean;
 }
 
 async function ownerEmail(kp: ReturnType<typeof service>, tenantId: string): Promise<{ email: string | null; name: string }> {
@@ -74,6 +76,22 @@ export async function POST(request: Request) {
     .eq("id", requestId)
     .maybeSingle();
   if (!req) return NextResponse.json({ error: "request not found" }, { status: 404 });
+
+  // Revizyon: teslim edilmiş raporun DOSYASINI yenile (aynı public URL),
+  // durumu ve teslim tarihini koru, müşteriye tekrar mail atma.
+  if (body.revise && action === "done" && req.status === "done") {
+    const html = body.html ?? "";
+    if (html.length < 500 || html.length > 5 * 1024 * 1024) {
+      return NextResponse.json({ error: "html missing/too short/too big" }, { status: 400 });
+    }
+    const { error: reviseError } = await kp.storage
+      .from("karpanel-reports")
+      .upload(`${requestId}.html`, Buffer.from(html, "utf8"), { contentType: "text/html; charset=utf-8", upsert: true });
+    if (reviseError) return NextResponse.json({ error: `upload: ${reviseError.message}` }, { status: 500 });
+    if (body.note) await kp.from("analysis_requests").update({ admin_note: body.note }).eq("id", requestId);
+    return NextResponse.json({ ok: true, status: "revised", mailed: false });
+  }
+
   if (req.status === "done" || req.status === "rejected") {
     return NextResponse.json({ ok: true, skipped: `already ${req.status}` });
   }
