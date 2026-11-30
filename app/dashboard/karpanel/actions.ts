@@ -422,14 +422,44 @@ export async function updateRequestAction(_prev: SimpleFormState, formData: Form
     .eq("id", requestId);
   if (error) return { error: describeKarpanelDbError(error.message), success: null };
 
+  // Başarısız tarama = kredi iadesi (plan kuralı). Aynı talep için bir kez:
+  // iade kaydı talebin id'siyle etiketlenir, varsa tekrar yazılmaz.
+  let refundNote = "";
+  if (status === "rejected") {
+    const { data: request } = await kp
+      .from("analysis_requests")
+      .select("tenant_id, credit_cost")
+      .eq("id", requestId)
+      .maybeSingle();
+    if (request && request.credit_cost > 0) {
+      const refundReason = `Pazar Radarı iadesi (talep ${requestId})`;
+      const { data: existing } = await kp
+        .from("credit_ledger")
+        .select("id")
+        .eq("tenant_id", request.tenant_id)
+        .eq("reason", refundReason)
+        .maybeSingle();
+      if (!existing) {
+        const { error: refundError } = await kp.from("credit_ledger").insert({
+          tenant_id: request.tenant_id,
+          delta: request.credit_cost,
+          reason: refundReason,
+          created_by: user.id,
+        });
+        if (refundError) return { error: `Talep güncellendi ama iade yazılamadı: ${refundError.message}`, success: null };
+        refundNote = ` ${request.credit_cost} kredi iade edildi.`;
+      }
+    }
+  }
+
   await logAuditEvent({
     userId: user.id,
     customerId: null,
     action: "karpanel.request.update",
     entityType: "karpanel_analysis_request",
     entityId: requestId,
-    metadata: { status },
+    metadata: { status, refunded: refundNote !== "" },
   });
   revalidatePath("/dashboard/karpanel/requests");
-  return { error: null, success: "Talep güncellendi." };
+  return { error: null, success: `Talep güncellendi.${refundNote}` };
 }
