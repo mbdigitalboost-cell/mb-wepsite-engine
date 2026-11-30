@@ -61,7 +61,7 @@ export interface SiteDefinition {
   leakTokens: readonly string[];
   /**
    * Derleme kapsamı — bu siteye ait olup BAŞKA sahipli (ortak ya da başka site)
-   * bir dosyanın içe aktardığı / yüklediği dosyalar; glob deseni olabilir
+   * bir dosyanın doğrudan ya da dolaylı (içe aktarma zinciriyle) içe aktardığı / yüklediği / adresle kullandığı dosyalar; glob deseni olabilir
    * ("**" alt klasörler dahil her şey, "*" tek yol parçası). Bunlardan biri
    * değişince main'den yayınlanan HER proje derlenir (lib/sites/build-scope.ts).
    * Yeni bir çapraz içe aktarma eklenirse tests/build-scope-imports.test.ts
@@ -94,9 +94,11 @@ export const SITES: readonly SiteDefinition[] = [
     deployBranch: "main",
     vercelProject: "taktikalp46-store",
     leakTokens: ["taktikalp", "t46store", "kydex", "0537 322 26 46", "taktikalp46@gmail.com"],
-    // Ortak kod bunları içe alıyor: lib/commerce/public/storefront-showcases.ts → showcase.tsx,
-    // lib/fonts/store-fonts.ts (next/font/local) → lib/fonts/store/*.woff2.
-    sharedBuildInputs: ["lib/sites/taktikalp46/showcase.tsx", "lib/fonts/store/**"],
+    // Ortak kod bunları doğrudan ya da dolaylı kullanıyor: lib/commerce/public/storefront-showcases.ts →
+    // showcase.tsx → storefront-home.tsx / brand-assets.ts (+ görseller), lib/fonts/store-fonts.ts
+    // (next/font/local) → lib/fonts/store/*.woff2, lib/commerce/public/category-fallback-images.ts →
+    // /images/categories/** adresleri.
+    sharedBuildInputs: ["lib/sites/taktikalp46/**", "lib/fonts/store/**", "public/images/taktikalp46/**", "public/images/categories/**", "public/images/hero/kydex-*"],
   },
   {
     // Petra'nın GERÇEK production'ı ayrı, dondurulmuş `petra-production`
@@ -112,8 +114,27 @@ export const SITES: readonly SiteDefinition[] = [
     // "petraamuhendislik" (çift a): Petra'nın Instagram kullanıcı adı;
     // "petramuhendislik" ifadesi onu yakalamadığı için ayrıca yazıldı.
     leakTokens: ["petra mühendislik", "petramuhendislik", "petraamuhendislik", "petra iklimlendirme", "0535 791 11 96"],
-    // Ortak kod bunları içe alıyor: app/not-found.tsx → petra-not-found.tsx, app/sitemap.ts → petra-sitemap.ts.
-    sharedBuildInputs: ["components/sites/petra/petra-not-found.tsx", "lib/sites/petra-sitemap.ts"],
+    // Ortak kod bunları doğrudan ya da dolaylı kullanıyor: app/not-found.tsx → petra-not-found.tsx →
+    // (başlık/altbilgi/menü, lib/data/petra, tema, yazı tipleri …), app/sitemap.ts → petra-sitemap.ts →
+    // lib/cms/petra → lib/cms/adapters. Sayfalar (app/(public)/**) ve diğer Petra bileşenleri listede yok.
+    sharedBuildInputs: [
+      "components/sites/petra/**",
+      "components/layout/site-header.tsx",
+      "components/layout/site-footer.tsx",
+      "components/navigation/desktop-nav.tsx",
+      "components/navigation/mobile-nav.tsx",
+      "components/navigation/mobile-sticky-cta.tsx",
+      "components/ui/logo.tsx",
+      "lib/cms/adapters/**",
+      "lib/cms/petra/**",
+      "lib/data/petra/**",
+      "lib/motion/**",
+      "lib/theme/petra-theme.ts",
+      "lib/sites/petra-sitemap.ts",
+      "app/(public)/petra-fonts.css",
+      "public/fonts/petra/**",
+      "public/images/petra/**",
+    ],
   },
   {
     // Kârdayım (eski adıyla KârPanel) — platformun sattığı çok kiracılı kâr
@@ -130,7 +151,8 @@ export const SITES: readonly SiteDefinition[] = [
     vercelProject: "karpanel",
     // Eski marka adları da leak sayılır: başka sitelerde hiçbiri geçemez.
     leakTokens: ["kârdayim", "kardayim", "kardayim.com", "kârpanel", "karpanel", "karpanel-app.vercel.app"],
-    sharedBuildInputs: [],
+    // lib/sites/route-policy.ts (ortak) /sites/karpanel/apple-touch-icon.png adresini kullanıyor.
+    sharedBuildInputs: ["public/sites/karpanel/**"],
   },
 ];
 

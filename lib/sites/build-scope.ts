@@ -76,7 +76,8 @@ export function shouldBuild(input: { siteKey?: string | null; ref?: string | nul
 export const NON_BUILD_PATTERNS: readonly string[] = ["docs/**", "*.md", "tests/**", ".github/**", ".githooks/**", "supabase/**"];
 
 /**
- * Başka bir sahibin (ortak kod ya da başka bir site) içe aldığı / yüklediği site
+ * Başka bir sahibin (ortak kod ya da başka bir site) doğrudan ya da dolaylı (içe aktarma zinciriyle)
+ * içe aldığı / yüklediği / public adresiyle kullandığı site
  * dosyalarının desenleri: her sitenin `sharedBuildInputs` alanı (lib/sites/registry.ts).
  * Bunlardan biri değişince diğer projelerin çıktısı da değişir; bu yüzden ortak dosya
  * gibi sayılır. Liste tests/build-scope-imports.test.ts ile depodan taranarak doğrulanır.
@@ -119,7 +120,7 @@ export function changedFilesAffectSite(input: { siteKey: string; files: readonly
     let why: string | null = null;
     if (owner === SHARED_OWNER) why = "ortak dosya";
     else if (owner === site.key) why = `${site.key} sitesinin dosyası`;
-    else if (inputRegexes.some((regex) => regex.test(file))) why = `${owner} dosyası ama ortak kod içe alıyor`;
+    else if (inputRegexes.some((regex) => regex.test(file))) why = `${owner} dosyası ama ortak kod doğrudan ya da dolaylı kullanıyor`;
     if (why === null) continue;
     relevant += 1;
     if (first === undefined) {

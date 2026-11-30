@@ -20,9 +20,9 @@ import { SITES } from "../lib/sites/registry.ts";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCAN_DIRS = ["app/", "lib/", "components/"];
-const ROOT_ENTRY = /^(?:proxy\.ts|next\.config\.[cm]?[jt]s|instrumentation[^/]*\.[jt]s)$/;
-const CODE_FILE = /\.(?:ts|tsx|js|mjs|css)$/;
-const RESOLVE_SUFFIXES = ["", ".ts", ".tsx", ".js", ".mjs", ".css", "/index.ts", "/index.tsx"];
+const ROOT_ENTRY = /^(?:(?:proxy|middleware|instrumentation[^/]*)\.[cm]?[jt]s|[^/]+\.config\.[^/]+)$/;
+const CODE_FILE = /\.(?:ts|tsx|js|mjs|cjs|mts|css)$/;
+const RESOLVE_SUFFIXES = ["", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".mts", ".json", ".css", "/index.ts", "/index.tsx", "/index.js"];
 
 function trackedFiles(): string[] {
   const result = spawnSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 });
@@ -30,17 +30,24 @@ function trackedFiles(): string[] {
   return result.stdout.split("\0").filter(Boolean);
 }
 
-/** Yorum satırlarını at (yorumdaki örnek yollar kenar sayılmasın). */
-function stripComments(source: string): string {
-  return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[\s;,{}()])\/\/.*$/gm, "$1");
+/** package.json "prebuild" betiğinin çalıştırdığı scripts/*.mjs dosyaları: derleme sırasında çalışırlar. */
+function prebuildScripts(): string[] {
+  const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")) as { scripts?: Record<string, string> };
+  return [...(pkg.scripts?.prebuild ?? "").matchAll(/scripts\/[\w.-]+\.(?:mjs|js|cjs)/g)].map((match) => match[0]);
 }
 
 /**
- * `import … from "x"`, `import "x"`, `import("x")`, `export … from "x"`, `require("x")`
- * ve `next/font/local` gibi `path: "./x.woff2"` başvuruları: hepsi tırnaklı bir
- * "./", "../" ya da "@/" ile başlayan yoldur; hepsini tek kalıpla yakalarız.
+ * Yorumlar BİLEREK ayıklanmaz: yorum satırına alınmış bir içe aktarma fazladan kapsama
+ * ekler (güvenli yön), ayıklama ise "/*" içeren bir metin ("docs/**") yüzünden gerçek
+ * içe aktarmaları gizleyebilirdi.
+ *
+ * Yakalananlar: `import … from "x"`, `import "x"`, `import("x")`, `export … from "x"`,
+ * `require("x")` ve `next/font/local` gibi `path: "./x.woff2"` başvuruları: hepsi tırnaklı
+ * "./", "../" ya da "@/" ile başlayan bir yoldur; tek kalıpla yakalanır.
  */
 const SPECIFIER = /(["'`])((?:\.{1,2}\/|@\/)[^"'`\s${}]+)\1/g;
+/** Kök-göreli adres: "/images/a.jpg" (sorgu/parça atılır) ya da şablon başı "/images/cat/${slug}.jpg". */
+const PUBLIC_URL = /(["'`])(\/[A-Za-z0-9_.@()[\]/-]+)((?:[?#][^"'`\s]*)?)(\$\{)?/g;
 
 function resolveSpecifier(importer: string, specifier: string, tracked: ReadonlySet<string>): string | null {
   const base = specifier.startsWith("@/") ? specifier.slice(2) : path.posix.join(path.posix.dirname(importer), specifier);
@@ -52,29 +59,69 @@ function resolveSpecifier(importer: string, specifier: string, tracked: Readonly
   return null;
 }
 
-function findCrossOwnerTargets(): Map<string, string[]> {
+/** Her kaynak dosyadan başvurduğu izlenen dosyalara kenarlar (içe aktarma + public/ adresleri). */
+function buildGraph(): { edges: Map<string, Set<string>>; files: string[] } {
   const files = trackedFiles();
   const tracked = new Set(files);
-  const sources = files.filter((file) => CODE_FILE.test(file) && (SCAN_DIRS.some((dir) => file.startsWith(dir)) || ROOT_ENTRY.test(file)));
-  const targets = new Map<string, string[]>();
-  for (const importer of sources) {
-    const text = stripComments(readFileSync(path.join(ROOT, importer), "utf8"));
-    const importerOwner = ownerOf(importer);
+  const publicFiles = files.filter((file) => file.startsWith("public/"));
+  const extra = new Set(prebuildScripts());
+  const sources = files.filter((file) => CODE_FILE.test(file) && (SCAN_DIRS.some((dir) => file.startsWith(dir)) || ROOT_ENTRY.test(file) || extra.has(file)));
+  const edges = new Map<string, Set<string>>();
+  for (const source of sources) {
+    const text = readFileSync(path.join(ROOT, source), "utf8");
+    const out = new Set<string>();
     for (const match of text.matchAll(SPECIFIER)) {
-      const target = resolveSpecifier(importer, match[2], tracked);
-      if (!target) continue;
-      const targetOwner = ownerOf(target);
-      if (targetOwner === SHARED_OWNER || targetOwner === importerOwner) continue;
-      const importers = targets.get(target) ?? [];
-      importers.push(`${importer} (${importerOwner} → ${targetOwner})`);
-      targets.set(target, importers);
+      const target = resolveSpecifier(source, match[2], tracked);
+      if (target) out.add(target);
     }
+    for (const match of text.matchAll(PUBLIC_URL)) {
+      const urlPath = match[2];
+      if (match[4]) {
+        // Şablon: "/images/categories/${slug}.jpg" → o klasördeki her dosya (güvenli yön).
+        const dir = urlPath.slice(0, urlPath.lastIndexOf("/") + 1);
+        if (dir.length > 1) for (const file of publicFiles) if (file.startsWith(`public${dir}`)) out.add(file);
+      } else if (tracked.has(`public${urlPath}`)) {
+        out.add(`public${urlPath}`);
+      }
+    }
+    out.delete(source);
+    edges.set(source, out);
   }
-  return targets;
+  return { edges, files };
+}
+
+/**
+ * Başka bir sahibin dosyasından (ortak ya da başka site) doğrudan ya da DOLAYLI olarak
+ * ulaşılan her site dosyası → ulaşan dosyalar. Önce sahibi farklı kenarlar bulunur
+ * (başlangıç), sonra o dosyalardan her zincir boyunca (BFS) ilerlenir.
+ */
+function findCrossOwnerTargets(): Map<string, string[]> {
+  const { edges } = buildGraph();
+  const reached = new Map<string, string[]>();
+  const queue: string[] = [];
+  const add = (target: string, via: string) => {
+    if (ownerOf(target) === SHARED_OWNER) return;
+    const via0 = reached.get(target);
+    if (via0) {
+      if (via0.length < 3 && !via0.includes(via)) via0.push(via);
+      return;
+    }
+    reached.set(target, [via]);
+    queue.push(target);
+  };
+  for (const [source, targets] of edges) {
+    const sourceOwner = ownerOf(source);
+    for (const target of targets) if (ownerOf(target) !== sourceOwner) add(target, `${source} (${sourceOwner})`);
+  }
+  while (queue.length > 0) {
+    const current = queue.shift() as string;
+    for (const next of edges.get(current) ?? []) add(next, `${current} (dolaylı)`);
+  }
+  return reached;
 }
 
 const FIX_HINT =
-  "Ne yapmalı: bu dosya başka sahibin kodu tarafından içe alınıyor / yükleniyor; değişince diğer siteler de farklı derlenir. " +
+  "Ne yapmalı: bu dosya başka sahibin kodu tarafından doğrudan ya da dolaylı olarak içe alınıyor / yükleniyor / adreslenerek kullanılıyor; değişince diğer siteler de farklı derlenir. " +
   "Yolu (ya da glob desenini) dosyanın sahibi sitenin lib/sites/registry.ts kaydındaki sharedBuildInputs alanına ekleyin (ya da içe almayı kaldırın / dosyayı ortak motora taşıyın).";
 
 const PATTERNS = SITES.flatMap((site) => site.sharedBuildInputs.map((pattern) => ({ site: site.key, pattern })));
@@ -96,7 +143,7 @@ test("sharedBuildInputs'ta eskimiş desen yok: her desen en az bir gerçek çapr
   assert.deepEqual(
     stale,
     [],
-    `Bu desenler artık başka bir sahibin içe aldığı hiçbir dosyaya uymuyor (dosya silindi/taşındı ya da içe alma kalktı). registry sharedBuildInputs'tan çıkarın:\n${stale.map(({ site, pattern }) => `  ${site}: ${pattern}`).join("\n")}`,
+    `Bu desenler artık başka bir sahibin doğrudan ya da dolaylı kullandığı hiçbir dosyaya uymuyor (dosya silindi/taşındı ya da içe alma kalktı). registry sharedBuildInputs'tan çıkarın:\n${stale.map(({ site, pattern }) => `  ${site}: ${pattern}`).join("\n")}`,
   );
 });
 

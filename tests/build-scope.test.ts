@@ -131,9 +131,11 @@ test("yalnız panel dosyası → panel DERLE; taktikalp46 ve karpanel ATLA", () 
   }
 });
 
-test("yalnız taktikalp46 dosyası → taktikalp46 DERLE; panel ve karpanel ATLA", () => {
+test("taktikalp46 dosyaları: ortak kod hepsini doğrudan/dolaylı kullandığı için taktikalp46 dosyası da hepsini DERLETİR", () => {
+  // Haritadaki taktikalp46 dosyalarının (kod, görsel, yazı tipi) hepsi registry sharedBuildInputs ile
+  // kapsanır; yalnız supabase migration'ları (NON_BUILD) kapsam dışıdır → onlar hepsini ATLATIR.
   for (const file of TAKTIKALP_FILES) {
-    assert.deepEqual(decisions([file]), { panel: false, taktikalp46: true, karpanel: false }, file);
+    assert.deepEqual(decisions([file]), { panel: true, taktikalp46: true, karpanel: true }, file);
   }
 });
 
@@ -234,10 +236,22 @@ test("sharedBuildInputs deseni: ** alt klasörleri de kapsar, * tek parça; saht
   assert.equal(changedFilesAffectSite({ siteKey: "panel", files: ["lib/sites/karpanel/phone.ts"] }, [SITES[0]]).build, false);
 });
 
-test("petra'ya ait ama başkasının içe almadığı dosya → üç ana site de ATLA", () => {
-  const file = real("petra", "lib/data/petra/process-icons.ts");
+test("petra'ya ait, başka sahipten ulaşılamayan dosya (yalnız app/(public) kullanır) → üç ana site de ATLA", () => {
+  const file = real("petra", "components/sections/engineering-process.tsx");
   assert.ok(!sharedBuildInputPatterns().some((pattern) => matchesRepoPattern(file, pattern)));
   assert.deepEqual(decisions([file]), { panel: false, taktikalp46: false, karpanel: false });
+});
+
+test("dolaylı ulaşılan site dosyaları (zincirin ucu) ve public adresleri → hepsi DERLE", () => {
+  for (const file of [
+    real("petra", "lib/data/petra/site-config.ts"), // petra-not-found → site-config
+    real("petra", "lib/cms/adapters/index.ts"), // petra-sitemap → resolve-solutions → adapters
+    real("taktikalp46", "lib/sites/taktikalp46/storefront-home.tsx"), // showcase → storefront-home
+    real("taktikalp46", "public/images/categories/canta.jpg"), // category-fallback-images.ts adresi
+    real("karpanel", "public/sites/karpanel/apple-touch-icon.png"), // route-policy.ts adresi
+  ]) {
+    assert.deepEqual(decisions([file]), { panel: true, taktikalp46: true, karpanel: true }, file);
+  }
 });
 
 test("Windows tarzı ters eğik çizgili yollar ileri eğik çizgiyle aynı davranır", () => {
