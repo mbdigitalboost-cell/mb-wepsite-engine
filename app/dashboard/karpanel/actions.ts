@@ -5,7 +5,9 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { createUserWithPassword, resetUserPassword } from "@/lib/auth/create-user-with-password";
 import { logAuditEvent } from "@/lib/auth/audit-log";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createKarpanelAdminClient, describeKarpanelDbError } from "./karpanel-db";
+import { sendKardayimEmailFromPanel } from "./email";
 import type { CreateTenantFormState, SimpleFormState, TenantUserFormState } from "./form-state";
 
 /**
@@ -173,9 +175,40 @@ export async function approveTenantAction(_prev: SimpleFormState, formData: Form
     entityId: tenantId,
     metadata: { demoDays },
   });
+
+  // Hoş geldin maili — sahibine, Kârdayım göndereninden (best-effort).
+  let mailNote = "";
+  try {
+    const [{ data: tenant }, { data: owner }] = await Promise.all([
+      kp.from("tenants").select("name").eq("id", tenantId).maybeSingle(),
+      kp.from("tenant_users").select("auth_user_id").eq("tenant_id", tenantId).eq("role", "owner").limit(1).maybeSingle(),
+    ]);
+    const platformAdmin = createSupabaseAdminClient();
+    const { data: profile } = owner
+      ? await platformAdmin.from("profiles").select("email, full_name").eq("id", owner.auth_user_id).maybeSingle()
+      : { data: null };
+    if (profile?.email) {
+      const sent = await sendKardayimEmailFromPanel({
+        to: profile.email,
+        subject: "Kârdayım — hesabın onaylandı 🎉",
+        heading: `Hoş geldin${profile.full_name ? ` ${profile.full_name}` : ""}!`,
+        paragraphs: [
+          `${tenant?.name ?? "Mağazan"} için başvurun onaylandı — ${demoDays} günlük demon başladı.`,
+          "İlk adımlar: Ürünlerini maliyetleriyle ekle, Shopify mağazanı Bağlantılar'dan bağla (eski siparişlerin kendiliğinden gelir) ve net kârını gün gün izlemeye başla.",
+          "Takıldığın her şeyde panel içindeki Talepler bölümünden bize yazabilirsin.",
+        ],
+        cta: { label: "Panele giriş yap", url: "https://www.kardayim.com" },
+      });
+      mailNote = sent ? " Hoş geldin maili gönderildi." : " (Hoş geldin maili gönderilemedi — loglara bak.)";
+    }
+  } catch (mailError) {
+    console.error("[panel-kardayim] hoş geldin maili:", mailError);
+    mailNote = " (Hoş geldin maili gönderilemedi.)";
+  }
+
   revalidatePath(`/dashboard/karpanel/${tenantId}`);
   revalidatePath("/dashboard/karpanel");
-  return { error: null, success: `Onaylandı — ${demoDays} günlük demo başladı.` };
+  return { error: null, success: `Onaylandı — ${demoDays} günlük demo başladı.${mailNote}` };
 }
 
 const creditSchema = z.object({
