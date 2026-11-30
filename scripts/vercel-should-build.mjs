@@ -18,8 +18,83 @@
 // modüllerini ve saf TS dosyalarını kullanır (Node 24 türleri kendisi ayıklar).
 // Petra projesinin mevcut ayarı (scripts/vercel-ignore-build-petra.sh) ayrıdır
 // ve bu betikle değişmez.
-import { shouldBuild } from "../lib/sites/build-scope.ts";
+//
+// DOSYA SÜZGECİ (yalnız ortak dalda): dal kuralı "derle" dese bile, proje
+// kendi production dalını (main) derliyorsa değişen dosyalara bakılır; yalnız
+// başka sitelerin / derlemeyi etkilemeyen dosyalar değiştiyse derleme ATLANIR
+// (lib/sites/build-scope.ts → changedFilesAffectSite, sahiplik: ownership.ts).
+// Önizleme dalları ve Petra (kendi dalı) eski davranışla aynen kalır.
+//
+// Karşılaştırma tabanı: Vercel `VERCEL_GIT_PREVIOUS_SHA` verir = bu projenin bu
+// daldaki SON BAŞARILI deployment'ının commit'i. Atlanan push'lar "başarılı
+// deployment" sayılmadığı için bir sonraki karşılaştırmaya kendiliğinden dahil
+// olur; atlanan değişiklik ilgili siteyi sonradan etkilerse yine derlenir.
+//
+// Yanlış ATLA canlı siteyi sessizce eski bırakır, yanlış DERLE yalnız dakika
+// kaybettirir: git hatası, geçersiz/boş SHA, her beklenmeyen durum → DERLE.
+import { execFileSync } from "node:child_process";
+import { shouldBuild, changedFilesAffectSite } from "../lib/sites/build-scope.ts";
+import { findSite, SHARED_BRANCH } from "../lib/sites/registry.ts";
 
-const decision = shouldBuild({ siteKey: process.env.SITE_KEY, ref: process.env.VERCEL_GIT_COMMIT_REF });
-console.log(`[vercel-should-build] SITE_KEY=${process.env.SITE_KEY ?? "(yok)"} dal=${process.env.VERCEL_GIT_COMMIT_REF ?? "(yok)"} → ${decision.build ? "DERLE" : "ATLA"}: ${decision.reason}`);
-process.exit(decision.build ? 1 : 0);
+const SHA_PATTERN = /^[0-9a-f]{7,40}$/i;
+
+function firstLine(error) {
+  const text = String(error?.stderr || error?.message || error || "").trim();
+  return text.split(/\r?\n/)[0] || "(ayrıntı yok)";
+}
+
+function gitDiffNames(previous, head) {
+  return execFileSync("git", ["diff", "--name-only", "--no-renames", previous, head], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    timeout: 30_000,
+  });
+}
+
+/** Değişen dosyaların listesi; alınamazsa null (→ DERLE). */
+function changedFiles(previous, head) {
+  let output;
+  try {
+    output = gitDiffNames(previous, head);
+  } catch (firstError) {
+    console.log(`[vercel-should-build] git diff başarısız (${firstLine(firstError)}); git fetch --deepen=50 deneniyor`);
+    try {
+      execFileSync("git", ["fetch", "--deepen=50"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 60_000 });
+    } catch (fetchError) {
+      console.log(`[vercel-should-build] git fetch başarısız (${firstLine(fetchError)})`);
+    }
+    try {
+      output = gitDiffNames(previous, head);
+    } catch (secondError) {
+      console.log(`[vercel-should-build] git diff yine başarısız (${firstLine(secondError)}); dosya listesi bilinmiyor`);
+      return null;
+    }
+  }
+  return output.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+}
+
+const siteKey = process.env.SITE_KEY;
+const ref = process.env.VERCEL_GIT_COMMIT_REF;
+const decision = shouldBuild({ siteKey, ref });
+const head = `SITE_KEY=${siteKey ?? "(yok)"} dal=${ref ?? "(yok)"}`;
+
+let final = decision;
+let detail = "";
+try {
+  const site = findSite(siteKey?.trim().toLowerCase());
+  const filterApplies = decision.build && site !== undefined && ref?.trim() === site.deployBranch && site.deployBranch === SHARED_BRANCH;
+  if (filterApplies) {
+    const rawPrevious = process.env.VERCEL_GIT_PREVIOUS_SHA?.trim() ?? "";
+    const rawCommit = process.env.VERCEL_GIT_COMMIT_SHA?.trim() ?? "";
+    const previous = SHA_PATTERN.test(rawPrevious) ? rawPrevious : null;
+    const newRef = SHA_PATTERN.test(rawCommit) ? rawCommit : "HEAD";
+    const files = previous === null ? null : changedFiles(previous, newRef);
+    final = changedFilesAffectSite({ siteKey: site.key, files });
+    detail = ` önceki=${previous === null ? "yok" : previous.slice(0, 7)} yeni=${newRef === "HEAD" ? "HEAD" : newRef.slice(0, 7)} dosya=${files === null ? "bilinmiyor" : files.length}`;
+  }
+} catch (error) {
+  final = { build: true, reason: `dosya süzgeci hata verdi (${firstLine(error)}); güvenli yol: derle` };
+}
+
+console.log(`[vercel-should-build] ${head}${detail} → ${final.build ? "DERLE" : "ATLA"}: ${final.reason}`);
+process.exit(final.build ? 1 : 0);
