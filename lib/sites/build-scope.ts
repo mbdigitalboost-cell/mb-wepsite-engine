@@ -106,9 +106,10 @@ const NON_BUILD_REGEXES = NON_BUILD_PATTERNS.map(patternToRegExp);
  * Günlük güvenlik derlemesi: karar ATLA olacakken, bu projenin son başarılı
  * yayınının commit'i (VERCEL_GIT_PREVIOUS_SHA) ŞU ANDAN bu kadar saniyeden FAZLA
  * eskiyse yine de derlenir (yeni commit gelmese bile gece Deploy Hook'u bunu tetikler). Sahiplik haritasında ya da `sharedBuildInputs`'ta
- * gözden kaçmış bir bağımlılık varsa canlı en çok ~2 gün eski kalır (gece tetikleyici + 24 saat eşiği).
+ * gözden kaçmış bir bağımlılık varsa canlı en geç ~1 gün eski kalır: eşik 20 saat, gece
+ * tetikleyici 24 saatte bir çalıştığı için bir önceki geceden kalan yayın her gece eşiği aşar.
  */
-export const DAILY_SAFETY_BUILD_SECONDS = 24 * 60 * 60;
+export const DAILY_SAFETY_BUILD_SECONDS = 20 * 60 * 60;
 
 /** Commit zamanı şu andan en çok bu kadar ileride olabilir (saat farkı); fazlası belirsiz sayılır → derle. */
 export const CLOCK_SKEW_TOLERANCE_SECONDS = 5 * 60;
@@ -135,7 +136,7 @@ function applyDailySafetyBuild(decision: BuildDecision, times: CommitTimes): Bui
   }
   const ageSeconds = now - previous;
   if (ageSeconds > DAILY_SAFETY_BUILD_SECONDS) {
-    return { build: true, reason: `günlük güvenlik derlemesi: canlı 24 saatten eski (önceki yayının commit'i ${Math.floor(ageSeconds / 3600)} saat önce; dosya kararı ATLA idi)` };
+    return { build: true, reason: `günlük güvenlik derlemesi: canlı ${DAILY_SAFETY_BUILD_SECONDS / 3600} saatten eski (önceki yayının commit'i ${Math.floor(ageSeconds / 3600)} saat önce; dosya kararı ATLA idi)` };
   }
   return decision;
 }

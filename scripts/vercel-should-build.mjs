@@ -31,7 +31,7 @@
 // olur; atlanan değişiklik ilgili siteyi sonradan etkilerse yine derlenir.
 //
 // GÜNLÜK GÜVENLİK DERLEMESİ: dosya kararı ATLA olsa bile önceki başarılı
-// yayının commit'i ŞU ANDAN 24 saatten FAZLA eskiyse derlenir; commit
+// yayının commit'i ŞU ANDAN 20 saatten FAZLA eskiyse derlenir; commit
 // zamanı okunamazsa da derlenir (build-scope.ts → DAILY_SAFETY_BUILD_SECONDS).
 // Gece çalışan .github/workflows/nightly-refresh.yml Deploy Hook'u bu kuralı
 // tetikler: Vercel'in KB'sine göre Deploy Hook dalın en son commit'ini derler ve

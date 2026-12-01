@@ -281,28 +281,28 @@ test("karar nedeni Türkçe ve neyin belirlediğini söyler", () => {
 
 /**
  * Günlük güvenlik derlemesi — karar ATLA olacaksa ve önceki başarılı yayının commit'i
- * ŞU ANDAN 24 saatten eskiyse DERLE; commit zamanı okunamazsa DERLE.
+ * ŞU ANDAN 20 saatten eskiyse DERLE; commit zamanı okunamazsa DERLE.
  * `commitTimes` verilmezse (yalnız dosya mantığını sınayan çağrılar) bu kural uygulanmaz.
  */
 const HOUR = 3600;
 const NOW = 1_800_000_000;
 
-test("güvenlik ağı: ATLA kararı + önceki commit 24 saatten yeni → ATLA kalır", () => {
-  const decision = changedFilesAffectSite({ siteKey: "panel", files: [KARPANEL_FILES[0]], commitTimes: { previous: NOW - 23 * HOUR, now: NOW } });
+test("güvenlik ağı: ATLA kararı + önceki commit 20 saatten yeni → ATLA kalır", () => {
+  const decision = changedFilesAffectSite({ siteKey: "panel", files: [KARPANEL_FILES[0]], commitTimes: { previous: NOW - 19 * HOUR, now: NOW } });
   assert.equal(decision.build, false);
 });
 
-test("güvenlik ağı: tam 24 saat → ATLA kalır (sınır: 24 saatten FAZLA)", () => {
-  assert.equal(DAILY_SAFETY_BUILD_SECONDS, 24 * HOUR);
-  const decision = changedFilesAffectSite({ siteKey: "panel", files: [KARPANEL_FILES[0]], commitTimes: { previous: NOW - 24 * HOUR, now: NOW } });
+test("güvenlik ağı: tam 20 saat → ATLA kalır (sınır: 20 saatten FAZLA)", () => {
+  assert.equal(DAILY_SAFETY_BUILD_SECONDS, 20 * HOUR);
+  const decision = changedFilesAffectSite({ siteKey: "panel", files: [KARPANEL_FILES[0]], commitTimes: { previous: NOW - 20 * HOUR, now: NOW } });
   assert.equal(decision.build, false);
 });
 
-test("güvenlik ağı: ATLA kararı + önceki commit 24 saatten eski → DERLE (günlük güvenlik derlemesi)", () => {
+test("güvenlik ağı: ATLA kararı + önceki commit 20 saatten eski → DERLE (günlük güvenlik derlemesi)", () => {
   for (const siteKey of ["panel", "taktikalp46"]) {
-    const decision = changedFilesAffectSite({ siteKey, files: [KARPANEL_FILES[0], "docs/x.md"], commitTimes: { previous: NOW - 24 * HOUR - 1, now: NOW } });
+    const decision = changedFilesAffectSite({ siteKey, files: [KARPANEL_FILES[0], "docs/x.md"], commitTimes: { previous: NOW - 20 * HOUR - 1, now: NOW } });
     assert.equal(decision.build, true, siteKey);
-    assert.match(decision.reason, /günlük güvenlik derlemesi: canlı 24 saatten eski/);
+    assert.match(decision.reason, /günlük güvenlik derlemesi: canlı 20 saatten eski/);
   }
 });
 

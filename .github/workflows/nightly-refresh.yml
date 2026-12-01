@@ -5,7 +5,7 @@
 # gözden kaçmış bir bağımlılık varsa canlı eski kalabilir. Bu iş akışı her gece
 # 03:17'de (Europe/Istanbul) main'den yayınlanan her sitenin Vercel Deploy
 # Hook'unu çağırır. Hook derlemesinde Ignored Build Step yine çalışır ve önceki
-# başarılı yayının commit'i 24 saatten eskiyse "günlük güvenlik derlemesi" ile
+# başarılı yayının commit'i 20 saatten eskiyse "günlük güvenlik derlemesi" ile
 # derler.
 #
 # Hook yalnız production main'in son commit'inden GERİDEYSE çağrılır; aynıysa
