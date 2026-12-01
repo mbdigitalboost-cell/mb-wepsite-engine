@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
+import { karpanelFontClassName } from "./_fonts/karpanel-fonts";
 import "./karpanel.css";
 
 /**
  * [karpanel] Faz 1 — Kârdayım segment kabuğu. Ziyaretçi bu sayfaları temiz
  * adreste görür (karpanel.vercel.app/...); proxy kökü buraya rewrite eder
  * (lib/sites/route-policy.ts, saas dalı). Görünüm docs/karpanel/
- * prototip-v15.html'den türetilir; fonts: prototipteki Inter + Fraunces
- * (runtime <link>, build ağa çıkmaz — kök layout'un next/font kararıyla uyumlu).
+ * prototip-v15.html'den türetilir; fontlar Inter + Fraunces, SELF-HOSTED
+ * (./_fonts/karpanel-fonts.ts — 2026-12-01'den beri Google Fonts'a çalışma
+ * anında istek YOK; repo'nun geri kalanıyla aynı desen).
  */
 export const metadata: Metadata = {
   title: { absolute: "Kârdayım — e-ticaretin kâr paneli", template: "%s | Kârdayım" },
@@ -28,15 +30,6 @@ export const metadata: Metadata = {
 
 export default function KarpanelLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="kp">
-      <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-      <link
-        rel="stylesheet"
-        precedence="default"
-        href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap"
-      />
-      {children}
-    </div>
+    <div className={`kp ${karpanelFontClassName}`}>{children}</div>
   );
 }

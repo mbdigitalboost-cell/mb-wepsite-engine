@@ -52,6 +52,21 @@ export async function provisionKarpanelSignup(params: {
   phone: string;
   password: string;
 }): Promise<SignupResult> {
+  // Env eksikse kullanıcıya TEKNİK hata gösterme (2026-12-01 canlı bulgusu:
+  // "Supabase ayarı eksik" ekranı). Sunucu loguna net yaz, müşteriye
+  // anlaşılır bir mesaj ve kaçış yolu ver. Prebuild kontrolü (scripts/
+  // check-site-env.mjs) bunun canlıya çıkmasını zaten engelliyor; bu ikinci
+  // savunma hattı.
+  if (!publicEnv.supabaseUrl || !serverEnv.supabaseServiceRoleKey) {
+    console.error(
+      "[karpanel-signup] ÜYE OL ÇALIŞMIYOR: SUPABASE_SERVICE_ROLE_KEY ya da NEXT_PUBLIC_SUPABASE_URL tanımlı değil. Vercel → karpanel → Settings → Environment Variables.",
+    );
+    return {
+      ok: false,
+      error: "Şu an başvuru alamıyoruz, kısa süreli bir aksaklık var. Birkaç dakika sonra tekrar dener misin? Acelen varsa Instagram'dan @mbdigitalboost'a yaz, hesabını elimizle açalım.",
+    };
+  }
+
   const kp = serviceClient();
 
   // Slug benzersizliği: ad çakışırsa -2, -3… denenir.
