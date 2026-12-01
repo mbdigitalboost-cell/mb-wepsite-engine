@@ -49,10 +49,17 @@
 .kp-btn.kp-pri { background: var(--kp-dark-2); border-color: var(--kp-dark-2); color: #fff; }
 .kp-btn.kp-pri:hover { background: #2a2b33; }
 
-.kp input {
+/* Metin alanları. radio/checkbox HARİÇ: onlara width:100% + 44px yükseklik
+   uygulanınca kutucuk bütün satırı kaplıyor ve yanındaki yazı dışarı taşıyor
+   (2026-12-01 üye ol ekranında görüldü). */
+.kp input:not([type="radio"]):not([type="checkbox"]) {
   font: 16px var(--kp-font-body); color: var(--kp-ink); background: var(--kp-panel);
   border: 1px solid #c3c6cf; border-radius: 10px; padding: 9px 11px;
   min-height: 44px; width: 100%;
+}
+.kp input[type="radio"], .kp input[type="checkbox"] {
+  flex: 0 0 auto; width: 18px; height: 18px; min-height: 0; margin: 0;
+  accent-color: var(--kp-dark-2); cursor: pointer;
 }
 .kp label.kp-f { display: grid; gap: 5px; font-size: 14px; font-weight: 500; }
 
@@ -207,7 +214,7 @@
   border: 1.5px solid var(--kp-line); border-radius: 12px; padding: 12px 13px; background: #fcfcfd;
 }
 .kp-plan.sel { border-color: var(--kp-dark-2); background: #fffdf7; }
-.kp-plan > input { margin-top: 3px; accent-color: var(--kp-dark-2); min-width: 16px; min-height: 16px; }
+.kp-plan > input { margin-top: 3px; }
 .kp-plan-body { display: grid; gap: 4px; flex: 1; }
 .kp-plan-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .kp-plan-top b { font: 600 15px var(--kp-font-body); }
@@ -218,4 +225,4 @@
 .kp-terms > b { font: 600 14px var(--kp-font-body); }
 .kp-terms ul { margin: 8px 0 10px; padding-left: 18px; font: 13px/1.6 var(--kp-font-body); color: #3c3f46; }
 .kp-check { display: flex; gap: 9px; align-items: flex-start; cursor: pointer; font: 13.5px/1.45 var(--kp-font-body); }
-.kp-check input { margin-top: 2px; accent-color: var(--kp-dark-2); min-width: 16px; min-height: 16px; }
+.kp-check input { margin-top: 1px; }
