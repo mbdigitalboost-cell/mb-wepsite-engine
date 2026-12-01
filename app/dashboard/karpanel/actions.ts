@@ -46,7 +46,7 @@ export async function createTenantAction(
     slug: formData.get("slug"),
     email: formData.get("email"),
     fullName: formData.get("fullName"),
-    demoDays: formData.get("demoDays") ?? 14,
+    demoDays: formData.get("demoDays") ?? 7,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Geçersiz form.", success: null };
   const { name, slug, email, fullName, demoDays } = parsed.data;
@@ -149,13 +149,25 @@ export async function updateTenantStatusAction(
  * Üye olma onayı (tek tık): pending → demo + süre. Başvuran telefonuna
  * WhatsApp'tan haber vermek admin'e kalır (uygulama e-posta göndermez).
  */
+/**
+ * Demo süresi varsayılanı tek kaynaktan: karpanel.settings 'abonelik'.demo_gun.
+ * Müşteriye üye ol ekranında yazdığımız süre ile onayda uygulanan süre
+ * ayrışmasın diye (kullanıcı 01.12'de 14 → 7 yaptı, "her yerden düzelt").
+ */
+async function defaultDemoDays(kp: ReturnType<typeof createKarpanelAdminClient>): Promise<number> {
+  const { data } = await kp.from("settings").select("value").eq("key", "abonelik").maybeSingle();
+  const days = Number((data?.value as { demo_gun?: number } | null)?.demo_gun);
+  return Number.isFinite(days) && days > 0 ? Math.min(days, 365) : 7;
+}
+
 export async function approveTenantAction(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
   const { user } = await requireAdmin();
   const tenantId = String(formData.get("tenantId") ?? "");
-  const demoDays = Math.min(Math.max(Number(formData.get("demoDays") ?? 14) || 14, 1), 365);
   if (!/^[0-9a-f-]{36}$/i.test(tenantId)) return { error: "Geçersiz müşteri.", success: null };
 
   const kp = createKarpanelAdminClient();
+  const raw = Number(formData.get("demoDays"));
+  const demoDays = Number.isFinite(raw) && raw > 0 ? Math.min(raw, 365) : await defaultDemoDays(kp);
   const { error } = await kp
     .from("tenants")
     .update({

@@ -33,11 +33,12 @@ export default async function KarpanelTenantPage({ params }: { params: Promise<{
   if (!/^[0-9a-f-]{36}$/i.test(tenantId)) notFound();
 
   const kp = createKarpanelAdminClient();
-  const [tenantResult, usersResult, ledgerResult, packagesResult, analysesResult, supportResult, ordersCountResult] = await Promise.all([
+  const [tenantResult, usersResult, ledgerResult, packagesResult, planResult, analysesResult, supportResult, ordersCountResult] = await Promise.all([
     kp.from("tenants").select("*").eq("id", tenantId).maybeSingle(),
     kp.from("tenant_users").select("*").eq("tenant_id", tenantId).order("created_at"),
     kp.from("credit_ledger").select("*").eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(50),
     kp.from("settings").select("value").eq("key", "kredi_paketleri").maybeSingle(),
+    kp.from("settings").select("value").eq("key", "abonelik").maybeSingle(),
     kp
       .from("analysis_requests")
       .select("id, url, kind, status, credit_cost, report_path, created_at")
@@ -81,6 +82,9 @@ export default async function KarpanelTenantPage({ params }: { params: Promise<{
   const orderCount = ordersCountResult.count ?? 0;
   const openSupport = supportRequests.filter((request) => request.status === "open").length;
   const packages = ((packagesResult.data?.value as { adet: number; fiyat_try: number }[] | undefined) ?? []).slice(0, 10);
+  // Onay formunun varsayılan demo süresi: tek kaynak settings 'abonelik'.demo_gun.
+  const demoDaysRaw = Number((planResult.data?.value as { demo_gun?: number } | null)?.demo_gun);
+  const demoDaysDefault = Number.isFinite(demoDaysRaw) && demoDaysRaw > 0 ? Math.min(demoDaysRaw, 365) : 7;
   const balance = ledger.reduce((sum, entry) => sum + entry.delta, 0);
 
   // E-postalar public.profiles'tan (ayrı istemci, ayrı şema — bilinçli).
@@ -140,7 +144,7 @@ export default async function KarpanelTenantPage({ params }: { params: Promise<{
             )}
           </p>
           <div className="mt-4">
-            <ApproveTenantForm tenantId={tenant.id} />
+            <ApproveTenantForm tenantId={tenant.id} defaultDemoDays={demoDaysDefault} />
           </div>
         </section>
       ) : null}

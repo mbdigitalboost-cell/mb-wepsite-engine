@@ -56,7 +56,7 @@ export function CreateTenantForm() {
       </div>
       <div>
         <label htmlFor={`${formId}-demoDays`} className="mb-1.5 block text-sm font-medium">Demo süresi (gün)</label>
-        <input id={`${formId}-demoDays`} name="demoDays" type="number" min={0} max={365} defaultValue={14} className={inputClasses} />
+        <input id={`${formId}-demoDays`} name="demoDays" type="number" min={0} max={365} defaultValue={7} className={inputClasses} />
         <p className="mt-1 text-xs text-foreground/50">0 = demo süresi yok (doğrudan abonelik için durumu sonra &quot;Aktif&quot; yap).</p>
       </div>
       {state.error ? <p className="text-sm text-red-600">{state.error}</p> : null}
