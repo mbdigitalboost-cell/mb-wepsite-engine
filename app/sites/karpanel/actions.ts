@@ -76,11 +76,17 @@ export async function karpanelSignUpAction(
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Geçersiz form." };
   const { storeName, fullName, email, phone, password } = parsed.data;
 
+  // Koşul onayı zorunlu (tarayıcı required'ı atlanabilir — sunucuda da bak).
+  if (formData.get("acceptTerms") !== "yes") {
+    return { error: "Devam etmek için koşulları onaylaman gerekiyor." };
+  }
+  const planChoice = formData.get("planChoice") === "monthly" ? "monthly" : "demo";
+
   // Beklenmedik hata da müşteriye ham hata metni olarak gitmesin (redirect
   // Next.js'te throw ile çalıştığı için YALNIZ bu çağrı try içinde).
   let result;
   try {
-    result = await provisionKarpanelSignup({ storeName, fullName, email, phone, password });
+    result = await provisionKarpanelSignup({ storeName, fullName, email, phone, password, planChoice });
   } catch (error) {
     console.error("[karpanel-signup] beklenmedik hata:", error);
     return { error: "Başvuru alınamadı — bizden kaynaklı bir aksaklık. Birkaç dakika sonra tekrar dene; sürerse Instagram'dan @mbdigitalboost'a yaz." };

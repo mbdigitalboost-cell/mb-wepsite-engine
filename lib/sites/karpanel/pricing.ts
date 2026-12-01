@@ -31,6 +31,10 @@ export interface KarpanelPricing {
   dailyDeep: number;
   /** Aynı adres bu kadar gün içinde tekrar istenirse kredi düşmez. */
   cacheDays: number;
+  /** Ücretsiz deneme süresi (gün) — onayla başlar. */
+  demoDays: number;
+  /** Yüklenen kredilerin geçerlilik süresi (ay). */
+  creditValidityMonths: number;
 }
 
 interface SettingRow {
@@ -55,11 +59,13 @@ export function parseKarpanelPricing(rows: SettingRow[] | null | undefined): Kar
     aylik_try?: number;
     lansman_try?: number;
     lansman_ay?: number;
+    demo_gun?: number;
   };
   const rules = (byKey.get("kredi_kurallari") ?? {}) as {
     aylik_lite?: number;
     gunluk_derin?: number;
     cache_gun?: number;
+    gecerlilik_ay?: number;
   };
   const packsRaw = byKey.get("kredi_paketleri");
   const packs: CreditPack[] = Array.isArray(packsRaw)
@@ -88,6 +94,8 @@ export function parseKarpanelPricing(rows: SettingRow[] | null | undefined): Kar
     monthlyLite: Number(rules.aylik_lite ?? 2),
     dailyDeep: Number(rules.gunluk_derin ?? 3),
     cacheDays: Number(rules.cache_gun ?? 30),
+    demoDays: Number(subscription.demo_gun ?? 14),
+    creditValidityMonths: Number(rules.gecerlilik_ay ?? 6),
   };
 }
 

@@ -198,3 +198,24 @@
 }
 .kp-radar-tier.both { background: #dff3e8; color: #0b5f41; }
 .kp-radar-tier.deep { background: var(--kp-dark-2); color: var(--kp-gold-1); }
+
+/* ---- Üye ol: plan seçimi ve koşullar (2026-12-01) ---- */
+.kp-plans { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.kp-plans > legend { font: 600 14px var(--kp-font-body); padding: 0 0 6px; }
+.kp-plan {
+  display: flex; gap: 10px; align-items: flex-start; cursor: pointer;
+  border: 1.5px solid var(--kp-line); border-radius: 12px; padding: 12px 13px; background: #fcfcfd;
+}
+.kp-plan.sel { border-color: var(--kp-dark-2); background: #fffdf7; }
+.kp-plan > input { margin-top: 3px; accent-color: var(--kp-dark-2); min-width: 16px; min-height: 16px; }
+.kp-plan-body { display: grid; gap: 4px; flex: 1; }
+.kp-plan-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.kp-plan-top b { font: 600 15px var(--kp-font-body); }
+.kp-plan-price { font: 800 19px var(--kp-font-body); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kp-plan-price small { font: 500 12px var(--kp-font-body); color: #5d6476; margin-left: 3px; }
+.kp-plan-note { font: 13px/1.5 var(--kp-font-body); color: #5d6476; }
+.kp-terms { border: 1px solid var(--kp-line); border-radius: 12px; padding: 12px 14px; background: #f8f9fa; }
+.kp-terms > b { font: 600 14px var(--kp-font-body); }
+.kp-terms ul { margin: 8px 0 10px; padding-left: 18px; font: 13px/1.6 var(--kp-font-body); color: #3c3f46; }
+.kp-check { display: flex; gap: 9px; align-items: flex-start; cursor: pointer; font: 13.5px/1.45 var(--kp-font-body); }
+.kp-check input { margin-top: 2px; accent-color: var(--kp-dark-2); min-width: 16px; min-height: 16px; }

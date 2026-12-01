@@ -51,6 +51,8 @@ export async function provisionKarpanelSignup(params: {
   email: string;
   phone: string;
   password: string;
+  /** Üye olurken seçilen plan NİYETİ; aboneliği MB başlatır. */
+  planChoice: "demo" | "monthly";
 }): Promise<SignupResult> {
   // Env eksikse kullanıcıya TEKNİK hata gösterme (2026-12-01 canlı bulgusu:
   // "Supabase ayarı eksik" ekranı). Sunucu loguna net yaz, müşteriye
@@ -77,7 +79,7 @@ export async function provisionKarpanelSignup(params: {
     const slug = attempt === 0 ? base : `${base.slice(0, 46)}-${attempt + 1}`;
     const { data, error } = await kp
       .from("tenants")
-      .insert({ name: params.storeName, slug, status: "pending", phone: params.phone })
+      .insert({ name: params.storeName, slug, status: "pending", phone: params.phone, plan_choice: params.planChoice })
       .select("id")
       .single();
     if (data) tenantId = data.id as string;
