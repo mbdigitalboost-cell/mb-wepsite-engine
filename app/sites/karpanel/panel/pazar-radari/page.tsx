@@ -21,16 +21,20 @@ const STATUS_PILL: Record<string, [label: string, cls: string]> = {
   rejected: ["Yapılamadı", "kp-st-i"],
 };
 
-/** Raporun bölümleri — üreticinin ürettiğiyle birebir aynı olmalı. */
-const REPORT_PARTS: [title: string, detail: string][] = [
-  ["Karar kartı", "En üstte tek cümlelik karar: GİR / TEST ET / İZLE / GİRME ve gerekçesi."],
-  ["Rakibin teklifi", "Fiyat, paket indirimi, hediye, kargo, iade — hepsi tabloda yan yana."],
-  ["Reklam analizi", "Kaç reklam dönüyor, kaç farklı açı deneniyor, metinlerinde ne diyorlar."],
-  ["Kazanan video çözümü", "Rakibin reklam videosunun konuşması çıkarılır; hangi sırayla ikna ettiği yazılır."],
-  ["Birim ekonomisi", "Sipariş başına en fazla ne kadar reklam harcayabilirsin ve başabaş ROAS kaç."],
-  ["Kreatif paketi", "10 hook, 3 sahne sahne video senaryosu, 3 reklam metni, 2 görsel brief'i."],
-  ["Oyun planı", "Test bütçesi ve TL cinsinden kesme kuralları: ne zaman kapat, ne zaman büyüt."],
-  ["Zayıf noktalar", "Rakibin açıkları: şişirilmiş yorum, çelişkili garanti, eksik yasal sayfa, boş kalan açılar."],
+/**
+ * Raporun bölümleri — üreticinin ürettiğiyle birebir aynı olmalı.
+ * `inLite`: Lite analizde de çıkar mı (kullanıcı kararı 2026-12-01 — Lite
+ * karar vermeye yeter: karar kartı + rakibin teklifi + fiyat özeti).
+ */
+const REPORT_PARTS: { title: string; detail: string; inLite: boolean }[] = [
+  { title: "Karar kartı", detail: "En üstte tek cümlelik karar: GİR / TEST ET / İZLE / GİRME ve gerekçesi.", inLite: true },
+  { title: "Rakibin teklifi", detail: "Fiyat, paket indirimi, hediye, kargo, iade — hepsi tabloda yan yana.", inLite: true },
+  { title: "Birim ekonomisi", detail: "Sipariş başına en fazla ne kadar reklam harcayabilirsin ve başabaş ROAS kaç.", inLite: true },
+  { title: "Reklam analizi", detail: "Kaç reklam dönüyor, kaç farklı açı deneniyor, metinlerinde ne diyorlar.", inLite: false },
+  { title: "Kazanan video çözümü", detail: "Rakibin reklam videosunun konuşması çıkarılır; hangi sırayla ikna ettiği yazılır.", inLite: false },
+  { title: "Kreatif paketi", detail: "10 hook, 3 sahne sahne video senaryosu, 3 reklam metni, 2 görsel brief'i.", inLite: false },
+  { title: "Oyun planı", detail: "Test bütçesi ve TL cinsinden kesme kuralları: ne zaman kapat, ne zaman büyüt.", inLite: false },
+  { title: "Zayıf noktalar", detail: "Rakibin açıkları: şişirilmiş yorum, çelişkili garanti, eksik yasal sayfa, boş açılar.", inLite: false },
 ];
 
 export default async function KarpanelMarketRadarPage() {
@@ -85,11 +89,18 @@ export default async function KarpanelMarketRadarPage() {
 
       <div className="kp-panelbox">
         <h2>Raporda ne çıkıyor?</h2>
+        <p style={{ margin: "0 0 12px", color: "#5d6476", fontSize: 14 }}>
+          <b>Lite</b> kararı vermene yeter (aboneliğe dahil). <b>Derin</b> analiz bunun üstüne rakibin reklamlarını çözer ve sana
+          çekime hazır kreatifleri verir.
+        </p>
         <div className="kp-radar-parts">
-          {REPORT_PARTS.map(([title, detail]) => (
-            <div key={title} className="kp-radar-part">
-              <b>{title}</b>
-              <span>{detail}</span>
+          {REPORT_PARTS.map((part) => (
+            <div key={part.title} className="kp-radar-part">
+              <div className="kp-radar-head">
+                <b>{part.title}</b>
+                <span className={`kp-radar-tier ${part.inLite ? "both" : "deep"}`}>{part.inLite ? "Lite + Derin" : "Derin"}</span>
+              </div>
+              <span>{part.detail}</span>
             </div>
           ))}
         </div>
@@ -154,6 +165,7 @@ export default async function KarpanelMarketRadarPage() {
         )}
         <ul style={{ margin: "14px 0 0", paddingLeft: 18, color: "#3c3f46", fontSize: 14, lineHeight: 1.8 }}>
           <li><b>Lite analiz aboneliğe dahil:</b> ayda {pricing.monthlyLite} tane, kredi düşmez.</li>
+          <li>Fiyatlara <b>KDV dahildir</b> — ödeyeceğin tutar budur.</li>
           <li>Aynı adres <b>{pricing.cacheDays} gün</b> içinde tekrar istenirse kredi düşmez.</li>
           <li>Analiz yapılamazsa (siteye ulaşılamadı vb.) <b>kredin iade edilir</b>.</li>
           <li>Kredi yüklemek için <a href="/panel/talepler" style={{ fontWeight: 600 }}>Talepler</a>&apos;den yaz — saniyesinde tanımlanır.</li>

@@ -191,3 +191,10 @@
 .kp-price-row b { font: 600 15px var(--kp-font-body); }
 .kp-price-tag { font: 800 24px var(--kp-font-body); letter-spacing: -0.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .kp-price-tag small { font: 500 13px var(--kp-font-body); color: #5d6476; margin-left: 3px; }
+.kp-radar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kp-radar-tier {
+  flex: 0 0 auto; font: 700 10.5px var(--kp-font-body); letter-spacing: 0.03em;
+  border-radius: 99px; padding: 2px 8px; white-space: nowrap;
+}
+.kp-radar-tier.both { background: #dff3e8; color: #0b5f41; }
+.kp-radar-tier.deep { background: var(--kp-dark-2); color: var(--kp-gold-1); }

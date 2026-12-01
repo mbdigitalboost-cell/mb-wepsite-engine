@@ -114,6 +114,9 @@ export default async function KarpanelSettingsPage() {
               </>
             ) : null}
             <p className="kp-sub" style={{ margin: "14px 0 0" }}>
+              Fiyatlara KDV dahildir.
+            </p>
+            <p className="kp-sub" style={{ margin: "6px 0 0" }}>
               Abonelik başlatma, yenileme ve kredi yükleme için <a href="/panel/talepler" style={{ fontWeight: 600 }}>Talepler</a>&apos;den
               yaz — panelden saniyesinde tanımlanır.
             </p>
