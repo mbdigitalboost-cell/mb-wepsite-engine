@@ -157,3 +157,37 @@
   .kp-nav span, .kp-nav a { flex: none; }
   .kp-navlab, .kp-sidefoot { display: none; }
 }
+
+/* ---- Pazar Radarı: "raporda ne çıkıyor" + örnek (2026-12-01) ---- */
+.kp-radar-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.kp-radar-part {
+  border: 1px solid var(--kp-line); border-radius: 11px; padding: 11px 13px; background: #fcfcfd;
+  display: flex; flex-direction: column; gap: 3px;
+}
+.kp-radar-part b { font: 600 14.5px var(--kp-font-body); }
+.kp-radar-part span { font: 13.5px/1.5 var(--kp-font-body); color: #5d6476; }
+.kp-radar-sample { margin-top: 14px; }
+.kp-radar-sample > summary { cursor: pointer; font: 600 14px var(--kp-font-body); padding: 4px 0; }
+.kp-sample-card {
+  border: 2px solid var(--kp-gold-2); border-radius: 12px; padding: 15px;
+  background: linear-gradient(180deg, #fffdf7, #fff); margin-top: 10px;
+}
+.kp-sample-verdict {
+  display: inline-block; background: var(--kp-dark-2); color: var(--kp-gold-1);
+  font: 800 13px var(--kp-font-body); letter-spacing: 0.04em; border-radius: 99px; padding: 6px 14px;
+}
+.kp-sample-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 12px; }
+.kp-sample-kpis > div { border: 1px solid var(--kp-line); border-radius: 10px; padding: 8px 10px; background: #fff; }
+.kp-sample-kpis span { display: block; font: 12px var(--kp-font-body); color: #5d6476; }
+.kp-sample-kpis b { font: 700 16px var(--kp-font-body); font-variant-numeric: tabular-nums; }
+.kp-sample-hooks { margin: 0; padding-left: 18px; color: #3c3f46; font-size: 14px; line-height: 1.75; }
+
+/* ---- Ayarlar: abonelik fiyat satırı (2026-12-01) ---- */
+.kp-price-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  border: 1px solid var(--kp-line); border-radius: 11px; padding: 13px 15px; background: #fcfcfd;
+}
+.kp-price-row > div:first-child { flex: 1 1 220px; }
+.kp-price-row b { font: 600 15px var(--kp-font-body); }
+.kp-price-tag { font: 800 24px var(--kp-font-body); letter-spacing: -0.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kp-price-tag small { font: 500 13px var(--kp-font-body); color: #5d6476; margin-left: 3px; }

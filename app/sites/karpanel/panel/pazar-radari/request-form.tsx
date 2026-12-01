@@ -4,8 +4,12 @@ import { useActionState, useId } from "react";
 import { initialPanelFormState } from "../form-state";
 import { requestAnalysisAction } from "./actions";
 
-/** [karpanel] Pazar Radarı talep formu. */
-export function AnalysisRequestForm() {
+/**
+ * [karpanel] Pazar Radarı talep formu. Tutar seçeneğin ÜZERİNDE yazar —
+ * müşteri ne ödeyeceğini talebi göndermeden önce görsün (kullanıcı isteği
+ * 2026-12-01). Fiyat sunucudan gelir; yoksa yalnız "1 kredi" yazılır.
+ */
+export function AnalysisRequestForm({ singlePriceLabel }: { singlePriceLabel: string | null }) {
   const [state, formAction, pending] = useActionState(requestAnalysisAction, initialPanelFormState);
   const id = useId();
   return (
@@ -16,8 +20,8 @@ export function AnalysisRequestForm() {
         </label>
         <label className="kp-f" htmlFor={`${id}-kind`}>Analiz türü
           <select id={`${id}-kind`} name="kind" defaultValue="deep">
-            <option value="deep">Derin (1 kredi)</option>
-            <option value="lite">Lite (abonelik dahili)</option>
+            <option value="deep">{singlePriceLabel ? `Derin — 1 kredi (${singlePriceLabel})` : "Derin — 1 kredi"}</option>
+            <option value="lite">Lite — aboneliğe dahil</option>
           </select>
         </label>
         <button className="kp-btn kp-pri" type="submit" disabled={pending}>{pending ? "Gönderiliyor…" : "Talep et"}</button>

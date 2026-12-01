@@ -1,10 +1,17 @@
 import { createKarpanelDataClient, loadKarpanelSession } from "@/lib/sites/karpanel/auth";
+import { formatTry, parseKarpanelPricing, singleAnalysisPrice } from "@/lib/sites/karpanel/pricing";
 import { AnalysisRequestForm } from "./request-form";
 
 /**
- * [karpanel] Pazar Radarı — rakip/ürün analizi talebi (concierge).
- * Müşteri adresi verir, kredi sunucuda düşer, MB ekibi raporu hazırlayıp
- * panelden yükler; rapor linki burada görünür. Kurallar settings'ten.
+ * [karpanel] Pazar Radarı — rakip/ürün analizi talebi.
+ * Müşteri adresi verir, kredi sunucuda düşer, rapor hazır olunca burada
+ * "Raporu aç" olarak görünür (mail de gider).
+ *
+ * Kullanıcı isteği (2026-12-01): "analizde ne kadar para ödeyeceğini
+ * bilmiyor, kısa öz açıklama ve örneklendirme olsun". Bu yüzden sayfa
+ * talep formundan ÖNCE şunları gösterir: raporda ne çıktığı, örnek
+ * parçalar ve fiyat. Fiyatlar karpanel.settings'ten gelir (koda sabit
+ * yazılmaz); settings okunamazsa fiyat hiç gösterilmez.
  */
 
 const STATUS_PILL: Record<string, [label: string, cls: string]> = {
@@ -14,13 +21,25 @@ const STATUS_PILL: Record<string, [label: string, cls: string]> = {
   rejected: ["Yapılamadı", "kp-st-i"],
 };
 
+/** Raporun bölümleri — üreticinin ürettiğiyle birebir aynı olmalı. */
+const REPORT_PARTS: [title: string, detail: string][] = [
+  ["Karar kartı", "En üstte tek cümlelik karar: GİR / TEST ET / İZLE / GİRME ve gerekçesi."],
+  ["Rakibin teklifi", "Fiyat, paket indirimi, hediye, kargo, iade — hepsi tabloda yan yana."],
+  ["Reklam analizi", "Kaç reklam dönüyor, kaç farklı açı deneniyor, metinlerinde ne diyorlar."],
+  ["Kazanan video çözümü", "Rakibin reklam videosunun konuşması çıkarılır; hangi sırayla ikna ettiği yazılır."],
+  ["Birim ekonomisi", "Sipariş başına en fazla ne kadar reklam harcayabilirsin ve başabaş ROAS kaç."],
+  ["Kreatif paketi", "10 hook, 3 sahne sahne video senaryosu, 3 reklam metni, 2 görsel brief'i."],
+  ["Oyun planı", "Test bütçesi ve TL cinsinden kesme kuralları: ne zaman kapat, ne zaman büyüt."],
+  ["Zayıf noktalar", "Rakibin açıkları: şişirilmiş yorum, çelişkili garanti, eksik yasal sayfa, boş kalan açılar."],
+];
+
 export default async function KarpanelMarketRadarPage() {
   const session = await loadKarpanelSession();
   const tenantId = session?.tenant?.id;
   if (!tenantId) return null;
 
   const kp = await createKarpanelDataClient();
-  const [ledgerResult, requestsResult, rulesResult] = await Promise.all([
+  const [ledgerResult, requestsResult, settingsResult] = await Promise.all([
     kp.from("credit_ledger").select("delta").eq("tenant_id", tenantId),
     kp
       .from("analysis_requests")
@@ -28,33 +47,122 @@ export default async function KarpanelMarketRadarPage() {
       .eq("tenant_id", tenantId)
       .order("created_at", { ascending: false })
       .limit(50),
-    kp.from("settings").select("value").eq("key", "kredi_kurallari").maybeSingle(),
+    kp.from("settings").select("key, value").in("key", ["abonelik", "kredi_paketleri", "kredi_kurallari"]),
   ]);
 
   const balance = (ledgerResult.data ?? []).reduce((sum, entry) => sum + entry.delta, 0);
   const requests = requestsResult.data ?? [];
-  const rules = (rulesResult.data?.value ?? {}) as { gunluk_derin?: number; aylik_lite?: number; cache_gun?: number };
+  const pricing = parseKarpanelPricing(settingsResult.data);
+  const singlePrice = singleAnalysisPrice(pricing);
 
   return (
     <div>
       <h1>Pazar Radarı</h1>
       <p className="kp-lead">
-        Rakibinin sitesini ya da aklındaki ürünü ver; ekibimiz reklam kütüphanesi, pazar yeri ve site verisiyle derin analiz
-        raporu hazırlasın: talep görüyor mu, kim satıyor, hangi reklam dönüyor, girmeye değer mi.
+        Rakibinin sitesini ya da aklındaki ürünün adresini ver. Reklam kütüphanesini, siteyi ve pazarı tarayıp sana tek sayfalık
+        bir karar raporu hazırlıyoruz: <b>girmeye değer mi, rakip ne yapıyor, sen nasıl kazanırsın.</b> Sonunda çekime hazır
+        kreatifler de veriyoruz — hook'lar, video senaryoları, reklam metinleri.
       </p>
 
       <div className="kp-kpis">
-        <div className="kp-kpi"><div className="l">Kredi bakiyen</div><div className={`v ${balance <= 0 ? "kp-neg" : ""}`}>{balance}</div></div>
-        <div className="kp-kpi"><div className="l">Günlük derin hakkı</div><div className="v">{rules.gunluk_derin ?? 3}</div></div>
-        <div className="kp-kpi"><div className="l">Aylık Lite (dahil)</div><div className="v">{rules.aylik_lite ?? 2}</div></div>
+        <div className="kp-kpi">
+          <div className="l">Kredi bakiyen</div>
+          <div className={`v ${balance <= 0 ? "kp-neg" : ""}`}>{balance}</div>
+        </div>
+        <div className="kp-kpi">
+          <div className="l">Derin analiz</div>
+          <div className="v">{singlePrice === null ? "1 kredi" : formatTry(singlePrice)}</div>
+        </div>
+        <div className="kp-kpi">
+          <div className="l">Aylık Lite (dahil)</div>
+          <div className="v">{pricing.monthlyLite}</div>
+        </div>
+        <div className="kp-kpi">
+          <div className="l">Günlük derin hakkı</div>
+          <div className="v">{pricing.dailyDeep}</div>
+        </div>
       </div>
-      <p className="kp-sub" style={{ marginTop: 8 }}>
-        Aynı site {rules.cache_gun ?? 30} gün içinde tekrar istenirse kredi düşmez. Kredi yüklemek için bize yaz — panelden saniyede tanımlanır.
-      </p>
+
+      <div className="kp-panelbox">
+        <h2>Raporda ne çıkıyor?</h2>
+        <div className="kp-radar-parts">
+          {REPORT_PARTS.map(([title, detail]) => (
+            <div key={title} className="kp-radar-part">
+              <b>{title}</b>
+              <span>{detail}</span>
+            </div>
+          ))}
+        </div>
+
+        <details className="kp-radar-sample">
+          <summary>Örnek: rapordan parçalar</summary>
+          <div className="kp-sample-card">
+            <span className="kp-sample-verdict">KARAR: TEST ET</span>
+            <p style={{ margin: "10px 0 0" }}>
+              Bu nişte kapıda ödemeyle çalışan doğrudan rakip görünmüyor; ürünün marjı sipariş başına ~450 ₺ reklam taşıyor.
+              Önce sayfadaki yorum eksiğini kapat, sonra üç açıyla test et.
+            </p>
+            <div className="kp-sample-kpis">
+              <div><span>Maks CPA</span><b>~446 ₺</b></div>
+              <div><span>Başabaş ROAS</span><b>~2,24</b></div>
+              <div><span>Aktif rakip reklam</span><b>0</b></div>
+            </div>
+          </div>
+          <p className="kp-sub" style={{ margin: "12px 0 6px" }}><b>Kreatif paketinden örnek hook&apos;lar:</b></p>
+          <ul className="kp-sample-hooks">
+            <li>&quot;Metroda çantamı öne alma alışkanlığımı bu bitirdi.&quot;</li>
+            <li>&quot;Şarjım %4&apos;ken çantamı açmadan telefonumu şarj ettim.&quot;</li>
+            <li>&quot;Bu ürünün bir özelliği var ki görünce &apos;bu niye her üründe yok&apos; diyeceksin.&quot;</li>
+          </ul>
+          <p className="kp-sub" style={{ margin: "10px 0 0" }}>
+            Yukarıdakiler biçimi göstermek için konulmuş temsili parçalardır; senin raporun kendi ürünün ve kendi rakiplerin
+            üzerinden, gerçek verilerle yazılır.
+          </p>
+        </details>
+      </div>
+
+      <div className="kp-panelbox">
+        <h2>Ne kadar?</h2>
+        {pricing.creditPacks.length > 0 ? (
+          <>
+            <p style={{ margin: "0 0 12px", color: "#5d6476", fontSize: 14 }}>
+              Bir <b>derin analiz = 1 kredi</b>. Paket aldıkça analiz başına düşen tutar iner.
+            </p>
+            <table className="kp-table" style={{ maxWidth: 520 }}>
+              <thead>
+                <tr>
+                  <th>Paket</th>
+                  <th style={{ textAlign: "right" }}>Tutar</th>
+                  <th style={{ textAlign: "right" }}>Analiz başına</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pricing.creditPacks.map((pack) => (
+                  <tr key={pack.qty}>
+                    <td>{pack.qty} kredi</td>
+                    <td className="kp-num" style={{ textAlign: "right", fontWeight: 600 }}>{formatTry(pack.priceTry)}</td>
+                    <td className="kp-num" style={{ textAlign: "right" }}>{formatTry(Math.round(pack.perAnalysisTry * 100) / 100)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        ) : (
+          <p style={{ margin: 0, color: "#5d6476", fontSize: 14 }}>
+            Güncel kredi fiyatları için Talepler&apos;den bize yaz.
+          </p>
+        )}
+        <ul style={{ margin: "14px 0 0", paddingLeft: 18, color: "#3c3f46", fontSize: 14, lineHeight: 1.8 }}>
+          <li><b>Lite analiz aboneliğe dahil:</b> ayda {pricing.monthlyLite} tane, kredi düşmez.</li>
+          <li>Aynı adres <b>{pricing.cacheDays} gün</b> içinde tekrar istenirse kredi düşmez.</li>
+          <li>Analiz yapılamazsa (siteye ulaşılamadı vb.) <b>kredin iade edilir</b>.</li>
+          <li>Kredi yüklemek için <a href="/panel/talepler" style={{ fontWeight: 600 }}>Talepler</a>&apos;den yaz — saniyesinde tanımlanır.</li>
+        </ul>
+      </div>
 
       <div className="kp-panelbox">
         <h2>Yeni analiz talebi</h2>
-        <AnalysisRequestForm />
+        <AnalysisRequestForm singlePriceLabel={singlePrice === null ? null : formatTry(singlePrice)} />
       </div>
 
       <div className="kp-panelbox" style={{ overflowX: "auto" }}>
