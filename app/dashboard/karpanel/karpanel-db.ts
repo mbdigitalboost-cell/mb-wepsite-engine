@@ -41,6 +41,8 @@ export interface KarpanelTenant {
   slug: string;
   status: KarpanelTenantStatus;
   phone: string | null;
+  /** Üye olurken seçilen plan niyeti (migration 0071). Aboneliği MB başlatır. */
+  plan_choice: "demo" | "monthly";
   demo_expires_at: string | null;
   subscription_until: string | null;
   subscription_note: string | null;

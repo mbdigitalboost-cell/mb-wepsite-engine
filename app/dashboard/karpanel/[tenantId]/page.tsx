@@ -124,6 +124,21 @@ export default async function KarpanelTenantPage({ params }: { params: Promise<{
           <p className="mt-1 text-xs text-foreground/60">
             Üye ol formundan geldi; sen onaylayana kadar uygulaması kilitli. Onaylayınca WhatsApp&apos;tan haber vermeyi unutma.
           </p>
+          {/* Üye olurken seçtiği plan NİYETİ (karpanel.tenants.plan_choice).
+              "monthly" ise müşteri parayı ödemeye hazır: ödeme bilgisini
+              iletip aboneliği aşağıdan başlat. Ödeme otomatik alınmıyor. */}
+          <p className="mt-2 text-sm">
+            Seçtiği plan:{" "}
+            {tenant.plan_choice === "monthly" ? (
+              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-900">
+                Hemen abonelik istiyor — ödeme bilgisi gönder
+              </span>
+            ) : (
+              <span className="rounded-full bg-black/5 px-2.5 py-0.5 text-xs font-semibold text-foreground/70">
+                Önce denemek istiyor
+              </span>
+            )}
+          </p>
           <div className="mt-4">
             <ApproveTenantForm tenantId={tenant.id} />
           </div>

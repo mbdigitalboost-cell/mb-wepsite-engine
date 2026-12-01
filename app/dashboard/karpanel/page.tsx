@@ -29,7 +29,7 @@ export default async function KarpanelHomePage() {
   const kp = createKarpanelAdminClient();
 
   const [tenantsResult, pendingResult, ledgerResult, analysesResult, supportResult] = await Promise.all([
-    kp.from("tenants").select("id, name, slug, status, phone, demo_expires_at, subscription_until, subscription_note, created_at").order("created_at", { ascending: false }),
+    kp.from("tenants").select("id, name, slug, status, phone, plan_choice, demo_expires_at, subscription_until, subscription_note, created_at").order("created_at", { ascending: false }),
     kp.from("analysis_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
     kp.from("credit_ledger").select("price_try, delta"),
     kp.from("analysis_requests").select("tenant_id"),
@@ -145,6 +145,13 @@ export default async function KarpanelHomePage() {
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_PILL[tenant.status]}`}>
                       {TENANT_STATUS_LABELS[tenant.status]}
                     </span>
+                    {/* Onay beklerken "hemen abone olmak istiyorum" diyen
+                        başvuru öne çıksın — para ödemeye hazır müşteri. */}
+                    {tenant.status === "pending" && tenant.plan_choice === "monthly" ? (
+                      <span className="ml-1.5 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900">
+                        abonelik istiyor
+                      </span>
+                    ) : null}
                   </td>
                   <td className="px-4 py-3 text-right tabular-nums">{analysisByTenant.get(tenant.id) ?? 0}</td>
                   <td className="px-4 py-3 text-right tabular-nums">
