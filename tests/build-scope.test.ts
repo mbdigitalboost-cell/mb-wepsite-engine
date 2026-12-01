@@ -319,9 +319,12 @@ test("güvenlik ağı: commit zamanı okunamazsa (null / sayı değil) ATLA yeri
   }
 });
 
-test("güvenlik ağı: önceki commit şimdiden daha yeni görünürse (saat kayması) 24 saat sayılmaz → ATLA", () => {
-  const decision = changedFilesAffectSite({ siteKey: "panel", files: [KARPANEL_FILES[0]], commitTimes: { previous: NOW + HOUR, now: NOW } });
-  assert.equal(decision.build, false);
+test("güvenlik ağı: commit zamanı gelecekte (5 dk paydan fazla) → belirsiz → DERLE; 5 dk içinde → ATLA", () => {
+  const future = changedFilesAffectSite({ siteKey: "panel", files: [KARPANEL_FILES[0]], commitTimes: { previous: NOW + HOUR, now: NOW } });
+  assert.equal(future.build, true);
+  assert.match(future.reason, /commit zamanı gelecekte/);
+  const smallSkew = changedFilesAffectSite({ siteKey: "panel", files: [KARPANEL_FILES[0]], commitTimes: { previous: NOW + 4 * 60, now: NOW } });
+  assert.equal(smallSkew.build, false);
 });
 
 test("güvenlik ağı DERLE kararlarını değiştirmez (zamandan bağımsız, gerekçe aynı)", () => {

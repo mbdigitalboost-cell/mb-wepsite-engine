@@ -30,6 +30,8 @@ permissions:
 
 jobs:
   sites:
+    # Elle başlatma da yalnız main'den: karşılaştırma main'in son commit'iyle yapılır.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -89,7 +91,8 @@ jobs:
           SITE: ${{ matrix.site }}
         run: |
           # URL yazdırılmaz: curl sessiz, yalnız HTTP kodu okunur.
-          code="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 -X POST "$DEPLOY_HOOK_URL" || echo "000")"
+          code="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 -X POST "$DEPLOY_HOOK_URL")" || true
+          code="${code:-000}"
           if [ "$code" -ge 200 ] && [ "$code" -lt 300 ]; then
             echo "$SITE: Deploy Hook çağrıldı (HTTP $code)."
           else

@@ -106,9 +106,12 @@ const NON_BUILD_REGEXES = NON_BUILD_PATTERNS.map(patternToRegExp);
  * Günlük güvenlik derlemesi: karar ATLA olacakken, bu projenin son başarılı
  * yayınının commit'i (VERCEL_GIT_PREVIOUS_SHA) ŞU ANDAN bu kadar saniyeden FAZLA
  * eskiyse yine de derlenir (yeni commit gelmese bile gece Deploy Hook'u bunu tetikler). Sahiplik haritasında ya da `sharedBuildInputs`'ta
- * gözden kaçmış bir bağımlılık varsa canlı en çok ~1 gün eski kalır.
+ * gözden kaçmış bir bağımlılık varsa canlı en çok ~2 gün eski kalır (gece tetikleyici + 24 saat eşiği).
  */
 export const DAILY_SAFETY_BUILD_SECONDS = 24 * 60 * 60;
+
+/** Commit zamanı şu andan en çok bu kadar ileride olabilir (saat farkı); fazlası belirsiz sayılır → derle. */
+export const CLOCK_SKEW_TOLERANCE_SECONDS = 5 * 60;
 
 /** `previous`: önceki yayının commit zamanı (Unix saniye, `git log -1 --format=%ct`; okunamazsa null). `now`: şimdiki zaman (Unix saniye). */
 export interface CommitTimes {
@@ -125,6 +128,10 @@ function applyDailySafetyBuild(decision: BuildDecision, times: CommitTimes): Bui
   const { previous, now } = times;
   if (typeof previous !== "number" || typeof now !== "number" || !Number.isFinite(previous) || !Number.isFinite(now)) {
     return { build: true, reason: `commit zamanı okunamadı; güvenli yol: derle (dosya kararı ATLA idi: ${decision.reason})` };
+  }
+  // Commit zamanı gelecekte (geliştirici saati ileri) → belirsiz → derle. 5 dk pay saat farkı içindir.
+  if (previous > now + CLOCK_SKEW_TOLERANCE_SECONDS) {
+    return { build: true, reason: `commit zamanı gelecekte görünüyor; güvenli yol: derle (dosya kararı ATLA idi: ${decision.reason})` };
   }
   const ageSeconds = now - previous;
   if (ageSeconds > DAILY_SAFETY_BUILD_SECONDS) {
