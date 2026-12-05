@@ -132,18 +132,17 @@ export default async function KarpanelLandingPage() {
       <LandingNav signedIn={Boolean(user)} />
 
       {/* ---- Hero: ürünün kendisi ---- */}
+      {/* ---- Hero: ürün büyük, açık renkli, aşağıdan kırpılarak giriyor ---- */}
       <section className="kp-hero">
         <div className="kp-hero-in">
+          <p className="kp-badge">Kapıda ödemeyi hesaba katan tek kâr paneli</p>
           <h1>
             <span className="kp-h1-a">Ciron belli.</span>
             <span className="kp-h1-b">Peki elinde ne kalıyor?</span>
           </h1>
           <p className="kp-hero-sub">
-            Kârdayım; Shopify siparişlerini, kargo durumunu ve Meta reklam harcamanı tek yerde birleştirir.
-            Sipariş başına gerçek net kârını, sen hiçbir tablo doldurmadan gösterir.
-          </p>
-          <p className="kp-hero-wedge">
-            Kapıda ödemeyi hesaba katan <b>tek</b> kâr paneli.
+            Shopify siparişlerin, kargo durumun ve Meta reklam harcaman tek yerde birleşir.
+            Sipariş başına gerçek net kârını, sen hiçbir tablo doldurmadan görürsün.
           </p>
           <div className="kp-hero-cta">
             <a className="kp-lbtn kp-lbtn-pri kp-lbtn-lg" href="/uye-ol">
@@ -158,38 +157,66 @@ export default async function KarpanelLandingPage() {
           </ul>
         </div>
 
-        {/* Panelin kendisi — temsili veriyle yeniden çizildi. */}
-        <div className="kp-win" aria-hidden="true">
-          <div className="kp-win-bar"><i /><i /><i /><span>Kârdayım · Sipariş #1482</span></div>
-          <div className="kp-win-body">
-            <nav className="kp-win-side">
-              <b>Kârdayım</b>
-              <span className="on">Siparişler</span>
-              <span>Param Nerede?</span>
-              <span>Red Kalkanı</span>
-              <span>Pazar Radarı</span>
-              <span>İstatistik</span>
-            </nav>
-            <div className="kp-win-main">
-              <div className="kp-hc-top">
-                <span className="kp-hc-no">Sipariş #1482 · Ankara</span>
-                <span className="kp-hc-pill">Teslim edildi</span>
-              </div>
-              <div className="kp-hc-rows">
-                <div className="kp-hc-in"><span>Satış</span><b>1.499 ₺</b></div>
-                <div><span>Ürün maliyeti</span><b className="kp-neg">−350 ₺</b></div>
-                <div><span>Kargo</span><b className="kp-neg">−70 ₺</b></div>
-                <div><span>Kapıda ödeme komisyonu</span><b className="kp-neg">−55 ₺</b></div>
-                <div><span>Reklam payı</span><b className="kp-neg">−310 ₺</b></div>
-              </div>
-              <div className="kp-hc-net">
-                <span>Net kâr</span>
-                <b>714 <i>₺</i></b>
+        {/* Panelin kendisi — geniş, temsili veriyle yeniden çizildi. */}
+        <div className="kp-winwrap">
+          <div className="kp-win" aria-hidden="true">
+            <div className="kp-win-bar"><i /><i /><i /><span>Kârdayım · panel</span></div>
+            <div className="kp-win-body">
+              <nav className="kp-win-side">
+                <b>Kârdayım</b>
+                <span>Genel bakış</span>
+                <span className="on">Siparişler</span>
+                <span>Param Nerede?</span>
+                <span>Red Kalkanı</span>
+                <span>Pazar Radarı</span>
+                <span>İstatistik</span>
+                <span>Ürünler</span>
+              </nav>
+              <div className="kp-win-main">
+                <div className="kp-win-kpis">
+                  <div><small>Ciro · 30 gün</small><b>184.300 ₺</b></div>
+                  <div><small>Net kâr</small><b className="kp-pos">41.820 ₺</b></div>
+                  <div><small>Reklam</small><b>52.400 ₺</b></div>
+                  <div><small>Kâr marjı</small><b>%22,7</b></div>
+                </div>
+                <div className="kp-win-split">
+                  <div className="kp-win-card">
+                    <div className="kp-hc-top">
+                      <span className="kp-hc-no">Sipariş #1482 · Ankara</span>
+                      <span className="kp-hc-pill">Teslim edildi</span>
+                    </div>
+                    <div className="kp-hc-rows">
+                      <div className="kp-hc-in"><span>Satış</span><b>1.499 ₺</b></div>
+                      <div><span>Ürün maliyeti</span><b className="kp-neg">−350 ₺</b></div>
+                      <div><span>Kargo</span><b className="kp-neg">−70 ₺</b></div>
+                      <div><span>Kapıda ödeme komisyonu</span><b className="kp-neg">−55 ₺</b></div>
+                      <div><span>Reklam payı</span><b className="kp-neg">−310 ₺</b></div>
+                    </div>
+                    <div className="kp-hc-net">
+                      <span>Net kâr</span>
+                      <b>714 <i>₺</i></b>
+                    </div>
+                  </div>
+                  <div className="kp-win-list">
+                    <div className="kp-sh-rows">
+                      <div className="h"><span>Son siparişler</span><span>Durum</span><span>Net</span></div>
+                      <div><span>#1481 · İzmir</span><span className="wait">Yolda</span><b>~ 690 ₺</b></div>
+                      <div><span>#1479 · Van</span><span className="bad">İade</span><b className="kp-neg">−140 ₺</b></div>
+                      <div><span>#1477 · Bursa</span><span className="ok">Teslim</span><b className="kp-pos">802 ₺</b></div>
+                      <div><span>#1476 · Konya</span><span className="ok">Teslim</span><b className="kp-pos">668 ₺</b></div>
+                    </div>
+                    <div className="kp-win-bars">
+                      {[52, 68, 44, 80, 61, 73, 38, 90, 57, 66, 48, 84].map((h, i) => (
+                        <span key={i} className={i === 7 ? "hi" : i > 9 ? "soft" : ""} style={{ height: `${h}%` }} />
+                      ))}
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
+          <p className="kp-hero-cap">Panel ekranı, temsili siparişlerle çizildi.</p>
         </div>
-        <p className="kp-hero-cap">Panel ekranı, temsili siparişle. Kendi panelinde her sipariş böyle açılır.</p>
       </section>
 
       {/* ---- Sorun ---- */}
