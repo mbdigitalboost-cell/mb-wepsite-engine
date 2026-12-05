@@ -73,7 +73,9 @@ export default async function KarpanelPanelLayout({ children }: { children: Reac
           <span className="kp-lg">
             <span className="kp-dot">K</span>Kârdayım
           </span>
-          <small>MB Digital Boost ürünü</small>
+          <a className="kp-credit" href="https://www.instagram.com/mbdigitalboost/" target="_blank" rel="noopener">
+            Bir MB Digital Boost ürünü
+          </a>
         </div>
         <div className="kp-store">
           <span className="kp-sub" style={{ color: "#8e9095" }}>Mağaza</span>
@@ -81,13 +83,8 @@ export default async function KarpanelPanelLayout({ children }: { children: Reac
         </div>
         <PanelNav />
         <div className="kp-sidefoot">
-          <a className="kp-mbb" href="https://www.instagram.com/mbdigitalboost/" target="_blank" rel="noopener">
-            Bir <b>MB Digital Boost</b> ürünü
-          </a>
           <form action={karpanelSignOutAction}>
-            <button type="submit" style={{ background: "none", border: 0, padding: 0, color: "#a6a8ae", cursor: "pointer", font: "inherit" }}>
-              Çıkış
-            </button>
+            <button className="kp-logout" type="submit">Çıkış yap</button>
           </form>
         </div>
       </aside>
