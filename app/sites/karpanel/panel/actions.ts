@@ -225,3 +225,24 @@ export async function updateOrderStatusAction(_prev: PanelFormState, formData: F
   revalidatePath("/panel");
   return { error: null, success: "Güncellendi." };
 }
+
+/**
+ * Shopify'daki bütün ürünleri (ve stoklarını) panele çeker.
+ * Kullanıcı isteği 2026-12-05: "tüm ürünleri otomatik çekmeyi diyorum,
+ * siparişi beklemek yerine". Admin API belirteci gerektirir.
+ */
+export async function importShopifyProductsAction(_prev: PanelFormState): Promise<PanelFormState> {
+  const ctx = await requireTenant();
+  if (!ctx) return { error: "Oturum bulunamadı.", success: null };
+  const { importShopifyProducts } = await import("@/lib/sites/karpanel/shopify");
+  const result = await importShopifyProducts(ctx.tenantId);
+  if (result.error) return { error: result.error, success: null };
+  revalidatePath("/panel/urunler");
+  revalidatePath("/panel/stok");
+  const parts = [`${result.added} yeni ürün eklendi`];
+  if (result.stockSynced > 0) parts.push(`${result.stockSynced} üründe stok güncellendi`);
+  return {
+    error: null,
+    success: `${parts.join(", ")}. Maliyetler 0 geldi — aşağıdan doldur.`,
+  };
+}

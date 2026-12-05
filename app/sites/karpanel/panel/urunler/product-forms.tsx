@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useId } from "react";
-import { upsertProductAction } from "../actions";
+import { importShopifyProductsAction, upsertProductAction } from "../actions";
 import { initialPanelFormState } from "../form-state";
 
 /** [karpanel] Ürün ekleme + satırda düzenleme formları. */
@@ -25,21 +25,62 @@ export function NewProductForm() {
   );
 }
 
-export function EditProductRow(props: { id: string; name: string; sku: string; unitCost: number; packagingCost: number; active: boolean }) {
+export function EditProductRow(props: {
+  id: string; name: string; sku: string; unitCost: number; packagingCost: number; active: boolean; sold: number;
+}) {
   const [state, formAction, pending] = useActionState(upsertProductAction, initialPanelFormState);
+  const missing = props.unitCost <= 0;
   return (
-    <form action={formAction} className="kp-inline-form">
+    <form action={formAction} className={`kp-prodrow ${missing ? "missing" : ""}`}>
       <input type="hidden" name="id" value={props.id} />
-      <input aria-label="Ürün adı" name="name" defaultValue={props.name} required maxLength={200} style={{ width: 180 }} />
-      <input aria-label="SKU" name="sku" defaultValue={props.sku} maxLength={60} style={{ width: 90 }} />
-      <input aria-label="Birim maliyet" name="unitCost" type="number" min={0} step="0.01" defaultValue={props.unitCost} style={{ width: 90 }} />
-      <input aria-label="Paketleme" name="packagingCost" type="number" min={0} step="0.01" defaultValue={props.packagingCost} style={{ width: 80 }} />
-      <label style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 13 }}>
-        <input type="checkbox" name="active" defaultChecked={props.active} /> aktif
+
+      <span className="kp-prodname">
+        <input aria-label="Ürün adı" name="name" defaultValue={props.name} required maxLength={200} />
+        {missing ? <small>maliyet girilmedi</small> : null}
+      </span>
+
+      <input aria-label="SKU" name="sku" defaultValue={props.sku} maxLength={60} placeholder="—" />
+
+      <span className="kp-prodnum">
+        <input aria-label="Birim maliyet (₺)" name="unitCost" type="number" min={0} step="0.01" defaultValue={props.unitCost} />
+      </span>
+      <span className="kp-prodnum">
+        <input aria-label="Paketleme (₺)" name="packagingCost" type="number" min={0} step="0.01" defaultValue={props.packagingCost} />
+      </span>
+
+      <span className="kp-prodsold">{props.sold > 0 ? `${props.sold} adet` : "—"}</span>
+
+      <label className="kp-prodact">
+        <input type="checkbox" name="active" defaultChecked={props.active} aria-label="Aktif" />
       </label>
-      <button className="kp-btn kp-sm" type="submit" disabled={pending}>{pending ? "…" : "Kaydet"}</button>
-      {state.error ? <span style={{ color: "#d93d52", fontSize: 13 }}>{state.error}</span> : null}
-      {state.success ? <span style={{ color: "#0b8f5f", fontSize: 13 }}>✓</span> : null}
+
+      <span className="kp-prodsave">
+        <button className="kp-btn kp-sm" type="submit" disabled={pending}>{pending ? "…" : "Kaydet"}</button>
+        {state.error ? <em>{state.error}</em> : null}
+        {state.success ? <i aria-label="kaydedildi">✓</i> : null}
+      </span>
+    </form>
+  );
+}
+
+/** Shopify kataloğunu tek tuşla çeker (Admin API belirteci gerekir). */
+export function ImportProductsForm() {
+  const [state, formAction, pending] = useActionState(importShopifyProductsAction, initialPanelFormState);
+  return (
+    <form action={formAction} className="kp-import">
+      <div>
+        <b>Shopify&apos;daki bütün ürünleri çek</b>
+        <span>
+          Siparişi beklemeden kataloğun tamamı gelir; stoklar da Shopify&apos;daki miktara eşitlenir.
+          Girdiğin maliyetlere dokunulmaz. Bağlantılar sayfasındaki Admin API belirteci gerekir
+          (<code>read_products</code> izniyle).
+        </span>
+      </div>
+      <button className="kp-btn kp-pri" type="submit" disabled={pending}>
+        {pending ? "Çekiliyor…" : "Ürünleri çek"}
+      </button>
+      {state.error ? <p className="kp-import-msg err">{state.error}</p> : null}
+      {state.success ? <p className="kp-import-msg ok">{state.success}</p> : null}
     </form>
   );
 }

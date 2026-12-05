@@ -474,3 +474,130 @@ export async function applyShopifyWebhook(conn: ShopifyHookConn, headerDomain: s
   await kp.from("orders").update(update).eq("id", existing.id).eq("tenant_id", tenantId);
   return "ok";
 }
+
+/**
+ * Shopify'daki BÜTÜN ürünleri (ve istenirse stoklarını) panele çeker.
+ *
+ * Kullanıcı isteği (2026-12-05): "tüm ürünleri otomatik çekmeyi diyorum,
+ * siparişi beklemek yerine". Webhook bunu YAPAMAZ — webhook yalnız bundan
+ * sonra olanı bildirir, mevcut katalogdan haberi olmaz. Katalog için
+ * Shopify'ın ürün listesini okumak, o da Admin API belirteci gerektirir
+ * (eski siparişler için istenen belirtecin aynısı; `read_products` izni
+ * eklenmiş olmalı).
+ *
+ * MALİYETLERE DOKUNULMAZ: var olan ürünün unit_cost/packaging_cost değeri
+ * korunur. Shopify maliyet bilmez; oraya yazmak satıcının girdiği veriyi
+ * silmek olurdu.
+ *
+ * Stok: panel stoğu hareket defteridir, mutlak sayı tutmaz. Bu yüzden
+ * Shopify'daki miktara ulaşmak için FARK kadar bir "sayım" hareketi yazılır.
+ */
+export async function importShopifyProducts(
+  tenantId: string,
+  options: { syncStock: boolean } = { syncStock: true },
+): Promise<{ error: string | null; added: number; stockSynced: number }> {
+  const kp = service();
+  const { data: conn } = await kp
+    .from("connections")
+    .select("shop_domain, access_token")
+    .eq("tenant_id", tenantId)
+    .eq("provider", "shopify")
+    .maybeSingle();
+  if (!conn?.access_token || !conn.shop_domain) {
+    return {
+      error: "Ürünleri çekmek için Bağlantılar sayfasındaki isteğe bağlı alandan mağaza adresi + Admin API belirteci kaydet (read_products izniyle).",
+      added: 0,
+      stockSynced: 0,
+    };
+  }
+
+  type Variant = { sku?: string | null; title?: string | null; inventory_quantity?: number | null };
+  type Product = { title?: string | null; status?: string | null; variants?: Variant[] };
+
+  const wanted: { name: string; sku: string | null; qty: number | null }[] = [];
+  let path: string | null = "products.json?limit=250";
+  try {
+    for (let page = 0; page < 4 && path; page += 1) {
+      const response = await shopifyFetch(conn.shop_domain, conn.access_token, path);
+      if (response.status === 401 || response.status === 403) {
+        return { error: "Shopify belirteci reddetti — belirtece read_products iznini ekleyip tekrar dene.", added: 0, stockSynced: 0 };
+      }
+      if (!response.ok) return { error: `Shopify ürün listesi alınamadı (${response.status}).`, added: 0, stockSynced: 0 };
+      const body = (await response.json()) as { products?: Product[] };
+      for (const product of body.products ?? []) {
+        const base = (product.title ?? "").trim();
+        if (!base) continue;
+        for (const variant of product.variants ?? [{}]) {
+          const variantName = (variant.title ?? "").trim();
+          const name = variantName && variantName.toLowerCase() !== "default title" ? `${base} — ${variantName}` : base;
+          wanted.push({
+            name: name.slice(0, 200),
+            sku: (variant.sku ?? "").trim() || null,
+            qty: typeof variant.inventory_quantity === "number" ? variant.inventory_quantity : null,
+          });
+        }
+      }
+      const link = response.headers.get("link") ?? "";
+      const next = /<[^>]*\/products\.json\?([^>]*)>;\s*rel="next"/.exec(link);
+      path = next ? `products.json?${next[1]}` : null;
+    }
+  } catch {
+    return { error: "Shopify'a bağlanılamadı — biraz sonra tekrar dene.", added: 0, stockSynced: 0 };
+  }
+  if (wanted.length === 0) return { error: "Shopify'da ürün bulunamadı.", added: 0, stockSynced: 0 };
+
+  const existing = await loadProductIndex(tenantId);
+  const key = (value: string) => value.toLocaleLowerCase("tr").trim();
+  const bySku = new Map(existing.filter((p) => p.sku).map((p) => [key(p.sku as string), p]));
+  const byName = new Map(existing.map((p) => [key(p.name), p]));
+
+  const fresh = wanted.filter((item) => !(item.sku && bySku.has(key(item.sku))) && !byName.has(key(item.name)));
+  // Aynı çekimde tekrar eden kalemleri de ele.
+  const seen = new Set<string>();
+  const toInsert = fresh.filter((item) => {
+    const dedupe = item.sku ? `sku:${key(item.sku)}` : `ad:${key(item.name)}`;
+    if (seen.has(dedupe)) return false;
+    seen.add(dedupe);
+    return true;
+  });
+
+  if (toInsert.length > 0) {
+    const { error } = await kp.from("products").insert(
+      toInsert.map((item) => ({
+        tenant_id: tenantId,
+        name: item.name,
+        sku: item.sku,
+        unit_cost: 0,
+        packaging_cost: 0,
+      })),
+    );
+    if (error) return { error: `Ürünler kaydedilemedi: ${error.message}`, added: 0, stockSynced: 0 };
+  }
+
+  let stockSynced = 0;
+  if (options.syncStock) {
+    const index = await loadProductIndex(tenantId);
+    const idBySku = new Map(index.filter((p) => p.sku).map((p) => [key(p.sku as string), p.id]));
+    const idByName = new Map(index.map((p) => [key(p.name), p.id]));
+    const { data: moves } = await kp.from("stock_moves").select("product_id, delta").eq("tenant_id", tenantId).limit(10000);
+    const current = new Map<string, number>();
+    for (const move of moves ?? []) current.set(move.product_id, (current.get(move.product_id) ?? 0) + Number(move.delta));
+
+    const rows: { tenant_id: string; product_id: string; delta: number; reason: string }[] = [];
+    for (const item of wanted) {
+      if (item.qty === null) continue;
+      const productId = (item.sku ? idBySku.get(key(item.sku)) : undefined) ?? idByName.get(key(item.name));
+      if (!productId) continue;
+      const delta = item.qty - (current.get(productId) ?? 0);
+      if (delta === 0) continue;   // stock_moves delta <> 0 kısıtı
+      rows.push({ tenant_id: tenantId, product_id: productId, delta, reason: "Shopify stok sayımı" });
+      current.set(productId, item.qty);
+    }
+    if (rows.length > 0) {
+      const { error } = await kp.from("stock_moves").insert(rows);
+      if (!error) stockSynced = rows.length;
+    }
+  }
+
+  return { error: null, added: toInsert.length, stockSynced };
+}

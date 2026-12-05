@@ -697,3 +697,64 @@
   .kp-evt tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--kp-line); }
   .kp-evt td:first-child { width: auto; padding-right: 0; }
 }
+
+/* Ürünler — 2026-12-05 yeniden düzenlendi (kullanıcı: "burası berbat").
+   Eskiden satırlar başlıksız kutulardı; hangisinin SKU hangisinin maliyet
+   olduğu anlaşılmıyordu. Artık başlıklı bir tablo ve maliyeti eksik olan
+   ürünler işaretli. */
+.kp-costbar {
+  margin: 18px 0 0; padding: 13px 16px; border-radius: 12px;
+  display: grid; gap: 3px; font-size: 14px; line-height: 1.5;
+}
+.kp-costbar b { font-size: 15px; }
+.kp-costbar.warn { background: #fdf2dd; border: 1px solid #f0dcae; color: #7a5a12; }
+.kp-costbar.ok { background: #e9f7f0; border: 1px solid #c9e9da; color: #14573f; }
+
+.kp-prodtable { display: grid; gap: 6px; }
+.kp-prodhead, .kp-prodrow {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) 118px 112px 84px 54px 110px;
+  gap: 10px; align-items: center;
+}
+.kp-prodhead {
+  padding: 0 10px 7px; border-bottom: 1px solid var(--kp-line);
+  font-size: 12px; color: var(--kp-mute);
+}
+.kp-prodhead span:nth-child(3), .kp-prodhead span:nth-child(4) { text-align: right; }
+.kp-prodhead span:nth-child(5), .kp-prodhead span:nth-child(6) { text-align: center; }
+.kp-prodrow {
+  padding: 8px 10px; border: 1px solid var(--kp-line); border-radius: 11px; background: var(--kp-panel);
+}
+.kp-prodrow.missing { border-color: #f0dcae; background: #fffdf6; }
+.kp-prodrow input[type="text"], .kp-prodrow input[type="number"], .kp-prodrow input:not([type]) { width: 100%; }
+.kp-prodname { display: grid; gap: 2px; }
+.kp-prodname small { font-size: 11.5px; color: #a07a1a; }
+.kp-prodnum input { text-align: right; }
+.kp-prodsold { text-align: center; font-size: 13px; color: var(--kp-mute); font-variant-numeric: tabular-nums; }
+.kp-prodact { display: flex; justify-content: center; }
+.kp-prodsave { display: flex; align-items: center; gap: 7px; justify-content: flex-end; }
+.kp-prodsave em { font-style: normal; font-size: 12px; color: #d93d52; }
+.kp-prodsave i { font-style: normal; color: #0b8f5f; font-weight: 700; }
+.kp-sumtitle { cursor: pointer; font: 700 16px var(--kp-font-body); }
+
+@media (max-width: 900px) {
+  .kp-prodhead { display: none; }
+  .kp-prodrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .kp-prodname { grid-column: 1 / -1; }
+  .kp-prodsave { grid-column: 1 / -1; justify-content: flex-start; }
+  .kp-prodnum::before { content: attr(data-l); }
+}
+
+/* Ürünler — Shopify kataloğunu çekme kutusu (2026-12-05). */
+.kp-import {
+  margin-top: 16px; padding: 14px 16px; border-radius: 12px;
+  border: 1px solid var(--kp-line); background: var(--kp-panel);
+  display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; justify-content: space-between;
+}
+.kp-import > div { display: grid; gap: 3px; max-width: 64ch; }
+.kp-import b { font-size: 15px; }
+.kp-import span { font-size: 13.5px; line-height: 1.5; color: var(--kp-mute); }
+.kp-import code { background: var(--kp-bg); border-radius: 4px; padding: 1px 5px; font-size: 12.5px; }
+.kp-import-msg { flex: 1 0 100%; margin: 0; font-size: 13.5px; }
+.kp-import-msg.err { color: #d93d52; }
+.kp-import-msg.ok { color: #0b8f5f; }
