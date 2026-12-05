@@ -59,6 +59,8 @@ export async function sendKardayimEmail(email: KardayimEmail): Promise<boolean> 
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
+      // Resend yanıt vermezse çağıran eylem askıda kalmasın (2026-12-05).
+      signal: AbortSignal.timeout(10_000),
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: FROM, to: [email.to], subject: email.subject, html: renderKardayimEmail(email) }),
     });

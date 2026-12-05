@@ -42,9 +42,17 @@ export function normalizeShopDomain(raw: string): string | null {
   return /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(domain) ? domain : null;
 }
 
+/**
+ * Dış ağ çağrılarında ZAMAN AŞIMI şart (2026-12-05): karşı taraf cevap
+ * vermezse sunucu eylemi sonsuza kadar bekler ve kullanıcı dönen bir çark
+ * görür. Kullanıcı "dönüp duruyor" diye bildirdi.
+ */
+const SHOPIFY_TIMEOUT_MS = 15_000;
+
 async function shopifyFetch(shopDomain: string, accessToken: string, path: string, init?: RequestInit) {
   return fetch(`https://${shopDomain}/admin/api/${API_VERSION}/${path}`, {
     ...init,
+    signal: AbortSignal.timeout(SHOPIFY_TIMEOUT_MS),
     headers: {
       "X-Shopify-Access-Token": accessToken,
       "Content-Type": "application/json",

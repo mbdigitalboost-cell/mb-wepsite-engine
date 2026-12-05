@@ -4,6 +4,9 @@ import { createClient } from "@supabase/supabase-js";
 import { publicEnv, serverEnv } from "@/lib/config/env";
 import { KARDAYIM_ORIGIN, sendKardayimEmail } from "./email";
 
+/** Meta cevap vermezse sunucu eylemi sonsuza kadar beklemesin (2026-12-05). */
+const META_TIMEOUT_MS = 15_000;
+
 /**
  * [karpanel] Meta reklam bağlantısı — belgeli service-role istisnası.
  * Plan kararı: OAuth/uygulama onayı YOK; müşteri 60 günlük erişim
@@ -72,6 +75,7 @@ export async function connectMeta(
   try {
     const response = await fetch(
       `${GRAPH}/act_${adAccountId}?fields=name,account_status,currency&access_token=${encodeURIComponent(accessToken)}`,
+      { signal: AbortSignal.timeout(META_TIMEOUT_MS) },
     );
     const body = (await response.json()) as { name?: string; error?: { message?: string } };
     if (!response.ok || body.error) {
@@ -127,6 +131,7 @@ export async function pullMetaSpendForTenant(tenantId: string): Promise<{ days: 
       `${GRAPH}/act_${config.ad_account_id}/insights?level=account&fields=spend&time_increment=1` +
         `&time_range=${encodeURIComponent(JSON.stringify({ since, until }))}` +
         `&access_token=${encodeURIComponent(conn.access_token)}`,
+      { signal: AbortSignal.timeout(META_TIMEOUT_MS) },
     );
     const body = (await response.json()) as { data?: typeof rows; error?: { message?: string } };
     if (!response.ok || body.error) return { error: body.error?.message ?? `Meta ${response.status}` };
