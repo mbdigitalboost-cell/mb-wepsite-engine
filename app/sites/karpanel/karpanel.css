@@ -432,15 +432,27 @@
 /* Fiyat kartı */
 .kp-price-card {
   max-width: 560px; border: 2px solid var(--kp-gold-2); border-radius: 18px;
-  padding: 22px; background: linear-gradient(180deg, #fffdf7, var(--kp-panel)); margin-top: 20px;
+  padding: 22px; background: linear-gradient(180deg, #fffdf7, var(--kp-panel));
+  margin: 22px auto 0;   /* geniş kapsayıcıda sola yapışıp sağı boş bırakmasın */
+  box-shadow: 0 18px 44px rgba(26, 20, 9, .07);
+  text-align: left;
 }
+#fiyat .kp-sec-in { text-align: center; }
 .kp-pc-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 .kp-pc-head b { display: block; font-size: 17px; }
 .kp-pc-head span { font-size: 13.5px; color: #5d6476; }
 .kp-pc-amount { font: 800 34px var(--kp-font-body); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .kp-pc-amount small { font: 500 14px var(--kp-font-body); color: #5d6476; margin-left: 3px; }
 .kp-pc-launch { margin: 10px 0 0; font-size: 14px; color: #9a6200; background: #fff5dd; border-radius: 9px; padding: 9px 12px; }
-.kp-pc-list { margin: 16px 0 0; padding-left: 18px; font-size: 15px; line-height: 1.9; }
+/* Pakete neyin dahil olduğu bir liste; işaretler onu okunur kılıyor. */
+.kp-pc-list { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; font-size: 15px; }
+.kp-pc-list li { position: relative; padding-left: 26px; line-height: 1.5; }
+.kp-pc-list li::before {
+  content: ""; position: absolute; left: 4px; top: 7px;
+  width: 10px; height: 5.5px;
+  border-left: 2px solid #0b8f5f; border-bottom: 2px solid #0b8f5f;
+  transform: rotate(-45deg);
+}
 .kp-pc-cta { width: 100%; margin-top: 18px; }
 .kp-pc-foot { margin: 10px 0 0; font-size: 13px; color: #5d6476; text-align: center; }
 
