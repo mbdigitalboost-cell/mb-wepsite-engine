@@ -64,6 +64,60 @@ async function loadProductIndex(tenantId: string): Promise<ProductRef[]> {
   }));
 }
 
+/**
+ * Siparişte geçen ama panelde olmayan ürünleri OTOMATİK oluşturur.
+ *
+ * Kullanıcı isteği (2026-12-05): "ürünler sayfasına satış yaptığı ürünleri
+ * otomatik çeksin, adam elle ürün girmesin, sadece alış fiyatını manuel
+ * girsin." Önceden eşleşmeyen kalem ürünsüz kalıyor ve maliyeti 0 yazılıyordu;
+ * satıcı kârı olduğundan büyük görüyordu ve ürünleri elle girmesi gerekiyordu.
+ *
+ * Maliyet BİLEREK 0 bırakılır — uydurulmaz. Ürünler sayfası maliyeti
+ * girilmemişleri ayrıca işaretler; satıcının tek işi o alanı doldurmaktır.
+ *
+ * Eşleşme sırası mapShopifyOrder ile aynı: önce SKU, sonra ad. Böylece aynı
+ * ürün ikinci siparişte tekrar oluşturulmaz.
+ */
+async function ensureProductsFromPayload(
+  tenantId: string,
+  payload: ShopifyOrderPayload,
+  products: ProductRef[],
+): Promise<ProductRef[]> {
+  const key = (value: string) => value.toLocaleLowerCase("tr").trim();
+  const bySku = new Map(products.filter((p) => p.sku).map((p) => [key(p.sku as string), p]));
+  const byName = new Map(products.map((p) => [key(p.name), p]));
+
+  const missing = new Map<string, { name: string; sku: string | null }>();
+  for (const line of payload.line_items ?? []) {
+    const title = (line.title ?? line.name ?? "Ürün").trim();
+    if (!title) continue;
+    const sku = (line.sku ?? "").trim() || null;
+    if (sku && bySku.has(key(sku))) continue;
+    if (byName.has(key(title))) continue;
+    const dedupe = sku ? `sku:${key(sku)}` : `ad:${key(title)}`;
+    if (!missing.has(dedupe)) missing.set(dedupe, { name: title.slice(0, 200), sku });
+  }
+  if (missing.size === 0) return products;
+
+  const kp = service();
+  const { error } = await kp.from("products").insert(
+    [...missing.values()].map((item) => ({
+      tenant_id: tenantId,
+      name: item.name,
+      sku: item.sku,
+      unit_cost: 0,
+      packaging_cost: 0,
+    })),
+  );
+  if (error) {
+    // Ürün oluşturulamazsa sipariş yine de yazılsın: kalem ürünsüz kalır,
+    // maliyeti 0 olur. Sessiz kalmamak için günlüğe düşer.
+    console.error("[karpanel/shopify] ürün otomatik oluşturulamadı:", error.message);
+    return products;
+  }
+  return loadProductIndex(tenantId);
+}
+
 export interface ShopifyStatus {
   /** İlk doğrulanmış webhook geldi, bağlantı canlı. */
   connected: boolean;
@@ -276,7 +330,7 @@ export async function backfillShopifyOrders(tenantId: string): Promise<{ error: 
     return { error: "Eski siparişler için Bağlantılar'daki isteğe bağlı alandan mağaza adresi + Admin API belirteci kaydet.", inserted: 0, skipped: 0 };
   }
 
-  const products = await loadProductIndex(tenantId);
+  let products = await loadProductIndex(tenantId);
   let inserted = 0;
   let skipped = 0;
   let path: string | null = `orders.json?status=any&limit=250&order=created_at+desc`;
@@ -286,6 +340,8 @@ export async function backfillShopifyOrders(tenantId: string): Promise<{ error: 
       if (!response.ok) return { error: `Shopify sipariş listesi alınamadı (${response.status}).`, inserted, skipped };
       const body = (await response.json()) as { orders?: ShopifyOrderPayload[] };
       for (const payload of body.orders ?? []) {
+        // Eski siparişlerde geçen ürünler de panele düşsün.
+        products = await ensureProductsFromPayload(tenantId, payload, products);
         const mapped = mapShopifyOrder(payload, products);
         if (!mapped) continue;
         const result = await insertMappedOrder(tenantId, mapped);
@@ -367,7 +423,9 @@ export async function applyShopifyWebhook(conn: ShopifyHookConn, headerDomain: s
   // Shopify "test bildirimi": sipariş yazma, bağlantı canlandı demek yeterli.
   if (Number(payload.id) === SHOPIFY_TEST_ORDER_ID) return "ok";
 
-  const products = await loadProductIndex(tenantId);
+  // Siparişte geçen yeni ürünler önce panele düşsün; eşleşme ondan sonra
+  // yapılsın ki kalem ürünsüz ve maliyetsiz kalmasın.
+  const products = await ensureProductsFromPayload(tenantId, payload, await loadProductIndex(tenantId));
   const mapped = mapShopifyOrder(payload, products);
   if (!mapped) return "ok";
 

@@ -69,10 +69,13 @@ export default async function KarpanelPanelLayout({ children }: { children: Reac
   return (
     <div className="kp-app">
       <aside className="kp-side">
-        <div>
-          <span className="kp-lg">
-            <span className="kp-dot">K</span>Kârdayım
-          </span>
+        <div className="kp-sidebrand">
+          {/* Markanın kendi kilidi (K + KÂRDAYIM + alt başlık), koyu zemin
+              için beyaz yazılmış hâli. Önceden işaret + sistem yazısıyla
+              taklit ediliyordu. */}
+          <a href="/panel" aria-label="Kârdayım — panele git">
+            <img src="/sites/karpanel/logo_dark.png" alt="Kârdayım" width={168} height={43} />
+          </a>
           <a className="kp-credit" href="https://www.instagram.com/mbdigitalboost/" target="_blank" rel="noopener">
             Bir MB Digital Boost ürünü
           </a>
