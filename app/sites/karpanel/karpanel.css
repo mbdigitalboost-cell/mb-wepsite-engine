@@ -379,6 +379,7 @@
 }
 .kp-hc-rows > div > span { order: 1; }
 .kp-hc-rows b { order: 3; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--kp-ink); }
+.kp-hc-rows b.kp-neg { color: #c4374a; }   /* düşülen kalemler kırmızı kalmalı */
 .kp-hc-in > span { font-weight: 600; color: var(--kp-ink); }
 .kp-hc-net {
   margin-top: 16px; padding: 13px 14px;
