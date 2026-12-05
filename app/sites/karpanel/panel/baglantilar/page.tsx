@@ -53,7 +53,13 @@ export default async function KarpanelConnectionsPage() {
             <p style={{ color: "#5d6476", margin: "0 0 14px", fontSize: 14 }}>
               API anahtarı ya da uygulama kurulumu gerekmez — Shopify&apos;ın kendi webhook sayfasından 4 adımda bağlanır.
             </p>
-            <ShopifySetupForm webhookUrl={status.webhookUrl} keySaved={status.keySaved} shopDomain={status.shopDomain} />
+            {status.setupError ? (
+              <p className="kp-sub" style={{ margin: 0, color: "#d93d52" }}>
+                Webhook adresi oluşturulamadı: {status.setupError} — sayfayı yenile, sürerse bize yaz.
+              </p>
+            ) : (
+              <ShopifySetupForm webhookUrl={status.webhookUrl} keySaved={status.keySaved} shopDomain={status.shopDomain} />
+            )}
           </>
         )}
         <p className="kp-sub" style={{ margin: "12px 0 0" }}>

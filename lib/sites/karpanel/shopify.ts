@@ -129,6 +129,8 @@ export interface ShopifyStatus {
   lastSyncAt: string | null;
   webhookUrl: string;
   changeUsedThisMonth: boolean;
+  /** Bağlantı kaydı oluşturulamadıysa sebebi; normalde null. */
+  setupError?: string | null;
 }
 
 /** Tenant'ın webhook satırını (ve adresini) garantiler; durumuyla döner. */
@@ -162,12 +164,23 @@ export async function getShopifyStatus(tenantId: string): Promise<ShopifyStatus>
         // 2026-12-05: BURASI eskiden hatayı yutup, veritabanında KARŞILIĞI
         // OLMAYAN bir hook_token ile sahte bir webhook adresi gösteriyordu.
         // Müşteri o adresi Shopify'a yapıştırıyor, sonra imzalama anahtarı
-        // "webhook adresin oluşmamış" diye reddediliyordu. Sessiz kalma:
-        // kaydı oluşturamadıysak bunu söyle.
+        // "webhook adresin oluşmamış" diye reddediliyordu.
+        //
+        // Çözüm sessiz kalmamak, ama SAYFAYI ÇÖKERTMEK de değil: önce
+        // throw ediyordum, bu bütün Bağlantılar sayfasını düşürüyordu.
+        // Artık adres yerine boş dönüp hatayı bildiriyoruz; sayfa açılır,
+        // kullanıcı sorunun ne olduğunu görür.
         console.error("[karpanel/shopify] bağlantı kaydı oluşturulamadı:", insertError?.message ?? insertError);
-        throw new Error(
-          `Shopify bağlantı kaydı oluşturulamadı: ${insertError?.message ?? "bilinmeyen hata"}`,
-        );
+        return {
+          connected: false,
+          keySaved: false,
+          canBackfill: false,
+          shopDomain: null,
+          lastSyncAt: null,
+          webhookUrl: "",
+          changeUsedThisMonth: false,
+          setupError: insertError?.message ?? "Bağlantı kaydı oluşturulamadı.",
+        };
       }
       conn = retried;
     }
@@ -181,6 +194,7 @@ export async function getShopifyStatus(tenantId: string): Promise<ShopifyStatus>
     lastSyncAt: conn.last_sync_at,
     webhookUrl: `${KARDAYIM_ORIGIN}/api/webhooks/shopify?hook=${conn.hook_token}`,
     changeUsedThisMonth: (change?.cnt ?? 0) >= 1,
+    setupError: null,
   };
 }
 
