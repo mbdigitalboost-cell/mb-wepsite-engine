@@ -2,6 +2,7 @@ import { createKarpanelDataClient, loadKarpanelSession } from "@/lib/sites/karpa
 import { formatTry, parseKarpanelPricing, singleAnalysisPrice } from "@/lib/sites/karpanel/pricing";
 import { karpanelMarketLabel } from "@/lib/sites/karpanel/markets";
 import { AnalysisRequestForm } from "./request-form";
+import { PanelEmpty } from "../empty";
 
 /**
  * [karpanel] Pazar Radarı — rakip/ürün analizi talebi.
@@ -182,7 +183,10 @@ export default async function KarpanelMarketRadarPage() {
       <div className="kp-panelbox" style={{ overflowX: "auto" }}>
         <h2>Taleplerin</h2>
         {requests.length === 0 ? (
-          <p style={{ color: "#5d6476", margin: 0 }}>Henüz talep yok — ilk analizini yukarıdan iste.</p>
+          <PanelEmpty title="Henüz analiz istemedin.">
+            Yukarıdan bir ürün ve pazar seç; rakipler, fiyat aralığı ve talebin ne durumda olduğu çıkarılıp buraya
+            düşsün. İstediğin analizler burada listelenir.
+          </PanelEmpty>
         ) : (
           <table className="kp-table" style={{ minWidth: 720 }}>
             <thead>

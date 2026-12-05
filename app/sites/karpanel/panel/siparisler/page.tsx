@@ -133,7 +133,7 @@ export default async function KarpanelOrdersPage() {
 
       <div className="kp-panelbox kp-tablebox">
         {rows.length === 0 ? (
-          <div className="kp-empty">
+          <div className="kp-boxempty">
             <b>Henüz sipariş yok.</b>
             <p>
               Mağazanı bağladıysan ilk sipariş geldiğinde buraya kendiliğinden düşer. Beklemek istemiyorsan elle de

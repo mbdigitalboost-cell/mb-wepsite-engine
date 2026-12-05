@@ -1,5 +1,6 @@
 import { createKarpanelDataClient, loadKarpanelSession } from "@/lib/sites/karpanel/auth";
 import { StockMoveForm } from "./stock-form";
+import { PanelEmpty } from "../empty";
 
 /**
  * [karpanel] Stok — hareket defteri modeli.
@@ -46,7 +47,9 @@ export default async function KarpanelStockPage() {
       <div className="kp-panelbox">
         <h2>Hareket işle</h2>
         {products.length === 0 ? (
-          <p style={{ color: "#5d6476", margin: 0 }}>Önce <a href="/panel/urunler" style={{ fontWeight: 600 }}>Ürünler</a>&apos;den ürün ekle.</p>
+          <PanelEmpty title="Önce ürünlerin gerekiyor." actions={[{ href: "/panel/urunler", label: "Ürünlere git", primary: true }]}>
+            Stok hareketi bir ürüne işlenir. Mağazan bağlıysa ürünleri tek tuşla çekebilirsin.
+          </PanelEmpty>
         ) : (
           <StockMoveForm products={products.map((product) => ({ id: product.id, name: product.name }))} />
         )}
@@ -55,7 +58,9 @@ export default async function KarpanelStockPage() {
       <div className="kp-panelbox" style={{ overflowX: "auto" }}>
         <h2>Güncel stok</h2>
         {products.length === 0 ? (
-          <p style={{ color: "#5d6476", margin: 0 }}>Ürün yok.</p>
+          <PanelEmpty title="Gösterilecek stok yok." actions={[{ href: "/panel/urunler", label: "Ürünlere git" }]}>
+            Ürünlerin geldiğinde güncel stok burada hareketlerden hesaplanır.
+          </PanelEmpty>
         ) : (
           <table className="kp-table" style={{ minWidth: 420 }}>
             <thead>
@@ -80,7 +85,10 @@ export default async function KarpanelStockPage() {
       <div className="kp-panelbox" style={{ overflowX: "auto" }}>
         <h2>Son hareketler</h2>
         {moves.length === 0 ? (
-          <p style={{ color: "#5d6476", margin: 0 }}>Henüz hareket yok.</p>
+          <PanelEmpty title="Henüz stok hareketi yok.">
+            Yukarıdan giriş ya da çıkış işlediğinde her hareket burada tarihli olarak durur — yanlış girersen
+            ters hareketle düzeltirsin, kayıt silinmez.
+          </PanelEmpty>
         ) : (
           <table className="kp-table" style={{ minWidth: 480 }}>
             <thead>

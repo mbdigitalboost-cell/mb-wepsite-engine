@@ -1,4 +1,5 @@
 import { createKarpanelDataClient, loadKarpanelSession } from "@/lib/sites/karpanel/auth";
+import { PanelEmpty } from "../empty";
 
 /**
  * [karpanel] Alıcılar — siparişlerden türetilen müşteri listesi.
@@ -79,7 +80,10 @@ export default async function KarpanelBuyersPage() {
 
       <div className="kp-panelbox" style={{ overflowX: "auto" }}>
         {list.length === 0 ? (
-          <p style={{ color: "#5d6476", margin: 0 }}>Henüz alıcı yok — siparişlere müşteri adı/telefonu girdikçe burası dolar.</p>
+          <PanelEmpty title="Henüz alıcı listesi oluşmadı." actions={[{ href: "/panel/siparisler", label: "Siparişlere git" }]}>
+            Alıcılar siparişlerden türetilir: aynı telefon aynı kişi sayılır. Siparişlere müşteri adı ve telefonu
+            girdikçe kimin kaç kez aldığı ve kimin iade ettiği burada birikir.
+          </PanelEmpty>
         ) : (
           <table className="kp-table" style={{ minWidth: 720 }}>
             <thead>

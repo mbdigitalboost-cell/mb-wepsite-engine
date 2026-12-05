@@ -1,6 +1,7 @@
 import { createKarpanelDataClient, loadKarpanelSession } from "@/lib/sites/karpanel/auth";
 import { karpanelPhoneHash, normalizeKarpanelPhone } from "@/lib/sites/karpanel/phone";
 import { CampaignForm, OptoutForm } from "./campaign-forms";
+import { PanelEmpty } from "../empty";
 
 /**
  * [karpanel] Kampanyalar — wa.me ile tek tık WhatsApp kampanyası.
@@ -100,7 +101,9 @@ export default async function KarpanelCampaignsPage({
             <p className="kp-note" style={{ margin: "0 0 14px", whiteSpace: "pre-wrap" }}>{selected.message}</p>
           ) : null}
           {buyerList.length === 0 ? (
-            <p style={{ color: "#5d6476", margin: 0 }}>Telefonu kayıtlı alıcı yok — siparişlere telefon girdikçe liste dolar.</p>
+            <PanelEmpty title="Telefonu kayıtlı alıcın yok." actions={[{ href: "/panel/siparisler", label: "Siparişlere git" }]}>
+              Kampanya gönderebilmek için alıcıların telefonu gerekiyor. Siparişlere telefon girdikçe liste dolar.
+            </PanelEmpty>
           ) : (
             <div style={{ overflowX: "auto" }}>
               <table className="kp-table" style={{ minWidth: 560 }}>

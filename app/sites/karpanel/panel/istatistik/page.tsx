@@ -1,4 +1,5 @@
 import { createKarpanelDataClient, loadKarpanelSession } from "@/lib/sites/karpanel/auth";
+import { PanelEmpty } from "../empty";
 
 /**
  * [karpanel] İstatistik — şehir ve durum kırılımı.
@@ -91,7 +92,9 @@ export default async function KarpanelStatsPage({
       <div className="kp-panelbox" style={{ overflowX: "auto" }}>
         <h2>Şehirler</h2>
         {cityList.length === 0 ? (
-          <p style={{ color: "#5d6476", margin: 0 }}>Bu dönemde sipariş yok.</p>
+          <PanelEmpty title="Bu dönemde sipariş yok.">
+            Şehir kırılımı siparişlerin teslim adresinden çıkar. Dönemi genişlet ya da sipariş geldikçe geri gel.
+          </PanelEmpty>
         ) : (
           <table className="kp-table" style={{ minWidth: 640 }}>
             <thead>

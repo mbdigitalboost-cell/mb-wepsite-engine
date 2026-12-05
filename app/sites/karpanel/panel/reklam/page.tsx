@@ -1,5 +1,6 @@
 import { createKarpanelDataClient, loadKarpanelSession } from "@/lib/sites/karpanel/auth";
 import { AdSpendForm } from "./adspend-form";
+import { PanelEmpty } from "../empty";
 
 /** [karpanel] Reklam harcaması — gün bazlı girilir, kâr motorunda o günden düşer. */
 const TL = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 });
@@ -31,7 +32,10 @@ export default async function KarpanelAdSpendPage() {
       <div className="kp-panelbox">
         <h2>Son girişler</h2>
         {(rows ?? []).length === 0 ? (
-          <p style={{ color: "#5d6476", margin: 0 }}>Henüz harcama girilmedi.</p>
+          <PanelEmpty title="Henüz reklam harcaması girilmedi.">
+            Reklam girilmediği sürece net kâr OLDUĞUNDAN BÜYÜK görünür — en büyük giderin hesaba katılmıyor demektir.
+            Günlük toplamı Meta Reklam Yöneticisi&apos;nden alıp yukarıya yaz.
+          </PanelEmpty>
         ) : (
           <table className="kp-table">
             <thead><tr><th>Tarih</th><th>Kaynak</th><th style={{ textAlign: "right" }}>Tutar</th></tr></thead>

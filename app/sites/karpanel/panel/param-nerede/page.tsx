@@ -1,5 +1,6 @@
 import { createKarpanelDataClient, loadKarpanelSession } from "@/lib/sites/karpanel/auth";
 import { orderProfit, summarize, type ProfitOrderInput } from "@/lib/profit/engine";
+import { PanelEmpty } from "../empty";
 
 /**
  * [karpanel] Param Nerede? — dönem seçimli para akışı.
@@ -133,7 +134,9 @@ export default async function KarpanelMoneyPage({
       <div className="kp-panelbox" style={{ overflowX: "auto" }}>
         <h2>Kanal kırılımı</h2>
         {channelList.length === 0 ? (
-          <p style={{ color: "#5d6476", margin: 0 }}>Bu dönemde sipariş yok.</p>
+          <PanelEmpty title="Bu dönemde sipariş yok.">
+            Kanal kırılımı siparişlerden çıkar. Dönemi genişletmeyi dene.
+          </PanelEmpty>
         ) : (
           <table className="kp-table" style={{ minWidth: 480 }}>
             <thead>

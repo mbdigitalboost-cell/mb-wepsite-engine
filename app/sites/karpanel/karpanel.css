@@ -795,10 +795,13 @@
 .kp-ordertable { min-width: 820px; }
 .kp-ordertable td b.kp-num { font-size: 15px; letter-spacing: -0.01em; }
 
-/* Boş durum: ne olduğunu değil, ne yapılacağını söyler. */
-.kp-empty { padding: 26px 18px 28px; max-width: 58ch; }
-.kp-empty b { display: block; font-size: 16px; margin-bottom: 6px; }
-.kp-empty p { margin: 0; color: var(--kp-mute); font-size: 14.5px; line-height: 1.55; }
+/* Kutu içi boş durum: ne olduğunu değil, ne yapılacağını söyler.
+   Sayfa seviyesindeki kesikli çerçeveli ilk-kullanım kartı (.kp-empty)
+   ile aynı şey DEĞİL: bu bir tablonun/bölümün yerine geçer, o yüzden
+   ortalanmaz ve çerçeve almaz. */
+.kp-boxempty { padding: 4px 0 6px; max-width: 60ch; }
+.kp-boxempty b { display: block; font-size: 16px; margin-bottom: 6px; }
+.kp-boxempty p { margin: 0; color: var(--kp-mute); font-size: 14.5px; line-height: 1.55; }
 .kp-empty-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 
 /* Tablo altı açıklama. */
@@ -922,3 +925,6 @@
   .kp-exp-fields > .kp-exp-f { flex: 1 1 104px; min-width: 104px; max-width: none; }
   .kp-seg { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
 }
+
+/* Tablo kutusunun içinde kenarlardan nefes alsın (o kutunun dolgusu yok). */
+.kp-tablebox > .kp-boxempty { padding: 22px 18px 26px; }

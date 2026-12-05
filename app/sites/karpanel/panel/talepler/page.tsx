@@ -1,5 +1,6 @@
 import { createKarpanelDataClient, loadKarpanelSession } from "@/lib/sites/karpanel/auth";
 import { SupportRequestForm } from "./support-form";
+import { PanelEmpty } from "../empty";
 
 /** [karpanel] Talepler — müşteri yazar, MB cevaplar; geçmiş burada durur. */
 
@@ -35,7 +36,10 @@ export default async function KarpanelSupportPage() {
       <div className="kp-panelbox">
         <h2>Taleplerin</h2>
         {(requests ?? []).length === 0 ? (
-          <p style={{ color: "#5d6476", margin: 0 }}>Henüz talep yok.</p>
+          <PanelEmpty title="Henüz talep açmadın.">
+            Kredi yüklemek, bir özellik istemek ya da takıldığın bir şeyi sormak için yukarıdaki formu kullan.
+            Cevabımız talebin altında görünür.
+          </PanelEmpty>
         ) : (
           <div style={{ display: "grid", gap: 12 }}>
             {(requests ?? []).map((request) => {
