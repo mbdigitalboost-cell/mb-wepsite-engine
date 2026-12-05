@@ -245,8 +245,9 @@ export default async function KarpanelLandingPage() {
           <p className="kp-eyebrow kp-eyebrow-gold">Panele dahil araç</p>
           <h2>Pazar Radarı: rakibini çöz, kreatifini al</h2>
           <p className="kp-sec-lead">
-            Bir rakip sitesi ya da aklındaki ürünün adresini verirsin. Reklam kütüphanesini ve siteyi tarar,
-            tek sayfalık karar raporu çıkarırız: girmeye değer mi, rakip hangi açıları test ediyor, sen nasıl kazanırsın.
+            Bir rakip sitesi ya da aklındaki ürünün adresini verirsin, pazarı seçersin: Türkiye, ABD ya da Avrupa.
+            O pazarın reklam kütüphanesini ve siteyi tarar, tek sayfalık karar raporu çıkarırız: girmeye değer mi,
+            rakip hangi açıları test ediyor, sen nasıl kazanırsın. Hesaplar o pazarın parasıyla, yanında TL karşılığıyla.
           </p>
           <div className="kp-radar-cols">
             <div>

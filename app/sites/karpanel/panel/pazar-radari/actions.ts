@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createKarpanelDataClient, loadKarpanelSession } from "@/lib/sites/karpanel/auth";
 import { KARDAYIM_ORIGIN, sendKardayimEmail } from "@/lib/sites/karpanel/email";
+import { KARPANEL_MARKET_KEYS, karpanelMarketLabel } from "@/lib/sites/karpanel/markets";
 import type { PanelFormState } from "../form-state";
 
 /**
@@ -16,6 +17,9 @@ import type { PanelFormState } from "../form-state";
 const requestSchema = z.object({
   url: z.string().trim().min(8, "Site adresini gir.").max(500),
   kind: z.enum(["deep", "lite"]),
+  // Pazar formdan gelmezse (eski sekme, JS kapalı) varsayılana düşer;
+  // asıl denetim yine sunucuda, request_analysis() içinde.
+  market: z.enum(KARPANEL_MARKET_KEYS).catch("tr"),
 });
 
 export async function requestAnalysisAction(_prev: PanelFormState, formData: FormData): Promise<PanelFormState> {
@@ -23,7 +27,11 @@ export async function requestAnalysisAction(_prev: PanelFormState, formData: For
   if (!session?.tenant || session.lock || session.mustChangePassword) {
     return { error: "Oturum bulunamadı.", success: null };
   }
-  const parsed = requestSchema.safeParse({ url: formData.get("url"), kind: formData.get("kind") ?? "deep" });
+  const parsed = requestSchema.safeParse({
+    url: formData.get("url"),
+    kind: formData.get("kind") ?? "deep",
+    market: formData.get("market") ?? "tr",
+  });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Geçersiz form.", success: null };
 
   const kp = await createKarpanelDataClient();
@@ -31,10 +39,12 @@ export async function requestAnalysisAction(_prev: PanelFormState, formData: For
     p_tenant_id: session.tenant.id,
     p_url: parsed.data.url,
     p_kind: parsed.data.kind,
+    p_market: parsed.data.market,
   });
   if (error) return { error: error.message, success: null };
 
   const result = (data ?? {}) as { cost?: number; cached?: boolean };
+  const marketLabel = karpanelMarketLabel(parsed.data.market);
 
   // Bildirimler (best-effort): müşteriye "alındı", yöneticiye "yeni talep".
   // Yönetici adresi ayarlardan (settings: bildirim.admin_email) okunur.
@@ -44,7 +54,7 @@ export async function requestAnalysisAction(_prev: PanelFormState, formData: For
       subject: "Kârdayım — analiz talebin alındı",
       heading: "Talebin sırada",
       paragraphs: [
-        `${parsed.data.url} için ${parsed.data.kind === "deep" ? "derin" : "Lite"} analiz talebin alındı.`,
+        `${parsed.data.url} için ${marketLabel} pazarında ${parsed.data.kind === "deep" ? "derin" : "Lite"} analiz talebin alındı.`,
         "Raporun hazırlanınca hem panelinde görünecek hem de sana e-posta göndereceğiz.",
       ],
       cta: { label: "Taleplerimi gör", url: `${KARDAYIM_ORIGIN}/panel/pazar-radari` },
@@ -60,6 +70,7 @@ export async function requestAnalysisAction(_prev: PanelFormState, formData: For
       paragraphs: [
         `Mağaza: ${session.tenant.name}`,
         `Adres: ${parsed.data.url}`,
+        `Pazar: ${marketLabel}`,
         `Tür: ${parsed.data.kind === "deep" ? "Derin (kredili)" : "Lite"}`,
         "Panel → Kârdayım → Analiz talepleri kuyruğundan işle.",
       ],
@@ -91,5 +102,5 @@ export async function requestAnalysisAction(_prev: PanelFormState, formData: For
       : result.cached
         ? "Talebin alındı — bu site yakın zamanda analiz edildiği için kredi düşülmedi."
         : `Talebin alındı, ${result.cost ?? 1} kredi düşüldü.`;
-  return { error: null, success: `${note} Raporun hazırlanınca burada görünecek.` };
+  return { error: null, success: `${note} ${marketLabel} pazarı için raporun hazırlanınca burada görünecek.` };
 }

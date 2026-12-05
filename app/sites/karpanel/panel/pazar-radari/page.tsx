@@ -1,5 +1,6 @@
 import { createKarpanelDataClient, loadKarpanelSession } from "@/lib/sites/karpanel/auth";
 import { formatTry, parseKarpanelPricing, singleAnalysisPrice } from "@/lib/sites/karpanel/pricing";
+import { karpanelMarketLabel } from "@/lib/sites/karpanel/markets";
 import { AnalysisRequestForm } from "./request-form";
 
 /**
@@ -47,7 +48,7 @@ export default async function KarpanelMarketRadarPage() {
     kp.from("credit_ledger").select("delta").eq("tenant_id", tenantId),
     kp
       .from("analysis_requests")
-      .select("id, url, kind, status, credit_cost, report_path, admin_note, created_at, completed_at")
+      .select("id, url, kind, market, status, credit_cost, report_path, admin_note, created_at, completed_at")
       .eq("tenant_id", tenantId)
       .order("created_at", { ascending: false })
       .limit(50),
@@ -63,9 +64,10 @@ export default async function KarpanelMarketRadarPage() {
     <div>
       <h1>Pazar Radarı</h1>
       <p className="kp-lead">
-        Rakibinin sitesini ya da aklındaki ürünün adresini ver. Reklam kütüphanesini, siteyi ve pazarı tarayıp sana tek sayfalık
-        bir karar raporu hazırlıyoruz: <b>girmeye değer mi, rakip ne yapıyor, sen nasıl kazanırsın.</b> Sonunda çekime hazır
-        kreatifler de veriyoruz — hook'lar, video senaryoları, reklam metinleri.
+        Rakibinin sitesini ya da aklındaki ürünün adresini ver, <b>hangi pazarda bakacağımızı seç</b> — Türkiye, ABD ya da
+        Avrupa. O pazarın reklam kütüphanesini, siteyi ve rakipleri tarayıp sana tek sayfalık bir karar raporu hazırlıyoruz:
+        <b>girmeye değer mi, rakip ne yapıyor, sen nasıl kazanırsın.</b> Hesaplar o pazarın parasıyla ve vergi/kargo modeliyle
+        yapılır. Sonunda çekime hazır kreatifler de veriyoruz — hook'lar, video senaryoları, reklam metinleri.
       </p>
 
       <div className="kp-kpis">
@@ -182,9 +184,9 @@ export default async function KarpanelMarketRadarPage() {
         {requests.length === 0 ? (
           <p style={{ color: "#5d6476", margin: 0 }}>Henüz talep yok — ilk analizini yukarıdan iste.</p>
         ) : (
-          <table className="kp-table" style={{ minWidth: 640 }}>
+          <table className="kp-table" style={{ minWidth: 720 }}>
             <thead>
-              <tr><th>Tarih</th><th>Adres</th><th>Tür</th><th style={{ textAlign: "right" }}>Kredi</th><th>Durum</th><th>Rapor</th></tr>
+              <tr><th>Tarih</th><th>Adres</th><th>Pazar</th><th>Tür</th><th style={{ textAlign: "right" }}>Kredi</th><th>Durum</th><th>Rapor</th></tr>
             </thead>
             <tbody>
               {requests.map((request) => {
@@ -193,6 +195,7 @@ export default async function KarpanelMarketRadarPage() {
                   <tr key={request.id}>
                     <td className="kp-num">{request.created_at.slice(0, 10)}</td>
                     <td style={{ maxWidth: 260, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{request.url}</td>
+                    <td>{karpanelMarketLabel(request.market)}</td>
                     <td>{request.kind === "deep" ? "Derin" : "Lite"}</td>
                     <td className="kp-num" style={{ textAlign: "right" }}>{request.credit_cost}</td>
                     <td>
