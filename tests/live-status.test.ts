@@ -153,31 +153,55 @@ test("bulunmayan sayfa 500 dönerse de bulgu (404 beklenir)", () => {
   assert.ok(findings[0].detail.includes("404"), findings[0].detail);
 });
 
-test("saas: kök 200 + gerçek 404 → bulgu yok; robots/sitemap için kural yok", () => {
+test("saas: robots+sitemap 200, sayfalar 200, gerçek 404 → bulgu yok", () => {
+  // 2026-12-05: tanıtım sayfası gelince saas aramaya açıldı; artık mağaza ve
+  // kurumsal siteler gibi robots + sitemap denetimine girer.
   const origin = SAAS.canonicalOrigin;
   const findings = statusFindings({
     site: SAAS,
-    robots: { url: `${origin}/robots.txt`, status: 404, finalUrl: `${origin}/robots.txt` },
-    sitemap: { url: `${origin}/sitemap.xml`, status: 404, finalUrl: `${origin}/sitemap.xml` },
-    sitemapPageCount: 0,
-    pages: [ok(`${origin}/`)],
+    robots: ok(`${origin}/robots.txt`),
+    sitemap: ok(`${origin}/sitemap.xml`),
+    sitemapPageCount: 2,
+    pages: [ok(`${origin}/`), ok(`${origin}/uye-ol`)],
     notFound: notFoundPage(origin),
   });
   assert.deepEqual(findings, []);
 });
 
-test("saas: kök 200 değilse bulgu; yumuşak 404 bulgu (panelden farkı: markalı 404 denetlenir)", () => {
+test("saas: sitemap 404 ya da boşsa bulgu (önceden saas'ta bu kural yoktu)", () => {
+  const origin = SAAS.canonicalOrigin;
+  const base = {
+    site: SAAS,
+    robots: ok(`${origin}/robots.txt`),
+    pages: [ok(`${origin}/`)],
+    notFound: notFoundPage(origin),
+  };
+  const missing = statusFindings({
+    ...base,
+    sitemap: { url: `${origin}/sitemap.xml`, status: 404, finalUrl: `${origin}/sitemap.xml` },
+    sitemapPageCount: 0,
+  });
+  assert.equal(missing.length, 1);
+  assert.ok(missing[0].detail.includes("sitemap.xml"), missing[0].detail);
+
+  const empty = statusFindings({ ...base, sitemap: ok(`${origin}/sitemap.xml`), sitemapPageCount: 0 });
+  assert.equal(empty.length, 1);
+  assert.ok(empty[0].detail.includes("0 sayfa"), empty[0].detail);
+});
+
+test("saas: sayfa 200 değilse ve yumuşak 404'te bulgu", () => {
   const origin = SAAS.canonicalOrigin;
   const base = {
     site: SAAS,
     robots: ok(`${origin}/robots.txt`),
     sitemap: ok(`${origin}/sitemap.xml`),
-    sitemapPageCount: 0,
+    sitemapPageCount: 1,
     notFound: notFoundPage(origin),
   };
   const broken = statusFindings({ ...base, pages: [{ url: `${origin}/`, status: 500, finalUrl: `${origin}/` }] });
   assert.equal(broken.length, 1);
   assert.ok(broken[0].detail.includes("500"), broken[0].detail);
+
   const soft404 = statusFindings({
     ...base,
     pages: [ok(`${origin}/`)],

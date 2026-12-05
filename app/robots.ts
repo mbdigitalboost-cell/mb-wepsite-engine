@@ -12,13 +12,26 @@ import { getCurrentSite } from "@/lib/sites/current";
 export default function robots(): MetadataRoute.Robots {
   const site = getCurrentSite();
 
-  if (site.kind === "panel" || site.kind === "saas") {
-    // saas: uygulamanın kendisi (giriş ekranı) indekslenmez; herkese açık
-    // satış sayfası geldiğinde bu kural o siteye göre açılır.
+  if (site.kind === "panel") {
     return { rules: [{ userAgent: "*", disallow: "/" }] };
   }
 
   const sitemap = `${site.canonicalOrigin}/sitemap.xml`;
+
+  if (site.kind === "saas") {
+    // 2026-12-05 — tanıtım sayfası yayına girdi, arama açıldı (kullanıcı
+    // kararı: "satış sayfası yapınca Search Console'u yaparız").
+    // Açık olan: tanıtım (/) ve üyelik (/uye-ol).
+    // Kapalı olan: uygulamanın kendisi ve API.
+    // Giriş + şifre sayfaları BİLEREK disallow edilmez: oraya sayfanın
+    // kendi noindex etiketi konuldu, tarayıcının o etiketi okuyabilmesi
+    // için adresin taranabilir kalması gerekir (disallow edilen sayfada
+    // noindex görülmez, adres yine de aramada görünebilir).
+    return {
+      rules: [{ userAgent: "*", allow: "/", disallow: ["/panel", "/api/"] }],
+      sitemap,
+    };
+  }
 
   if (site.kind === "store") {
     // Faz 29 — temiz adresler: mağaza sitenin kökünde.

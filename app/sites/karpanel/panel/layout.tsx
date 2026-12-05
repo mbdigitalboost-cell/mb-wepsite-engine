@@ -11,6 +11,9 @@ import { PanelNav } from "./panel-nav";
  * kapalı / demosu bitmiş) → kilit ekranı; açıkken kenar menü + içerik.
  */
 
+/** Uygulamanın kendisi aramaya kapalı (robots.txt'te de disallow). */
+export const metadata = { robots: { index: false, follow: false } };
+
 const LOCK_TEXT: Record<KarpanelLock, { title: string; body: string }> = {
   pending: {
     title: "Başvurun alındı 🎉",

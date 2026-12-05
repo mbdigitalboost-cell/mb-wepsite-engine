@@ -8,6 +8,9 @@ import { KarpanelLoginForm } from "../login-form";
  * 2026-12-05'e kadar bu ekran sitenin KÖKÜNDEYDİ; kök artık tanıtım
  * sayfası (kullanıcı isteği: "giriş ekranında tanıtım için sayfa olsun").
  */
+/** Giriş ekranı aramada çıkmaz; robots.txt'te disallow DEĞİL ki bu etiket okunabilsin. */
+export const metadata = { title: "Giriş yap", robots: { index: false, follow: true } };
+
 export default async function KarpanelLoginPage() {
   const supabase = await createSupabaseServerClient();
   const {

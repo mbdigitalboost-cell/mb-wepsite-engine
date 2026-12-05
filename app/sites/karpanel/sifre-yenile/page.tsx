@@ -1,6 +1,6 @@
 import { ResetPasswordForm } from "./reset-form";
 
-export const metadata = { title: "Yeni şifre belirle" };
+export const metadata = { title: "Yeni şifre belirle", robots: { index: false, follow: true } };
 
 /** [karpanel] E-postadaki bağlantıdan gelinen şifre yenileme sayfası. */
 export default async function KarpanelResetPasswordPage({

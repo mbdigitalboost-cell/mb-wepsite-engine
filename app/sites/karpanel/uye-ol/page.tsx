@@ -9,6 +9,13 @@ import { KarpanelSignupForm } from "./signup-form";
  * Fiyatlar settings'ten sunucuda okunur (ziyaretçi anon olduğu için
  * service role ile; bkz. pricing-server.ts) ve forma prop olarak verilir.
  */
+/** Üyelik sayfası herkese açık ve aramaya AÇIK (sitemap'te listelenir). */
+export const metadata = {
+  title: "Üye ol",
+  description:
+    "Kârdayım'a üye ol, mağazanı bağla ve sipariş başına gerçek net kârını ücretsiz denemeyle gör.",
+};
+
 export default async function KarpanelSignupPage() {
   const supabase = await createSupabaseServerClient();
   const {

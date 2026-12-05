@@ -13,8 +13,10 @@ import "./karpanel.css";
 export const metadata: Metadata = {
   title: { absolute: "Kârdayım — e-ticaretin kâr paneli", template: "%s | Kârdayım" },
   description: "E-ticaret satıcıları için sipariş bazlı net kâr takibi. Bir MB Digital Boost ürünüdür.",
-  // Faz 1: uygulama ön izlemesi; robots.ts zaten bütün siteyi kapatıyor.
-  robots: { index: false, follow: false },
+  // 2026-12-05: tanıtım sayfası yayına girince arama açıldı. Segment
+  // genelindeki noindex KALKTI; artık her sayfa kendi kararını söylüyor:
+  // açık olan / ve /uye-ol, kapalı olan /giris, şifre sayfaları ve /panel
+  // (her birinin kendi dosyasında robots: { index: false }).
   // Marka paketi: public/sites/karpanel (Bilal'in hazırladığı set, 2026-11-30).
   // İsim değişirse yalnız bu dosyalar + displayName güncellenir.
   // Yalnız PNG: proxy matcher'ı png'leri middleware'e sokmaz, .ico ise saas

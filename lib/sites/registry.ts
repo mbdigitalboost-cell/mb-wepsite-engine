@@ -68,6 +68,14 @@ export interface SiteDefinition {
    * kırılır ve yolu buraya yazmayı söyler. Yoksa boş dizi.
    */
   sharedBuildInputs: readonly string[];
+  /**
+   * 2026-12-05 — sitemap'e girecek SABİT herkese açık yollar ("/" ile başlar).
+   * Sayfaları veritabanından değil koddan gelen siteler (saas) için; mağaza ve
+   * Petra kendi üreticilerini kullanır. Ortak app/sitemap.ts hiçbir site adını
+   * sabit kodlamasın diye buradan okunur (SITE_IZOLASYON.md §5).
+   * Boş ya da tanımsız → o sitenin sitemap'i boş kalır.
+   */
+  staticSitemapPaths?: readonly string[];
 }
 
 export const SITES: readonly SiteDefinition[] = [
@@ -156,6 +164,9 @@ export const SITES: readonly SiteDefinition[] = [
     // app/api/jobs/daily/route.ts diğer sitelerde de sunulur (cron, saas dışında no-op); dinamik
     // import ettiği Kârdayım dosyaları oralarda çalışmaz, o yüzden yalnız rota dosyası girdi sayılır.
     sharedBuildInputs: ["public/sites/karpanel/**", "app/api/jobs/daily/route.ts"],
+    // Aramaya açık olanlar: tanıtım ve üyelik. Uygulamanın kendisi (/panel),
+    // giriş ve şifre sayfaları noindex, sitemap'e GİRMEZ.
+    staticSitemapPaths: ["/", "/uye-ol"],
   },
 ];
 
