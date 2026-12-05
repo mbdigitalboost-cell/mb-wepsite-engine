@@ -119,9 +119,9 @@ export default async function KarpanelLandingPage() {
       {/* ---- Hero ---- */}
       <section className="kp-hero">
         <div className="kp-hero-in">
-          <p className="kp-eyebrow">E-ticaret kâr paneli</p>
           <h1>
-            Ciron belli. Peki <em>elinde ne kalıyor?</em>
+            <span className="kp-h1-a">Ciron belli.</span>
+            <span className="kp-h1-b">Peki elinde ne kalıyor?</span>
           </h1>
           <p className="kp-hero-sub">
             Kârdayım; Shopify siparişlerini, kargo durumunu ve Meta reklam harcamanı tek yerde birleştirir.
@@ -133,27 +133,34 @@ export default async function KarpanelLandingPage() {
             </a>
             <a className="kp-lbtn kp-lbtn-lg" href="/giris">Giriş yap</a>
           </div>
-          <p className="kp-hero-note">Kart istemiyoruz · Deneme kendiliğinden ücrete dönmez · Kurulum birkaç dakika</p>
+          <ul className="kp-hero-facts">
+            <li>Kart istemiyoruz</li>
+            <li>Deneme kendiliğinden ücrete dönmez</li>
+            <li>Kurulum birkaç dakika</li>
+          </ul>
         </div>
 
-        {/* Ürünün ne yaptığını tek bakışta anlatan temsili kâr kartı. */}
-        <div className="kp-hero-card" aria-hidden="true">
-          <div className="kp-hc-top">
-            <span>Sipariş #1482</span>
-            <span className="kp-hc-pill">Teslim edildi</span>
+        {/* Ürünün ne yaptığını tek bakışta anlatan temsili kâr kartı.
+            Arkadaki iki katman "her sipariş böyle açılır" demek için var. */}
+        <div className="kp-hero-stack" aria-hidden="true">
+          <div className="kp-hero-card">
+            <div className="kp-hc-top">
+              <span className="kp-hc-no">Sipariş #1482</span>
+              <span className="kp-hc-pill">Teslim edildi</span>
+            </div>
+            <div className="kp-hc-rows">
+              <div className="kp-hc-in"><span>Satış</span><b>1.499 ₺</b></div>
+              <div><span>Ürün maliyeti</span><b className="kp-neg">−350 ₺</b></div>
+              <div><span>Kargo</span><b className="kp-neg">−70 ₺</b></div>
+              <div><span>Kapıda ödeme komisyonu</span><b className="kp-neg">−55 ₺</b></div>
+              <div><span>Reklam payı</span><b className="kp-neg">−310 ₺</b></div>
+            </div>
+            <div className="kp-hc-net">
+              <span>Net kâr</span>
+              <b>714 <i>₺</i></b>
+            </div>
+            <p className="kp-hc-foot">Panelde her sipariş böyle açılır — tahmin değil, bağladığın verilerden.</p>
           </div>
-          <div className="kp-hc-rows">
-            <div><span>Satış</span><b>1.499 ₺</b></div>
-            <div><span>Ürün maliyeti</span><b className="kp-neg">−350 ₺</b></div>
-            <div><span>Kargo</span><b className="kp-neg">−70 ₺</b></div>
-            <div><span>Kapıda ödeme komisyonu</span><b className="kp-neg">−55 ₺</b></div>
-            <div><span>Reklam payı</span><b className="kp-neg">−310 ₺</b></div>
-          </div>
-          <div className="kp-hc-net">
-            <span>Net kâr</span>
-            <b>714 ₺</b>
-          </div>
-          <p className="kp-hc-foot">Panelde her sipariş böyle açılır — tahmin değil, bağladığın verilerden.</p>
         </div>
       </section>
 
@@ -327,7 +334,8 @@ export default async function KarpanelLandingPage() {
             <a href="#fiyat">Fiyat</a>
           </nav>
           <a className="kp-mbb" href="https://www.instagram.com/mbdigitalboost/" target="_blank" rel="noopener">
-            Bir <b>MB Digital Boost</b> ürünüdür · @mbdigitalboost
+            <span>Bir <b>MB Digital Boost</b> ürünüdür</span>
+            <small>@mbdigitalboost</small>
           </a>
         </div>
       </footer>
