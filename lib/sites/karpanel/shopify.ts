@@ -89,12 +89,34 @@ export async function getShopifyStatus(tenantId: string): Promise<ShopifyStatus>
     .maybeSingle();
   if (!conn) {
     const hookToken = `kd_${randomBytes(15).toString("hex")}`;
-    const { data: created } = await kp
+    const { data: created, error: insertError } = await kp
       .from("connections")
       .insert({ tenant_id: tenantId, provider: "shopify", hook_token: hookToken, status: "pending" })
       .select("hook_token, shop_domain, status, last_sync_at, webhook_secret, access_token")
       .single();
-    conn = created ?? { hook_token: hookToken, shop_domain: null, status: "pending", last_sync_at: null, webhook_secret: null, access_token: null };
+    if (created) {
+      conn = created;
+    } else {
+      // Araya başka bir istek girmiş olabilir (aynı anda iki sekme): tekrar oku.
+      const { data: retried } = await kp
+        .from("connections")
+        .select("hook_token, shop_domain, status, last_sync_at, webhook_secret, access_token")
+        .eq("tenant_id", tenantId)
+        .eq("provider", "shopify")
+        .maybeSingle();
+      if (!retried) {
+        // 2026-12-05: BURASI eskiden hatayı yutup, veritabanında KARŞILIĞI
+        // OLMAYAN bir hook_token ile sahte bir webhook adresi gösteriyordu.
+        // Müşteri o adresi Shopify'a yapıştırıyor, sonra imzalama anahtarı
+        // "webhook adresin oluşmamış" diye reddediliyordu. Sessiz kalma:
+        // kaydı oluşturamadıysak bunu söyle.
+        console.error("[karpanel/shopify] bağlantı kaydı oluşturulamadı:", insertError?.message ?? insertError);
+        throw new Error(
+          `Shopify bağlantı kaydı oluşturulamadı: ${insertError?.message ?? "bilinmeyen hata"}`,
+        );
+      }
+      conn = retried;
+    }
   }
   const { data: change } = await kp.from("conn_changes").select("cnt").eq("tenant_id", tenantId).eq("month", month).maybeSingle();
   return {
