@@ -67,7 +67,7 @@ export default async function KarpanelStatsPage({
 
   return (
     <div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+      <div className="kp-pagehead">
         <div>
           <h1>İstatistik</h1>
           <p className="kp-lead">Hangi şehir teslim alıyor, hangisi iade yiyor — reklam hedeflemeni buna göre ayarla.</p>

@@ -934,3 +934,6 @@
 .kp-headline { display: grid; grid-template-columns: minmax(300px, 1.1fr) 1fr; gap: 14px; margin-top: 18px; align-items: start; }
 @media (max-width: 820px) { .kp-headline { grid-template-columns: 1fr; } }
 .kp-headline .kp-calc-mini { grid-template-columns: 1fr 1fr; align-content: start; }
+
+/* Başlığın sağındaki dönem seçimi gibi buton grupları. */
+.kp-pagehead > div:last-child:not(:first-child) { display: flex; flex-wrap: wrap; gap: 6px; }

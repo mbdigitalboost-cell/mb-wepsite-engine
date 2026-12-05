@@ -95,7 +95,7 @@ export default async function KarpanelMoneyPage({
 
   return (
     <div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+      <div className="kp-pagehead">
         <div>
           <h1>Param Nerede?</h1>
           <p className="kp-lead">Kâr görünüyor ama hesapta yok mu? Paranın kesinleşen, yoldaki ve kaybedilen kısımları burada.</p>
