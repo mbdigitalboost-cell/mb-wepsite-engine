@@ -36,9 +36,13 @@ export default async function KarpanelOverviewPage() {
   ]);
 
   const orders = ordersResult.data ?? [];
+  const orderIds = new Set(orders.map((order) => order.id));
   const costByOrder = new Map<string, number>();
+  // Maliyeti girilmemiş kalem, o siparişin kârını OLDUĞUNDAN BÜYÜK gösterir.
+  const ordersMissingCost = new Set<string>();
   for (const item of itemsResult.data ?? []) {
     costByOrder.set(item.order_id, (costByOrder.get(item.order_id) ?? 0) + Number(item.qty) * Number(item.unit_cost));
+    if (!(Number(item.unit_cost) > 0) && orderIds.has(item.order_id)) ordersMissingCost.add(item.order_id);
   }
   const adsByDay = new Map<string, number>();
   for (const ad of adsResult.data ?? []) {
@@ -80,13 +84,53 @@ export default async function KarpanelOverviewPage() {
       <h1>Genel bakış</h1>
       <p className="kp-lead">Son 30 gün — teslim edilmemiş siparişlerin olduğu günler soluk (tahmini) çizilir.</p>
 
-      <div className="kp-kpis">
-        <div className="kp-kpi"><div className="l">Bugün net</div><div className={`v ${(today?.net ?? 0) < 0 ? "kp-neg" : "kp-pos"}`}>{money(today?.net ?? 0)}</div></div>
-        <div className="kp-kpi"><div className="l">Son 7 gün net</div><div className={`v ${net7 < 0 ? "kp-neg" : "kp-pos"}`}>{money(net7)}</div></div>
-        <div className="kp-kpi"><div className="l">30 gün net</div><div className={`v ${t.net < 0 ? "kp-neg" : "kp-pos"}`}>{money(t.net)}</div></div>
-        <div className="kp-kpi"><div className="l">30 gün sipariş</div><div className="v">{t.orders}</div></div>
-        <div className="kp-kpi"><div className="l">Bekleyen kapıda onayı</div><div className="v">{pendingCod}</div></div>
-      </div>
+      {hasData ? (
+        <div className="kp-headline">
+          <div className={`kp-calc-hero${t.net < 0 ? " neg" : ""}`}>
+            <span className="l">Son 30 günde cebinde kalan</span>
+            <b className="v">{money(t.net)}</b>
+            <span className="s">
+              {t.orders} sipariş · {money(t.revenue)} ciro
+            </span>
+          </div>
+          <div className="kp-calc-mini">
+            <div>
+              <span>Bugün</span>
+              <b className={(today?.net ?? 0) < 0 ? "kp-neg" : undefined}>{money(today?.net ?? 0)}</b>
+            </div>
+            <div>
+              <span>Son 7 gün</span>
+              <b className={net7 < 0 ? "kp-neg" : undefined}>{money(net7)}</b>
+            </div>
+            <div>
+              <span>30 gün sipariş</span>
+              <b>{t.orders}</b>
+            </div>
+            <div>
+              <span>Bekleyen kapıda onayı</span>
+              <b>{pendingCod}</b>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {hasData && (ordersMissingCost.size > 0 || adsByDay.size === 0) ? (
+        <div className="kp-costbar warn kp-costbar-act">
+          <div>
+            <b>Buradaki kâr olduğundan büyük görünüyor.</b>
+            <span>
+              {ordersMissingCost.size > 0
+                ? `${ordersMissingCost.size} siparişte alış fiyatı girilmemiş ürün var. `
+                : ""}
+              {adsByDay.size === 0 ? "Son 30 günde hiç reklam harcaması girilmemiş — genelde en büyük gider odur. " : ""}
+              Eksikler girilene kadar bu sayı gerçeği göstermiyor.
+            </span>
+          </div>
+          <a className="kp-btn" href={ordersMissingCost.size > 0 ? "/panel/urunler" : "/panel/reklam"}>
+            {ordersMissingCost.size > 0 ? "Maliyetleri gir" : "Reklamı gir"}
+          </a>
+        </div>
+      ) : null}
 
       {!hasData ? (
         <div className="kp-empty">
