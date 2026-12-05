@@ -2,31 +2,39 @@ import type { Metadata } from "next";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { loadPublicKarpanelPricing } from "@/lib/sites/karpanel/pricing-server";
 import { formatTry, singleAnalysisPrice } from "@/lib/sites/karpanel/pricing";
+import { KARPANEL_MARKETS } from "@/lib/sites/karpanel/markets";
 import { LandingNav } from "./landing-nav";
 
 /**
- * [karpanel] Tanıtım (karşılama) sayfası — kullanıcı isteği 2026-12-05:
- * "giriş ekranında tanıtım için sayfa olsun, sağ üstten kayıt ol giriş yap
- * olsun, ana sayfada ne yaptığımızı tanıtsın".
+ * [karpanel] Tanıtım sayfası.
  *
- * Giriş formu artık /giris'te; burası ziyaretçiye ürünü anlatır.
- * Kurallar:
- * - Fiyatlar karpanel.settings'ten (koda sabit yazılmaz); okunamazsa fiyat
- *   bölümü rakamsız görünür, uydurma rakam YAZILMAZ.
- * - Müşteri yorumu / "X mutlu müşteri" gibi sosyal kanıt YOK: ürün yeni,
- *   olmayan kanıtı uydurmayız (rakip analizlerinde eleştirdiğimiz şey bu).
- * - Sahte kıtlık yok; lansman kontenjanı yalnız settings'te varsa ve
- *   gerçekse yazılır.
+ * 2026-12-05 ikinci tur (kullanıcı: "ana sayfada tam neyiz ne değiliz ne
+ * sunuyoruz, biri girdiğinde tamamen neden alması gerektiğine ikna olmalı").
+ * Önceki sürümün eksiği içerikti, biçim değil: ÜRÜNÜ HİÇ GÖSTERMİYORDU ve
+ * Türkiye'ye özel asıl koz olan Red Kalkanı sayfada yoktu.
+ *
+ * Sayfanın argümanı: yabancı kâr takip araçları (TrueProfit, BeProfit,
+ * Lifetimely) kartla peşin ödenen pazarlar için yazılmış; kapıda ödeme
+ * komisyonunu, teslim edilmemeyi, iadenin çift kargosunu bilmiyorlar.
+ * Kapıda ödemeyle çalışan bir satıcı onlarda YANLIŞ kâr görür.
+ *
+ * Kurallar (değişmedi):
+ * - Fiyatlar karpanel.settings'ten; okunamazsa rakam YAZILMAZ.
+ * - Müşteri yorumu / "X mutlu müşteri" / logo duvarı YOK — ürün yeni,
+ *   olmayan kanıt uydurulmaz. Kanıtın yerini ürünün kendisi ve açık
+ *   matematik alır.
+ * - Panel görselleri TEMSİLİ veriyle yeniden çizilir (kullanıcı kararı
+ *   2026-12-05): gerçek müşteri verisi herkese açık sayfaya konmaz.
+ * - Rakip fiyatları [Veri]: kendi sitelerinde/Shopify App Store'da yazan
+ *   başlangıç fiyatları, Aralık 2026. Kaynak sayfanın altında.
  */
 
 const SITE_DESC =
-  "Shopify siparişlerin, kargo durumun ve Meta reklam harcaman tek panelde birleşir; sipariş başına gerçek net kârını hiçbir şey girmeden görürsün.";
+  "Shopify siparişlerin, kargo durumun ve Meta reklam harcaman tek panelde birleşir; sipariş başına gerçek net kârını hiçbir şey girmeden görürsün. Kapıda ödemeyi bilen tek kâr paneli.";
 
 export const metadata: Metadata = {
   title: "Kârdayım — e-ticarette gerçek net kârını gör",
   description: SITE_DESC,
-  // 2026-12-05 arama açıldı: tekil adres (www + kök) ve paylaşım kartı.
-  // metadataBase app/layout.tsx'te registry'nin canonicalOrigin'i.
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
@@ -45,68 +53,36 @@ export const metadata: Metadata = {
   },
 };
 
-const STEPS: { n: string; title: string; detail: string }[] = [
+const STEPS: { title: string; detail: string }[] = [
   {
-    n: "1",
     title: "Mağazanı bağla",
     detail:
-      "Shopify'da Ayarlar → Bildirimler → Webhook'lar'a panelin verdiği adresi yapıştır. API anahtarı, uygulama kurulumu yok. Siparişler o andan sonra kendiliğinden düşer.",
+      "Shopify'da Ayarlar → Bildirimler → Webhook'lar'a panelin verdiği adresi yapıştır. API anahtarı yok, uygulama kurulumu yok. Siparişler o andan sonra kendiliğinden düşer.",
   },
   {
-    n: "2",
     title: "Kargo ve reklamı tak",
     detail:
       "Basit Kargo webhook'u teslim ve iadeleri kesinleştirir. Meta erişim belirtecini bir kez yapıştırırsın, reklam harcaman her sabah kendiliğinden gelir.",
   },
   {
-    n: "3",
-    title: "Kârını izle",
+    title: "Ürün maliyetini bir kez gir",
     detail:
-      "Ürün maliyetini bir kez girersin. Gerisi otomatik: sipariş başına net kâr, iadenin çift kargo yükü, kapıda ödeme komisyonu — hepsi hesaplanmış.",
-  },
-];
-
-const FEATURES: { title: string; detail: string }[] = [
-  {
-    title: "Sipariş başına gerçek kâr",
-    detail:
-      "Ciro değil, elinde kalan. Ürün maliyeti, kargo, komisyon ve reklam payı düşülmüş haliyle her siparişin yanında.",
-  },
-  {
-    title: "İade ve teslim edilmeme dahil",
-    detail:
-      "Kapıda ödemenin asıl kamburu bu. İade çift kargo olarak yazılır, teslim edilmemiş sipariş tahmini işaretlenir — kâr şişmez.",
-  },
-  {
-    title: "Reklam harcaması otomatik",
-    detail:
-      "Meta harcaman her sabah panele düşer. Hangi günün kârı reklamı karşıladı, hangisi karşılamadı — tek bakışta.",
-  },
-  {
-    title: "Kargo durumu kendiliğinden",
-    detail:
-      "Teslim edildi, iade döndü, yolda. Basit Kargo bildirince sipariş kendiliğinden güncellenir; sen tablo doldurmazsın.",
-  },
-  {
-    title: "Stok ve ürün maliyeti",
-    detail:
-      "Ürün başına alış ve paketleme maliyeti. SKU eşleşince sipariş kalemleri maliyeti kendiliğinden alır.",
-  },
-  {
-    title: "Mağazan sana özel",
-    detail:
-      "Her müşteri yalnız kendi verisini görür. Veriler sunucuda mağaza kimliğiyle ayrılır; başka mağazaya gösterilmez.",
+      "Gerisi otomatik. Excel'den toplu da yükleyebilirsin. Bu adımdan sonra tablo doldurmak diye bir iş kalmıyor.",
   },
 ];
 
 const FAQ: { q: string; a: string }[] = [
   {
-    q: "Shopify kullanmıyorum, olur mu?",
-    a: "Siparişleri elle de girebilirsin; WhatsApp'tan gelen siparişler için hızlı form var. Şu an otomatik bağlantı Shopify için hazır.",
+    q: "Zaten Excel tutuyorum, farkı ne?",
+    a: "Excel'de iade geri yazılmaz, teslim edilmemiş sipariş satılmış sayılır ve reklam harcaması gün bazlı kalır. Üçü birden kârı olduğundan büyük gösterir. Kârdayım bunları sipariş bazında eşleştirir ve sen hiçbir şey girmeden günceller.",
   },
   {
-    q: "Kurulum ne kadar sürüyor?",
-    a: "Shopify bağlantısı dört adım, birkaç dakika. Ürün maliyetlerini girmek mağazanın büyüklüğüne göre değişir; Excel'den toplu yükleyebilirsin.",
+    q: "TrueProfit gibi yabancı uygulamalar var, onlar olmaz mı?",
+    a: "Kartla peşin ödeyen pazarlar için iyi araçlar. Ama kapıda ödeme komisyonunu, teslim edilmeyen siparişi ve iadenin çift kargo yükünü hesaplamıyorlar; Basit Kargo'yu da bilmiyorlar. Kapıda ödemeyle çalışıyorsan orada gördüğün kâr yanlış olur.",
+  },
+  {
+    q: "Shopify kullanmıyorum, olur mu?",
+    a: "Siparişleri elle de girebilirsin; WhatsApp'tan gelen siparişler için hızlı form var. Şu an otomatik bağlantı Shopify için hazır.",
   },
   {
     q: "Reklam hesabıma erişiyor musunuz?",
@@ -114,12 +90,31 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Verilerim ne oluyor?",
-    a: "Kendi veritabanımızda, mağazana özel tutulur. Başka müşteriye gösterilmez, satılmaz. İstersen hesabını kapatırız.",
+    a: "Kendi veritabanımızda, mağazana özel tutulur. Başka müşteriye gösterilmez, satılmaz. Red Kalkanı havuzunda bile ham telefon numarası durmaz — yalnız şifrelenmiş izi. İstersen hesabını kapatırız.",
   },
   {
     q: "Taahhüt var mı?",
-    a: "Yok. Abonelik aylık, otomatik çekim yapılmaz; istediğin zaman durdurursun.",
+    a: "Yok. Abonelik aylık, otomatik çekim yapılmaz, istediğin zaman durdurursun. Deneme süresi kendiliğinden ücrete dönmez — kart istemiyoruz.",
   },
+];
+
+/** Rakip fiyatları [Veri] — Aralık 2026, kendi sitelerindeki başlangıç paketi. */
+const RIVALS: { name: string; price: string }[] = [
+  { name: "TrueProfit", price: "$35 / ay" },
+  { name: "BeProfit", price: "$49 / ay" },
+  { name: "Lifetimely", price: "$149 / ay" },
+];
+
+const COMPARE: { feature: string; us: boolean; them: boolean; note?: string }[] = [
+  { feature: "Sipariş başına net kâr", us: true, them: true },
+  { feature: "Reklam harcamasını otomatik çeker", us: true, them: true },
+  { feature: "Kapıda ödeme komisyonu", us: true, them: false },
+  { feature: "Teslim edilmeyen sipariş kârdan düşer", us: true, them: false },
+  { feature: "İade = çift kargo", us: true, them: false },
+  { feature: "Basit Kargo bağlantısı", us: true, them: false },
+  { feature: "Kapıda ödeme reddi havuzu", us: true, them: false, note: "Red Kalkanı" },
+  { feature: "Rakip analizi ve kreatif paketi", us: true, them: false, note: "Pazar Radarı" },
+  { feature: "Türkçe panel, TL, Türk muhasebesi", us: true, them: false },
 ];
 
 export default async function KarpanelLandingPage() {
@@ -136,7 +131,7 @@ export default async function KarpanelLandingPage() {
     <div className="kp-land">
       <LandingNav signedIn={Boolean(user)} />
 
-      {/* ---- Hero ---- */}
+      {/* ---- Hero: ürünün kendisi ---- */}
       <section className="kp-hero">
         <div className="kp-hero-in">
           <h1>
@@ -147,11 +142,14 @@ export default async function KarpanelLandingPage() {
             Kârdayım; Shopify siparişlerini, kargo durumunu ve Meta reklam harcamanı tek yerde birleştirir.
             Sipariş başına gerçek net kârını, sen hiçbir tablo doldurmadan gösterir.
           </p>
+          <p className="kp-hero-wedge">
+            Kapıda ödemeyi hesaba katan <b>tek</b> kâr paneli.
+          </p>
           <div className="kp-hero-cta">
             <a className="kp-lbtn kp-lbtn-pri kp-lbtn-lg" href="/uye-ol">
               {pricing.demoDays} gün ücretsiz dene
             </a>
-            <a className="kp-lbtn kp-lbtn-lg" href="/giris">Giriş yap</a>
+            <a className="kp-lbtn kp-lbtn-lg" href="#urun">Önce panele bak</a>
           </div>
           <ul className="kp-hero-facts">
             <li>Kart istemiyoruz</li>
@@ -160,28 +158,38 @@ export default async function KarpanelLandingPage() {
           </ul>
         </div>
 
-        {/* Ürünün ne yaptığını tek bakışta anlatan temsili kâr kartı.
-            Arkadaki iki katman "her sipariş böyle açılır" demek için var. */}
-        <div className="kp-hero-stack" aria-hidden="true">
-          <div className="kp-hero-card">
-            <div className="kp-hc-top">
-              <span className="kp-hc-no">Sipariş #1482</span>
-              <span className="kp-hc-pill">Teslim edildi</span>
+        {/* Panelin kendisi — temsili veriyle yeniden çizildi. */}
+        <div className="kp-win" aria-hidden="true">
+          <div className="kp-win-bar"><i /><i /><i /><span>Kârdayım · Sipariş #1482</span></div>
+          <div className="kp-win-body">
+            <nav className="kp-win-side">
+              <b>Kârdayım</b>
+              <span className="on">Siparişler</span>
+              <span>Param Nerede?</span>
+              <span>Red Kalkanı</span>
+              <span>Pazar Radarı</span>
+              <span>İstatistik</span>
+            </nav>
+            <div className="kp-win-main">
+              <div className="kp-hc-top">
+                <span className="kp-hc-no">Sipariş #1482 · Ankara</span>
+                <span className="kp-hc-pill">Teslim edildi</span>
+              </div>
+              <div className="kp-hc-rows">
+                <div className="kp-hc-in"><span>Satış</span><b>1.499 ₺</b></div>
+                <div><span>Ürün maliyeti</span><b className="kp-neg">−350 ₺</b></div>
+                <div><span>Kargo</span><b className="kp-neg">−70 ₺</b></div>
+                <div><span>Kapıda ödeme komisyonu</span><b className="kp-neg">−55 ₺</b></div>
+                <div><span>Reklam payı</span><b className="kp-neg">−310 ₺</b></div>
+              </div>
+              <div className="kp-hc-net">
+                <span>Net kâr</span>
+                <b>714 <i>₺</i></b>
+              </div>
             </div>
-            <div className="kp-hc-rows">
-              <div className="kp-hc-in"><span>Satış</span><b>1.499 ₺</b></div>
-              <div><span>Ürün maliyeti</span><b className="kp-neg">−350 ₺</b></div>
-              <div><span>Kargo</span><b className="kp-neg">−70 ₺</b></div>
-              <div><span>Kapıda ödeme komisyonu</span><b className="kp-neg">−55 ₺</b></div>
-              <div><span>Reklam payı</span><b className="kp-neg">−310 ₺</b></div>
-            </div>
-            <div className="kp-hc-net">
-              <span>Net kâr</span>
-              <b>714 <i>₺</i></b>
-            </div>
-            <p className="kp-hc-foot">Panelde her sipariş böyle açılır — tahmin değil, bağladığın verilerden.</p>
           </div>
         </div>
+        <p className="kp-hero-cap">Panel ekranı, temsili siparişle. Kendi panelinde her sipariş böyle açılır.</p>
       </section>
 
       {/* ---- Sorun ---- */}
@@ -203,52 +211,111 @@ export default async function KarpanelLandingPage() {
             </div>
           </div>
           <p className="kp-sec-note">
-            Kârdayım bu üçünü de hesaba katar. Teslim edilmemiş siparişin kârını &quot;~&quot; ile tahmini gösterir, kesinleşince günceller.
+            Kârdayım bu üçünü de hesaba katar. Teslim edilmemiş siparişin kârını "~" ile tahmini gösterir, kesinleşince günceller.
           </p>
         </div>
       </section>
 
-      {/* ---- Nasıl çalışır ---- */}
-      <section className="kp-sec" id="nasil">
+      {/* ---- Ürünü gör ---- */}
+      <section className="kp-sec" id="urun">
         <div className="kp-sec-in">
-          <h2>Üç adımda kurulur</h2>
-          <div className="kp-steps">
-            {STEPS.map((step) => (
-              <div className="kp-step" key={step.n}>
-                <span className="kp-step-n">{step.n}</span>
-                <b>{step.title}</b>
-                <p>{step.detail}</p>
+          <h2>Panelde ne görüyorsun?</h2>
+          <p className="kp-sec-lead">
+            Üç ekran, günlük işin çoğunu çözüyor. Aşağıdakiler temsili verilerle çizildi; yapı ve hesap birebir panelin kendisi.
+          </p>
+
+          <div className="kp-shots">
+            <figure className="kp-shot">
+              <div className="kp-shot-ui">
+                <div className="kp-sh-kpis">
+                  <div><small>Ciro</small><b>184.300 ₺</b></div>
+                  <div><small>Net kâr</small><b className="kp-pos">41.820 ₺</b></div>
+                  <div><small>Reklam</small><b>52.400 ₺</b></div>
+                  <div><small>Kâr marjı</small><b>%22,7</b></div>
+                </div>
+                <div className="kp-sh-bars">
+                  {[52, 68, 44, 80, 61, 73, 38, 90, 57, 66, 48, 84].map((h, i) => (
+                    <span key={i} className={i === 7 ? "hi" : i > 9 ? "soft" : ""} style={{ height: `${h}%` }} />
+                  ))}
+                </div>
+                <p className="kp-sh-note">Soluk çubuklar: teslimi kesinleşmemiş günler (tahmini).</p>
               </div>
-            ))}
+              <figcaption><b>Genel bakış</b> — son 30 günün kârı tek bakışta, tahminler ayrı renkte.</figcaption>
+            </figure>
+
+            <figure className="kp-shot">
+              <div className="kp-shot-ui">
+                <div className="kp-sh-rows">
+                  <div className="h"><span>Sipariş</span><span>Durum</span><span>Net kâr</span></div>
+                  <div><span>#1482 · Ankara</span><span className="ok">Teslim</span><b className="kp-pos">714 ₺</b></div>
+                  <div><span>#1481 · İzmir</span><span className="wait">Yolda</span><b>~ 690 ₺</b></div>
+                  <div><span>#1479 · Van</span><span className="bad">İade</span><b className="kp-neg">−140 ₺</b></div>
+                  <div><span>#1477 · Bursa</span><span className="ok">Teslim</span><b className="kp-pos">802 ₺</b></div>
+                </div>
+                <p className="kp-sh-note">İade satırı eksi: giden ve dönen kargo birlikte yazıldı.</p>
+              </div>
+              <figcaption><b>Siparişler</b> — durumu değiştirdiğin an kâr hesabına işler.</figcaption>
+            </figure>
+
+            <figure className="kp-shot">
+              <div className="kp-shot-ui">
+                <div className="kp-sh-money">
+                  <div><small>Hesabında</small><b className="kp-pos">128.400 ₺</b></div>
+                  <div><small>Kargoda (tahsilat bekleyen)</small><b>63.900 ₺</b></div>
+                  <div><small>İadede kaybedilen</small><b className="kp-neg">9.240 ₺</b></div>
+                </div>
+                <p className="kp-sh-note">Kâr görünüyor ama hesapta yok mu? Cevabı bu ekranda.</p>
+              </div>
+              <figcaption><b>Param Nerede?</b> — paranın kesinleşen, yoldaki ve kaybedilen kısmı.</figcaption>
+            </figure>
           </div>
         </div>
       </section>
 
-      {/* ---- Özellikler ---- */}
+      {/* ---- Türkiye'ye özel: Red Kalkanı ---- */}
       <section className="kp-sec kp-sec-soft">
-        <div className="kp-sec-in">
-          <h2>Panelde ne var?</h2>
-          <div className="kp-feats">
-            {FEATURES.map((feature) => (
-              <div className="kp-feat" key={feature.title}>
-                <b>{feature.title}</b>
-                <p>{feature.detail}</p>
-              </div>
-            ))}
+        <div className="kp-sec-in kp-shield">
+          <div>
+            <h2>Red Kalkanı</h2>
+            <p className="kp-sec-lead">
+              Kapıda ödeme reddi yiyen numaralar bütün Kârdayım mağazalarının <b>ortak havuzunda</b>. Şüpheli bir siparişte
+              numarayı sorgularsın; kendi iade ve ulaşılamayanlarını da havuza işlersin.
+            </p>
+            <p className="kp-sec-lead">
+              Bu, tek başına çalışan bir özellik değil: <b>her yeni mağaza kalkanı herkes için büyütüyor.</b> Havuzda ham
+              numara durmaz — yalnız şifrelenmiş izi (hash) tutulur.
+            </p>
+          </div>
+          <div className="kp-shield-ui" aria-hidden="true">
+            <div className="kp-sh-q">
+              <small>Numara sorgula</small>
+              <div className="kp-sh-in">05•• ••• •• 47</div>
+            </div>
+            <div className="kp-sh-hit">
+              <b>Havuzda kayıt var</b>
+              <span>2 mağazada kapıda ödeme reddi</span>
+            </div>
+            <p className="kp-sh-note">Temsili sorgu. Karar senin — panel yalnız uyarır.</p>
           </div>
         </div>
       </section>
 
       {/* ---- Pazar Radarı ---- */}
-      <section className="kp-sec kp-sec-dark" id="radar">
+      <section className="kp-sec" id="radar">
         <div className="kp-sec-in">
-          <p className="kp-eyebrow kp-eyebrow-gold">Panele dahil araç</p>
           <h2>Pazar Radarı: rakibini çöz, kreatifini al</h2>
           <p className="kp-sec-lead">
-            Bir rakip sitesi ya da aklındaki ürünün adresini verirsin, pazarı seçersin: Türkiye, ABD ya da Avrupa.
-            O pazarın reklam kütüphanesini ve siteyi tarar, tek sayfalık karar raporu çıkarırız: girmeye değer mi,
-            rakip hangi açıları test ediyor, sen nasıl kazanırsın. Hesaplar o pazarın parasıyla, yanında TL karşılığıyla.
+            Bir rakip sitesinin adresini verir, pazarı seçersin. O pazarın reklam kütüphanesini ve siteyi tarar, tek sayfalık
+            karar raporu çıkarırız: girmeye değer mi, rakip hangi açıları test ediyor, sen nasıl kazanırsın.
           </p>
+          <div className="kp-mkts">
+            {KARPANEL_MARKETS.map((market) => (
+              <div key={market.key}>
+                <b>{market.label}</b>
+                <span>{market.hint}</span>
+              </div>
+            ))}
+          </div>
           <div className="kp-radar-cols">
             <div>
               <b>Karar raporu</b>
@@ -256,23 +323,82 @@ export default async function KarpanelLandingPage() {
                 <li>GİR / TEST ET / GİRME kararı ve gerekçesi</li>
                 <li>Rakibin fiyatı, paketleri, hediyesi, iade sözü</li>
                 <li>Sipariş başına en fazla ne kadar reklam harcayabilirsin</li>
-                <li>Rakibin açıkları: şişirilmiş yorum, çelişkili garanti, boş açılar</li>
+                <li>Rakip kaç reklam döndürüyor, kaç farklı açı deniyor</li>
               </ul>
             </div>
             <div>
               <b>Kreatif paketi</b>
               <ul>
-                <li>10 hook — videonun ilk üç saniyesi</li>
-                <li>3 video senaryosu, sahne sahne: süre, görüntü, üst yazı, söz</li>
-                <li>3 reklam metni + 3 başlık</li>
-                <li>Rakibin kazanan videosunun konuşma çözümü</li>
+                <li>8-10 hook — ilk 3 saniyenin cümlesi</li>
+                <li>3 video senaryosu, sahne sahne</li>
+                <li>3 reklam metni + 2 görsel brief'i</li>
+                <li>Rakibin hiç işlemediği boş açılar</li>
               </ul>
             </div>
           </div>
           <p className="kp-sec-note">
             Aboneliğe ayda {pricing.monthlyLite} kısa analiz dahildir.
-            {analysis ? ` Derin analiz ${formatTry(analysis)} (1 kredi).` : " Derin analiz kredi ile."}
+            {analysis === null ? null : <> Derin analiz {formatTry(analysis)} (1 kredi).</>}
           </p>
+        </div>
+      </section>
+
+      {/* ---- Yabancı araçlarla karşılaştırma ---- */}
+      <section className="kp-sec kp-sec-dark">
+        <div className="kp-sec-in">
+          <h2>Peki yabancı uygulamalar?</h2>
+          <p className="kp-sec-lead">
+            TrueProfit, BeProfit, Lifetimely iyi araçlar — ama kartla peşin ödenen pazarlar için yazıldılar. Kapıda ödemeyle
+            çalışıyorsan orada gördüğün kâr, gerçek kârın değil.
+          </p>
+          <div className="kp-cmp-wrap">
+            <table className="kp-cmp">
+              <thead>
+                <tr><th>&nbsp;</th><th>Kârdayım</th><th>Yabancı kâr takip araçları</th></tr>
+              </thead>
+              <tbody>
+                {COMPARE.map((row) => (
+                  <tr key={row.feature}>
+                    <td>
+                      {row.feature}
+                      {row.note ? <small> · {row.note}</small> : null}
+                    </td>
+                    <td className="c">{row.us ? <i className="kp-yes" /> : <i className="kp-no" />}</td>
+                    <td className="c">{row.them ? <i className="kp-yes" /> : <i className="kp-no" />}</td>
+                  </tr>
+                ))}
+                <tr className="kp-cmp-price">
+                  <td>Başlangıç fiyatı</td>
+                  <td className="c">{priceLabel === null ? "—" : <b>{formatTry(priceLabel)} / ay</b>}</td>
+                  <td className="c">
+                    {RIVALS.map((rival) => (
+                      <span key={rival.name}>{rival.name} {rival.price}</span>
+                    ))}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="kp-sec-note">
+            Yabancı fiyatlar Aralık 2026'da kendi sitelerinde yazan başlangıç paketleridir; dolar kuruyla bizim fiyatımızın
+            birkaç katına denk gelir.
+          </p>
+        </div>
+      </section>
+
+      {/* ---- Kurulum ---- */}
+      <section className="kp-sec kp-sec-soft" id="nasil">
+        <div className="kp-sec-in">
+          <h2>Üç adımda kurulur</h2>
+          <ol className="kp-steps">
+            {STEPS.map((step, index) => (
+              <li key={step.title}>
+                <span className="kp-step-n">{index + 1}</span>
+                <b>{step.title}</b>
+                <p>{step.detail}</p>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
@@ -302,6 +428,7 @@ export default async function KarpanelLandingPage() {
             <ul className="kp-pc-list">
               <li>Shopify, Meta ve Basit Kargo bağlantıları</li>
               <li>Sipariş, kâr, stok, reklam ekranları</li>
+              <li>Red Kalkanı havuzu ve şehir istatistiği</li>
               <li>Ayda {pricing.monthlyLite} Lite Pazar Radarı analizi</li>
               <li>{pricing.demoDays} gün ücretsiz deneme, kart istenmez</li>
               <li>Aylık; otomatik çekim yok, istediğin zaman durdurursun</li>
@@ -351,7 +478,8 @@ export default async function KarpanelLandingPage() {
           <nav>
             <a href="/giris">Giriş yap</a>
             <a href="/uye-ol">Üye ol</a>
-            <a href="#nasil">Nasıl çalışır</a>
+            <a href="#urun">Panel</a>
+            <a href="#radar">Pazar Radarı</a>
             <a href="#fiyat">Fiyat</a>
           </nav>
           <a className="kp-mbb" href="https://www.instagram.com/mbdigitalboost/" target="_blank" rel="noopener">

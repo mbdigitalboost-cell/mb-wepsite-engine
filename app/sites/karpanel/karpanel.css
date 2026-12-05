@@ -410,8 +410,13 @@
 .kp-prob b { display: block; margin-bottom: 6px; font-size: 15.5px; color: var(--kp-gold-1); }
 .kp-prob p { margin: 0; font-size: 14.5px; line-height: 1.6; color: #c3c7d1; }
 
-.kp-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-top: 24px; }
-.kp-step { border: 1px solid var(--kp-line); border-radius: 14px; padding: 18px; background: var(--kp-panel); }
+.kp-steps {
+  list-style: none; margin: 24px 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;
+}
+.kp-steps > li, .kp-step { border: 1px solid var(--kp-line); border-radius: 14px; padding: 18px; background: var(--kp-panel); }
+.kp-steps > li > b { display: block; margin-bottom: 6px; font-size: 16px; }
+.kp-steps > li > p { margin: 0; font-size: 14.5px; line-height: 1.6; color: #5d6476; }
 .kp-step-n {
   display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px;
   background: var(--kp-dark-2); color: var(--kp-gold-1); font: 800 15px var(--kp-font-body); margin-bottom: 10px;
@@ -499,4 +504,144 @@
 }
 @media (max-width: 420px) {
   .kp-lbtn { padding: 0 12px; font-size: 13.5px; min-height: 38px; }
+}
+
+/* =========================================================
+   TANITIM — ikinci tur (2026-12-05). Kullanıcı: "ana sayfada
+   tam neyiz ne sunuyoruz, girdiğinde ikna olmalı".
+   Eklenenler: panel penceresi (ürünün kendisi), üç ürün ekranı,
+   Red Kalkanı ve yabancı araçlarla karşılaştırma tablosu.
+   ========================================================= */
+
+/* Hero artık üç parçalı: metin + pencere + altyazı (altyazı iki sütunu kaplar). */
+.kp-hero { align-items: center; row-gap: 0; }
+.kp-hero-wedge {
+  margin: 0 0 22px; font-size: 15px; color: var(--kp-gold-1);
+  padding-left: 13px; border-left: 2px solid var(--kp-gold-2);
+}
+.kp-hero-wedge b { color: #fff; }
+.kp-hero-cap {
+  grid-column: 1 / -1; margin: 16px 0 0; text-align: right;
+  font-size: 12.5px; color: #767b88;
+}
+
+/* Panel penceresi — "bu bir uygulama" demenin en kısa yolu. */
+.kp-win {
+  border-radius: 14px; overflow: hidden;
+  background: var(--kp-dark-2); border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, .55);
+}
+.kp-win-bar {
+  display: flex; align-items: center; gap: 7px;
+  padding: 10px 14px; background: #1d1f25; border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.kp-win-bar i { width: 10px; height: 10px; border-radius: 50%; background: #3a3d46; }
+.kp-win-bar span { margin-left: 8px; font-size: 12px; color: #868b97; }
+.kp-win-body { display: grid; grid-template-columns: 148px minmax(0, 1fr); }
+.kp-win-side {
+  display: grid; align-content: start; gap: 3px;
+  padding: 14px 10px; background: #15161b; border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+.kp-win-side b { margin: 0 6px 10px; font: 700 14px var(--kp-font-display); color: #fff; }
+.kp-win-side span {
+  padding: 7px 9px; border-radius: 8px; font-size: 12.5px; color: #868b97; white-space: nowrap;
+}
+.kp-win-side span.on { background: rgba(229, 197, 133, .14); color: var(--kp-gold-1); font-weight: 600; }
+.kp-win-main { padding: 16px; background: linear-gradient(180deg, #fffefb, #faf8f3); color: var(--kp-ink); }
+
+/* Üç ürün ekranı */
+.kp-shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 18px; margin-top: 26px; }
+.kp-shot { margin: 0; }
+.kp-shot-ui {
+  border: 1px solid var(--kp-line); border-radius: 14px; padding: 15px;
+  background: var(--kp-panel); box-shadow: 0 10px 26px rgba(25, 28, 43, .05);
+  min-height: 196px; display: flex; flex-direction: column; gap: 12px;
+}
+.kp-shot figcaption { margin-top: 11px; font-size: 14.5px; line-height: 1.55; color: #5d6476; }
+.kp-shot figcaption b { color: var(--kp-ink); }
+.kp-sh-note { margin: auto 0 0; font-size: 12px; line-height: 1.45; color: #8b8f9c; }
+
+.kp-sh-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.kp-sh-kpis > div { border: 1px solid var(--kp-line); border-radius: 10px; padding: 8px 10px; }
+.kp-sh-kpis small { display: block; font-size: 11px; color: var(--kp-mute); }
+.kp-sh-kpis b { font: 700 15px var(--kp-font-body); font-variant-numeric: tabular-nums; }
+
+.kp-sh-bars { display: flex; align-items: flex-end; gap: 4px; height: 56px; }
+.kp-sh-bars span { flex: 1; border-radius: 3px 3px 0 0; background: #d9dce3; }
+.kp-sh-bars span.hi { background: #0b8f5f; }
+.kp-sh-bars span.soft { background: repeating-linear-gradient(45deg, #dfe2e8 0 3px, #eef0f4 3px 6px); }
+
+.kp-sh-rows { display: grid; gap: 7px; font-size: 13px; }
+.kp-sh-rows > div { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: baseline; }
+.kp-sh-rows > div > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kp-sh-rows .h { font-size: 11px; color: var(--kp-mute); border-bottom: 1px solid var(--kp-line); padding-bottom: 5px; }
+.kp-sh-rows b { font-variant-numeric: tabular-nums; }
+.kp-sh-rows .ok, .kp-sh-rows .wait, .kp-sh-rows .bad { font-size: 11.5px; padding: 2px 7px; border-radius: 99px; }
+.kp-sh-rows .ok { background: #e4f5ec; color: #0b6b4a; }
+.kp-sh-rows .wait { background: #fdf2dd; color: #8a6414; }
+.kp-sh-rows .bad { background: #fde8ea; color: #a3283a; }
+
+.kp-sh-money { display: grid; gap: 9px; }
+.kp-sh-money > div {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  border-bottom: 1px dotted var(--kp-line); padding-bottom: 8px;
+}
+.kp-sh-money small { font-size: 12.5px; color: var(--kp-mute); }
+.kp-sh-money b { font: 700 16px var(--kp-font-body); font-variant-numeric: tabular-nums; }
+
+/* Red Kalkanı */
+.kp-shield { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: clamp(20px, 4vw, 44px); align-items: center; }
+.kp-shield .kp-sec-lead + .kp-sec-lead { margin-top: 12px; }
+.kp-shield-ui {
+  border: 1px solid var(--kp-line); border-radius: 15px; padding: 17px;
+  background: var(--kp-panel); box-shadow: 0 12px 30px rgba(25, 28, 43, .06);
+  display: grid; gap: 12px;
+}
+.kp-sh-q small { display: block; margin-bottom: 6px; font-size: 12px; color: var(--kp-mute); }
+.kp-sh-in {
+  border: 1px solid var(--kp-line); border-radius: 10px; padding: 11px 13px;
+  font: 600 16px var(--kp-font-body); letter-spacing: .06em; background: var(--kp-bg);
+}
+.kp-sh-hit {
+  border-radius: 11px; padding: 12px 14px;
+  background: #fdf0f2; border: 1px solid #f3d2d8;
+}
+.kp-sh-hit b { display: block; font-size: 14.5px; color: #a3283a; }
+.kp-sh-hit span { font-size: 13px; color: #8c5560; }
+
+/* Pazar Radarı — pazarlar */
+.kp-mkts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 20px 0 4px; }
+.kp-mkts > div { border: 1px solid var(--kp-line); border-radius: 12px; padding: 13px 15px; background: var(--kp-panel); }
+.kp-mkts b { display: block; margin-bottom: 4px; font: 700 15.5px var(--kp-font-display); }
+.kp-mkts span { font-size: 13px; line-height: 1.5; color: #5d6476; }
+
+/* Karşılaştırma tablosu (koyu bölümde) */
+.kp-cmp-wrap { margin-top: 22px; overflow-x: auto; }
+.kp-cmp { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 14.5px; }
+.kp-cmp th, .kp-cmp td { padding: 11px 14px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, .09); }
+.kp-cmp thead th { font-size: 13px; color: #9ba0ad; font-weight: 600; }
+.kp-cmp thead th:nth-child(2) { color: var(--kp-gold-1); }
+.kp-cmp td { color: #d7dae1; }
+.kp-cmp td small { color: var(--kp-gold-1); font-size: 12.5px; }
+.kp-cmp .c { text-align: center; width: 1%; white-space: nowrap; }
+.kp-yes, .kp-no { display: inline-block; width: 16px; height: 16px; position: relative; }
+.kp-yes::after {
+  content: ""; position: absolute; left: 2px; top: 3px; width: 11px; height: 6px;
+  border-left: 2px solid #2fd38f; border-bottom: 2px solid #2fd38f; transform: rotate(-45deg);
+}
+.kp-no::before, .kp-no::after {
+  content: ""; position: absolute; left: 7px; top: 1px; width: 2px; height: 14px; background: #6a6f7b;
+}
+.kp-no::before { transform: rotate(45deg); }
+.kp-no::after { transform: rotate(-45deg); }
+.kp-cmp-price td { border-bottom: 0; padding-top: 15px; }
+.kp-cmp-price b { color: var(--kp-gold-1); font-size: 17px; }
+.kp-cmp-price span { display: block; font-size: 12.5px; color: #9ba0ad; }
+
+@media (max-width: 880px) {
+  .kp-hero-cap { text-align: left; }
+  .kp-win { order: 2; margin-top: 18px; }
+  .kp-win-side { display: none; }          /* dar ekranda içerik kalsın, menü değil */
+  .kp-win-body { grid-template-columns: minmax(0, 1fr); }
+  .kp-shield { grid-template-columns: minmax(0, 1fr); }
 }
