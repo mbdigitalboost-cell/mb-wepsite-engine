@@ -74,6 +74,8 @@ export interface KarpanelAnalysisRequest {
   tenant_id: string;
   url: string;
   kind: "deep" | "lite";
+  /** 2026-12-05'ten önceki kayıtlarda yok; okuyan taraf varsayılana düşer. */
+  market?: string | null;
   status: "pending" | "processing" | "done" | "rejected";
   credit_cost: number;
   report_path: string | null;

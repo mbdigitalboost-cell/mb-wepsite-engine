@@ -53,7 +53,8 @@ export default async function KarpanelRequestsPage() {
                   <span className="ml-2 break-all text-foreground/60">{request.url}</span>
                 </div>
                 <span className="text-xs text-foreground/50">
-                  {request.kind === "deep" ? "Derin" : "Lite"} · {STATUS_LABEL[request.status]} · {dateFmt.format(new Date(request.created_at))}
+                  {(request.market ?? "tr").toUpperCase()} · {request.kind === "deep" ? "Derin" : "Lite"} ·{" "}
+                  {STATUS_LABEL[request.status]} · {dateFmt.format(new Date(request.created_at))}
                 </span>
               </div>
               <div className="mt-3">
