@@ -680,3 +680,20 @@
   .kp-shield { grid-template-columns: minmax(0, 1fr); }
   .kp-lnav { padding-left: 14px; }
 }
+
+/* Bağlantılar — Shopify olaylarının ne işe yaradığı (kullanıcı 2026-12-05:
+   "sipariş oluşturma güncelleme vs onlar ne işe yarıyor"). */
+.kp-evt { width: 100%; border-collapse: collapse; margin: 9px 0; font-size: 13.5px; }
+.kp-evt td { padding: 7px 0; vertical-align: top; border-bottom: 1px solid var(--kp-line); line-height: 1.5; }
+.kp-evt tr:last-child td { border-bottom: 0; }
+.kp-evt td:first-child { width: 42%; padding-right: 14px; }
+.kp-evt td:first-child b { display: block; }
+.kp-evt td:first-child span {
+  display: inline-block; margin-top: 3px; padding: 1px 7px; border-radius: 99px;
+  background: #fdf2dd; color: #8a6414; font-size: 11.5px; font-weight: 600;
+}
+@media (max-width: 560px) {
+  .kp-evt td { display: block; border-bottom: 0; padding: 4px 0; }
+  .kp-evt tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--kp-line); }
+  .kp-evt td:first-child { width: auto; padding-right: 0; }
+}

@@ -31,9 +31,14 @@ export function ShopifySetupForm({ webhookUrl, keySaved, shopDomain }: { webhook
   const id = useId();
   return (
     <div style={{ display: "grid", gap: 14 }}>
-      <Step n={1}>Shopify yöneticisinde <b>Ayarlar → Bildirimler → Webhook&apos;lar</b> sayfasını aç.</Step>
+      <Step n={1}>
+        Shopify yöneticinde soldan <b>Ayarlar</b> → <b>Bildirimler</b> → <b>Webhook&apos;lar</b>.
+        Sayfanın altına in, <b>&quot;Web kancası oluştur&quot;</b> düğmesine bas.
+      </Step>
+
       <Step n={2}>
-        <b>Webhook oluştur:</b> olay &quot;Sipariş oluşturma&quot;, biçim JSON, URL olarak bunu yapıştır:
+        Açılan kutuda: olay <b>&quot;Sipariş oluşturma&quot;</b>, biçim <b>JSON</b>. Adres alanına
+        aşağıdaki adresi yapıştır — bu adres yalnız senin mağazana aittir, kimseyle paylaşma.
         <code style={{ display: "block", background: "#f4f5f6", borderRadius: 8, padding: "9px 11px", margin: "8px 0 6px", fontSize: 12.5, wordBreak: "break-all" }}>{webhookUrl}</code>
         <button
           type="button"
@@ -42,9 +47,48 @@ export function ShopifySetupForm({ webhookUrl, keySaved, shopDomain }: { webhook
         >
           {copied ? "Kopyalandı ✓" : "Adresi kopyala"}
         </button>
+        <p style={{ margin: "10px 0 0", fontSize: 13, lineHeight: 1.5, color: "#8a6414", background: "#fdf2dd", borderRadius: 8, padding: "9px 11px" }}>
+          Shopify <b>&quot;Adres şu alan adlarından biri olamaz&quot;</b> derse, yanlış şeyi yapıştırmışsındır:
+          adres <b>kardayim.com</b> ile başlamalı, kendi mağaza adresinle değil. Yukarıdaki düğmeyle kopyala.
+        </p>
       </Step>
-      <Step n={3}>Aynı adresle <b>&quot;Sipariş güncelleme&quot;, &quot;Sipariş iptali&quot; ve &quot;Sipariş gönderimi&quot;</b> olaylarını da ekle.</Step>
-      <Step n={4}>Webhook sayfasının en altındaki <b>imzalama anahtarını</b> kopyalayıp buraya yapıştır.</Step>
+
+      <Step n={3}>
+        Kaydettikten sonra <b>aynı sayfanın en altındaki</b> &quot;İmzalama gizli anahtarı&quot; kutusunu aç
+        (göz simgesi), anahtarı kopyala ve aşağıya yapıştır. Bu anahtar, gelen siparişin gerçekten
+        senin mağazandan geldiğini doğrulamamızı sağlar.
+      </Step>
+
+      <Step n={4}>
+        Aynı adresle şu olayları da ekle. Her biri panele başka bir şey taşır:
+        <table className="kp-evt">
+          <tbody>
+            <tr>
+              <td><b>Sipariş oluşturma</b><span>zorunlu</span></td>
+              <td>Yeni sipariş, kalemleri ve tutarı panele düşer. <b>Ürünler de bu olayla oluşur.</b></td>
+            </tr>
+            <tr>
+              <td><b>Sipariş güncelleme</b></td>
+              <td>Sipariş sonradan değişirse (adres, kalem, ödeme durumu) panel günceller.</td>
+            </tr>
+            <tr>
+              <td><b>Sipariş iptali</b></td>
+              <td>İptal edilen sipariş kârdan düşülür. Eklemezsen iptaller satış görünmeye devam eder.</td>
+            </tr>
+            <tr>
+              <td><b>Sipariş gönderimi</b></td>
+              <td>Kargoya verilince durum ve takip numarası gelir; Basit Kargo eşleşmesi buna dayanır.</td>
+            </tr>
+          </tbody>
+        </table>
+        Yalnız birincisini eklersen siparişler düşer ama durumları hiç güncellenmez.
+      </Step>
+
+      <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55, color: "#5d6476", borderLeft: "3px solid var(--kp-gold-2)", paddingLeft: 11 }}>
+        {keySaved
+          ? "Anahtarın kayıtlı. Shopify'daki webhook satırının sağındaki \u2026 menüsünden \u201cTest bildirimi gönder\u201d dersen bağlantı anında \u201cBağlı\u201d olur — satış beklemene gerek yok."
+          : "Henüz imzalama anahtarı kaydedilmedi. Yukarıdaki 3. adımı tamamlayınca burası \u201cBağlı\u201d olmayı bekler."}
+      </p>
 
       <form action={formAction} style={{ display: "grid", gap: 10 }}>
         <div style={{ display: "flex", gap: 8 }}>
