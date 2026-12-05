@@ -244,6 +244,11 @@
   background: rgba(16, 17, 20, 0.86); backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.09);
   transition: background .18s ease, box-shadow .18s ease;
+  /* ZORUNLU: temel kuralda ".kp a { color: inherit }" var. Bar kendi rengini
+     söylemezse bağlantılar ta ".kp"den --kp-ink (koyu lacivert) alır ve koyu
+     zeminde görünmez olur. Hero'da sorun çıkmamasının sebebi onun color:#fff
+     demesiydi. */
+  color: #fff;
 }
 .kp-lnav.on {
   background: rgba(16, 17, 20, 0.97);
@@ -254,8 +259,10 @@
 .kp-lnav-brand small { display: block; font: 11.5px var(--kp-font-body); color: #b9bcc6; }
 .kp-lnav-links { display: flex; align-items: center; gap: 6px; }
 .kp-lnav-links { gap: 4px; }
+.kp-lnav a.kp-lnav-anchor { color: #d6d9e0; }
+.kp-lnav a.kp-lnav-anchor:hover { color: #fff; }
 .kp-lnav-anchor {
-  position: relative; color: #d6d9e0; text-decoration: none;
+  position: relative; text-decoration: none;
   font: 500 14px var(--kp-font-body); padding: 8px 12px; border-radius: 8px;
   transition: color .15s ease;
 }
