@@ -14,6 +14,7 @@ export const metadata = {
   title: "Üye ol",
   description:
     "Kârdayım'a üye ol, mağazanı bağla ve sipariş başına gerçek net kârını ücretsiz denemeyle gör.",
+  alternates: { canonical: "/uye-ol" },
 };
 
 export default async function KarpanelSignupPage() {

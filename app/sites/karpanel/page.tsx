@@ -19,10 +19,30 @@ import { LandingNav } from "./landing-nav";
  *   gerçekse yazılır.
  */
 
+const SITE_DESC =
+  "Shopify siparişlerin, kargo durumun ve Meta reklam harcaman tek panelde birleşir; sipariş başına gerçek net kârını hiçbir şey girmeden görürsün.";
+
 export const metadata: Metadata = {
   title: "Kârdayım — e-ticarette gerçek net kârını gör",
-  description:
-    "Shopify siparişlerin, kargo durumun ve Meta reklam harcaman tek panelde birleşir; sipariş başına gerçek net kârını hiçbir şey girmeden görürsün.",
+  description: SITE_DESC,
+  // 2026-12-05 arama açıldı: tekil adres (www + kök) ve paylaşım kartı.
+  // metadataBase app/layout.tsx'te registry'nin canonicalOrigin'i.
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "tr_TR",
+    url: "/",
+    siteName: "Kârdayım",
+    title: "Kârdayım — e-ticarette gerçek net kârını gör",
+    description: SITE_DESC,
+    images: [{ url: "/sites/karpanel/og.png", width: 1200, height: 630, alt: "Kârdayım — e-ticaretin kâr paneli" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Kârdayım — e-ticarette gerçek net kârını gör",
+    description: SITE_DESC,
+    images: ["/sites/karpanel/og.png"],
+  },
 };
 
 const STEPS: { n: string; title: string; detail: string }[] = [
