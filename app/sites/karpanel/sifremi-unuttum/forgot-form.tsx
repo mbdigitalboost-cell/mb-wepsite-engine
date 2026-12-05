@@ -20,7 +20,7 @@ export function ForgotPasswordForm() {
             <p className="kp-note" style={{ margin: 0, background: "#dff3e8", color: "#0b5f41" }}>
               Eğer bu e-posta bir Kârdayım hesabına bağlıysa sıfırlama bağlantısı gönderdik — gelen kutunu (ve spam&apos;i) kontrol et. Bağlantı 1 saat geçerli.
             </p>
-            <a className="kp-btn" href="/">Girişe dön</a>
+            <a className="kp-btn" href="/giris">Girişe dön</a>
           </>
         ) : (
           <>
@@ -31,7 +31,7 @@ export function ForgotPasswordForm() {
             <button className="kp-btn kp-pri" type="submit" disabled={pending}>
               {pending ? "Gönderiliyor…" : "Sıfırlama bağlantısı gönder"}
             </button>
-            <a href="/" style={{ fontSize: 14, textAlign: "center" }}>Girişe dön</a>
+            <a href="/giris" style={{ fontSize: 14, textAlign: "center" }}>Girişe dön</a>
           </>
         )}
       </form>

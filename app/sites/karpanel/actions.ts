@@ -103,7 +103,7 @@ export async function karpanelSignUpAction(
 export async function karpanelSignOutAction(): Promise<void> {
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signOut();
-  redirect("/");
+  redirect("/giris");
 }
 
 const passwordSchema = z.object({
@@ -126,7 +126,7 @@ export async function karpanelChangePasswordAction(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/");
+  if (!user) redirect("/giris");
 
   const { error } = await supabase.auth.updateUser({
     password: parsed.data.password,

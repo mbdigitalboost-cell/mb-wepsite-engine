@@ -46,7 +46,7 @@ function CenteredCard({ title, body }: { title: string; body: string }) {
 
 export default async function KarpanelPanelLayout({ children }: { children: React.ReactNode }) {
   const session = await loadKarpanelSession();
-  if (!session) redirect("/");
+  if (!session) redirect("/giris");
 
   if (session.mustChangePassword) {
     return (

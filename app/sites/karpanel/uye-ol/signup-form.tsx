@@ -150,7 +150,7 @@ export function KarpanelSignupForm({
       <button className="kp-btn kp-pri" type="submit" disabled={pending}>
         {pending ? "Hesap açılıyor…" : plan === "monthly" ? "Üye ol ve abonelik iste" : `Üye ol — ${demoDays} gün ücretsiz`}
       </button>
-      <a href="/" className="kp-sub" style={{ textAlign: "center", textDecoration: "underline" }}>
+      <a href="/giris" className="kp-sub" style={{ textAlign: "center", textDecoration: "underline" }}>
         Zaten hesabın var mı? Giriş yap
       </a>
       <a
