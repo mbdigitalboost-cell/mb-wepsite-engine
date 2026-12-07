@@ -191,8 +191,9 @@ export const SITES: readonly SiteDefinition[] = [
     deployBranch: "main",
     vercelProject: "belmonta-site",
     leakTokens: ["belmont", "belmontluxuryrealestate", "erencam.belmont", "belmontgayrimenkulrealestate", "0532 402 85 29", "eren çam"],
-    // Hero videosu + posteri shared route-policy'den (temiz /hero-villa.mp4 rewrite'ı) adreslenir.
-    sharedBuildInputs: ["public/sites/belmonta/hero-villa.mp4", "public/sites/belmonta/hero-villa-poster.jpg"],
+    // Shared route-policy /sites/<key>/ public yollarını şablonla adresler (karpanel örüntüsü):
+    // bu klasördeki her dosya main'den yayınlanan projelerin derleme girdisidir.
+    sharedBuildInputs: ["public/sites/belmonta/**"],
     staticSitemapPaths: ["/"],
   },
 ];
