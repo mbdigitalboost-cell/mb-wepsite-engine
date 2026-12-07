@@ -13,7 +13,9 @@ import {
   AGENCY_INSTAGRAM,
   BELMONT_INSTAGRAM,
   BELMONT_INSTAGRAM_HANDLE,
+  BELMONT_OFFICE_ADDRESS,
   BELMONT_SAHIBINDEN_STORE,
+  BELMONT_YETKI_NO,
   BELMONT_WHATSAPP_DISPLAY,
   LISTINGS,
   sahibindenLink,
@@ -68,139 +70,6 @@ function SealBadge() {
   );
 }
 
-/* ---------- ilan kartı çizim sahneleri ---------- */
-
-interface ArtConfig {
-  stops: readonly [string, string, string, string];
-  horizon: number;
-  house: { x: number; y: number; w: number; h: number };
-  upper?: { x: number; y: number; w: number; h: number };
-  windows: ReadonlyArray<{ x: number; y: number; w: number; h: number }>;
-  pool?: { cx: number; cy: number };
-  arc?: { cx: number; r: number };
-}
-
-const ARTS: Record<BelmontListing["art"], ArtConfig> = {
-  dusk: {
-    stops: ["#2A1C12", "#6B3A20", "#1B1410", "#14100D"],
-    horizon: 180,
-    house: { x: 240, y: 130, w: 120, h: 50 },
-    windows: [
-      { x: 252, y: 142, w: 16, h: 24 },
-      { x: 278, y: 142, w: 16, h: 24 },
-      { x: 304, y: 142, w: 16, h: 24 },
-      { x: 330, y: 142, w: 16, h: 24 },
-    ],
-    pool: { cx: 300, cy: 195 },
-    arc: { cx: 200, r: 50 },
-  },
-  marina: {
-    stops: ["#1A1610", "#4A2C1A", "#17120E", "#120F0C"],
-    horizon: 174,
-    house: { x: 200, y: 112, w: 150, h: 62 },
-    upper: { x: 236, y: 84, w: 80, h: 28 },
-    windows: [
-      { x: 214, y: 126, w: 18, h: 30 },
-      { x: 244, y: 126, w: 18, h: 30 },
-      { x: 274, y: 126, w: 18, h: 30 },
-      { x: 304, y: 126, w: 18, h: 30 },
-    ],
-    pool: { cx: 280, cy: 192 },
-    arc: { cx: 104, r: 44 },
-  },
-  night: {
-    stops: ["#241A11", "#7A4524", "#1B1510", "#14100D"],
-    horizon: 168,
-    house: { x: 60, y: 116, w: 130, h: 52 },
-    windows: [
-      { x: 72, y: 128, w: 16, h: 26 },
-      { x: 100, y: 128, w: 16, h: 26 },
-      { x: 128, y: 128, w: 16, h: 26 },
-      { x: 156, y: 128, w: 16, h: 26 },
-    ],
-    pool: { cx: 128, cy: 186 },
-    arc: { cx: 306, r: 56 },
-  },
-  stone: {
-    stops: ["#1F1710", "#5E3A22", "#191410", "#13100C"],
-    horizon: 170,
-    house: { x: 90, y: 108, w: 110, h: 62 },
-    upper: { x: 200, y: 126, w: 80, h: 44 },
-    windows: [
-      { x: 102, y: 122, w: 16, h: 28 },
-      { x: 128, y: 122, w: 16, h: 28 },
-      { x: 154, y: 122, w: 16, h: 28 },
-      { x: 212, y: 136, w: 14, h: 22 },
-      { x: 238, y: 136, w: 14, h: 22 },
-    ],
-    pool: { cx: 160, cy: 190 },
-    arc: { cx: 186, r: 46 },
-  },
-  city: {
-    stops: ["#15120E", "#44301C", "#16110D", "#110E0B"],
-    horizon: 186,
-    house: { x: 250, y: 80, w: 90, h: 106 },
-    upper: { x: 180, y: 120, w: 70, h: 66 },
-    windows: [
-      { x: 262, y: 92, w: 14, h: 12 },
-      { x: 286, y: 92, w: 14, h: 12 },
-      { x: 310, y: 92, w: 14, h: 12 },
-      { x: 262, y: 116, w: 14, h: 12 },
-      { x: 310, y: 116, w: 14, h: 12 },
-      { x: 192, y: 132, w: 12, h: 11 },
-      { x: 214, y: 132, w: 12, h: 11 },
-    ],
-  },
-  shore: {
-    stops: ["#211811", "#70401F", "#1A1410", "#13100C"],
-    horizon: 162,
-    house: { x: 230, y: 104, w: 140, h: 58 },
-    windows: [
-      { x: 244, y: 118, w: 18, h: 30 },
-      { x: 274, y: 118, w: 18, h: 30 },
-      { x: 304, y: 118, w: 18, h: 30 },
-      { x: 334, y: 118, w: 18, h: 30 },
-    ],
-    pool: { cx: 300, cy: 180 },
-    arc: { cx: 122, r: 52 },
-  },
-};
-
-function ListingArt({ art, gid }: { art: BelmontListing["art"]; gid: string }) {
-  const c = ARTS[art];
-  return (
-    <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <defs>
-        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={c.stops[0]} />
-          <stop offset="0.56" stopColor={c.stops[1]} />
-          <stop offset="0.58" stopColor={c.stops[2]} />
-          <stop offset="1" stopColor={c.stops[3]} />
-        </linearGradient>
-      </defs>
-      <rect width={400} height={300} fill={`url(#${gid})`} />
-      {c.arc ? (
-        <path
-          d={`M ${c.arc.cx - c.arc.r} ${c.horizon} A ${c.arc.r} ${c.arc.r} 0 0 1 ${c.arc.cx + c.arc.r} ${c.horizon}`}
-          stroke="#CBB696"
-          strokeWidth={1.4}
-          fill="none"
-          opacity={0.7}
-        />
-      ) : null}
-      <line x1={0} y1={c.horizon} x2={400} y2={c.horizon} stroke="#CBB696" opacity={0.65} />
-      <rect x={c.house.x} y={c.house.y} width={c.house.w} height={c.house.h} fill="#0F0C09" />
-      {c.upper ? <rect x={c.upper.x} y={c.upper.y} width={c.upper.w} height={c.upper.h} fill="#120E0A" /> : null}
-      <g fill="#E8A769" opacity={0.85}>
-        {c.windows.map((w, i) => (
-          <rect key={i} x={w.x} y={w.y} width={w.w} height={w.h} />
-        ))}
-      </g>
-      {c.pool ? <ellipse cx={c.pool.cx} cy={c.pool.cy} rx={84} ry={8} fill="#6FA8A0" opacity={0.45} /> : null}
-    </svg>
-  );
-}
-
 /* ---------- ilan kartı ---------- */
 
 function ListingCard({ listing }: { listing: BelmontListing }) {
@@ -208,7 +77,8 @@ function ListingCard({ listing }: { listing: BelmontListing }) {
   return (
     <article className="card">
       <div className="card-art">
-        <ListingArt art={listing.art} gid={`bm-art-${listing.slug}`} />
+        {/* Gerçek kapak fotoğrafı (public/sites/belmonta/ilan) */}
+        <img src={listing.cover} alt={`${listing.title} — ${listing.district}`} loading="lazy" />
         <span className="card-tag">{listing.tag}</span>
         <span className="card-wm">B</span>
       </div>
@@ -385,6 +255,16 @@ export default function HomeClient() {
               <ListingCard key={listing.slug} listing={listing} />
             ))}
           </div>
+          {visible.length === 0 ? (
+            <div className="empty-cat">
+              <p className="eyebrow">Kiralık Portföy</p>
+              <h3>Seçkin kiralık mülklerimiz hazırlanıyor</h3>
+              <p>Aradığınız özellikleri bize iletin — portföye girmeden önce size haber verelim.</p>
+              <a className="btn btn-terra" href={waLink()} target="_blank" rel="noopener">
+                WhatsApp&apos;tan İletin
+              </a>
+            </div>
+          ) : null}
         </div>
       </section>
 
@@ -674,7 +554,8 @@ export default function HomeClient() {
             <a href={BELMONT_SAHIBINDEN_STORE} target="_blank" rel="noopener">
               Sahibinden Mağazası
             </a>
-            <span>Çeşme / İzmir</span>
+            <span>{BELMONT_OFFICE_ADDRESS}</span>
+            <span>Yetki Belge No: {BELMONT_YETKI_NO}</span>
           </div>
         </div>
         <div className="foot-bottom">

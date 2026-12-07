@@ -11,8 +11,8 @@
 .bm {
   --bm-bg: #f2ebdd;
   --bm-panel: #fbf6ec;
-  --bm-dark: #141210;
-  --bm-dark-panel: #1c1916;
+  --bm-dark: #1a1410;
+  --bm-dark-panel: #231b13;
   --bm-ivory: #f4ede2;
   --bm-ivory-dim: rgba(244, 237, 226, 0.62);
   --bm-anth: #1c1916;
@@ -255,7 +255,9 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(to top, rgba(20, 18, 16, 0.95) 0%, rgba(20, 18, 16, 0.3) 45%, rgba(20, 18, 16, 0.25) 100%);
+  background:
+    radial-gradient(70% 60% at 85% 80%, rgba(180, 80, 42, 0.18) 0%, rgba(180, 80, 42, 0) 60%),
+    linear-gradient(to top, rgba(26, 20, 16, 0.82) 0%, rgba(26, 20, 16, 0.12) 42%, rgba(26, 20, 16, 0.02) 100%);
 }
 .bm .hero-inner {
   width: 100%;
@@ -304,10 +306,8 @@
 
 /* ---------- marquee ---------- */
 .bm .marquee {
-  border-top: 1px solid var(--bm-line-ivory);
-  border-bottom: 1px solid var(--bm-line);
   overflow: hidden;
-  background: var(--bm-dark-panel);
+  background: var(--bm-terra);
 }
 .bm .marquee-track {
   display: flex;
@@ -319,12 +319,12 @@
   font-size: 1rem;
   letter-spacing: 0.5em;
   text-transform: uppercase;
-  color: var(--bm-sand);
+  color: var(--bm-ivory);
   padding: 1.1rem 0;
   white-space: nowrap;
 }
 .bm .marquee i {
-  color: var(--bm-terra);
+  color: rgba(244, 237, 226, 0.55);
   font-style: normal;
   padding: 0 1.6rem;
 }
@@ -447,14 +447,34 @@
   overflow: hidden;
   background: var(--bm-dark-panel);
 }
+.bm .card-art img,
 .bm .card-art svg {
   width: 100%;
   height: 100%;
   display: block;
+  object-fit: cover;
   transition: transform 0.8s ease;
 }
+.bm .card:hover .card-art img,
 .bm .card:hover .card-art svg {
   transform: scale(1.06);
+}
+.bm .empty-cat {
+  margin-top: 0.5rem;
+  border: 1px solid var(--bm-line);
+  background: var(--bm-panel);
+  padding: 3.5rem 2rem;
+  display: grid;
+  gap: 0.9rem;
+  justify-items: center;
+  text-align: center;
+}
+.bm .empty-cat h3 {
+  font-size: 1.6rem;
+}
+.bm .empty-cat p:not(.eyebrow) {
+  color: var(--bm-dim);
+  max-width: 30rem;
 }
 .bm .card-wm {
   position: absolute;
@@ -790,6 +810,7 @@
 
 /* ---------- footer ---------- */
 .bm .bm-footer {
+  border-top: 2px solid var(--bm-terra);
   background: var(--bm-dark);
   color: var(--bm-ivory);
   padding: 5rem 4vw 2.5rem;
