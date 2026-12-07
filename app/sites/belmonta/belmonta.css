@@ -1,0 +1,931 @@
+/**
+ * [belmonta] Belmont Gayrimenkul — marka stilleri.
+ * Marka kiti (Kasım 2026): Terracotta #B4502A, Fildişi #F4EDE2,
+ * Antrasit #1C1916, Kum #CBB696; Cormorant Garamond (başlık),
+ * Jost (gövde/etiket), Bodoni Moda (yalnız B monogram).
+ * Düzen: koyu sinematik hero + fildişi (göz yormayan) gövde — onaylı
+ * Cowork mockup'ından (Karanlık Lüks konsepti) uyarlanmıştır.
+ * Bütün kurallar .bm altında: kök layout'un (Petra) global stillerinden ayrışır.
+ */
+
+.bm {
+  --bm-bg: #f2ebdd;
+  --bm-panel: #fbf6ec;
+  --bm-dark: #1a1410;
+  --bm-dark-panel: #231b13;
+  --bm-ivory: #f4ede2;
+  --bm-ivory-dim: rgba(244, 237, 226, 0.62);
+  --bm-anth: #1c1916;
+  --bm-dim: rgba(28, 25, 22, 0.64);
+  --bm-terra: #b4502a;
+  --bm-terra-hover: #c4603a;
+  --bm-sand: #cbb696;
+  --bm-line: rgba(28, 25, 22, 0.14);
+  --bm-line-ivory: rgba(244, 237, 226, 0.14);
+  --bm-serif: var(--font-bm-serif), Georgia, serif;
+  --bm-sans: var(--font-bm-sans), "Segoe UI", sans-serif;
+  --bm-didone: var(--font-bm-didone), "Didot", serif;
+
+  background: var(--bm-bg);
+  color: var(--bm-anth);
+  font-family: var(--bm-sans);
+  font-weight: 300;
+  line-height: 1.6;
+  min-height: 100svh;
+  -webkit-font-smoothing: antialiased;
+}
+.bm *,
+.bm *::before,
+.bm *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+.bm a {
+  color: inherit;
+  text-decoration: none;
+}
+.bm img {
+  max-width: 100%;
+}
+.bm ::selection {
+  background: var(--bm-terra);
+  color: var(--bm-ivory);
+}
+
+/* ---------- tipografi ---------- */
+.bm .eyebrow {
+  font-size: 0.72rem;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: var(--bm-terra);
+  font-weight: 400;
+}
+.bm h1,
+.bm h2,
+.bm h3 {
+  font-family: var(--bm-serif);
+  font-weight: 500;
+  text-wrap: balance;
+  line-height: 1.12;
+  color: var(--bm-anth);
+}
+.bm h1 {
+  font-size: clamp(2.4rem, 5.4vw, 4.2rem);
+}
+.bm h2 {
+  font-size: clamp(2rem, 4vw, 3.1rem);
+}
+.bm .lead {
+  color: var(--bm-dim);
+  font-size: 1.02rem;
+  max-width: 34rem;
+}
+
+/* ---------- butonlar ---------- */
+.bm .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--bm-sans);
+  font-size: 0.78rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  font-weight: 400;
+  padding: 1rem 2rem;
+  border: 1px solid transparent;
+  transition: all 0.35s ease;
+  cursor: pointer;
+}
+.bm .btn-terra {
+  background: var(--bm-terra);
+  color: var(--bm-ivory);
+}
+.bm .btn-terra:hover {
+  background: var(--bm-terra-hover);
+}
+.bm .btn-ghost {
+  border-color: rgba(28, 25, 22, 0.35);
+  color: var(--bm-anth);
+}
+.bm .btn-ghost:hover {
+  border-color: var(--bm-anth);
+  background: rgba(28, 25, 22, 0.05);
+}
+.bm .btn-ghost-ivory {
+  border-color: rgba(244, 237, 226, 0.4);
+  color: var(--bm-ivory);
+}
+.bm .btn-ghost-ivory:hover {
+  border-color: var(--bm-ivory);
+  background: rgba(244, 237, 226, 0.08);
+}
+.bm .btn svg {
+  flex: none;
+}
+
+/* ---------- nav ---------- */
+.bm .bm-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.3rem 4vw;
+  transition: background 0.4s ease, padding 0.4s ease, border-color 0.4s ease;
+  border-bottom: 1px solid transparent;
+  color: var(--bm-ivory);
+}
+.bm .bm-nav.scrolled {
+  background: rgba(20, 18, 16, 0.93);
+  backdrop-filter: blur(12px);
+  padding: 0.9rem 4vw;
+  border-color: var(--bm-line-ivory);
+}
+.bm .logo {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+.bm .logo svg {
+  flex: none;
+}
+.bm .logo-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.bm .logo-text b {
+  font-family: var(--bm-serif);
+  font-weight: 600;
+  font-size: 1.1rem;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--bm-ivory);
+}
+.bm .logo-text small {
+  font-size: 0.56rem;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--bm-sand);
+}
+.bm .nav-links {
+  display: flex;
+  gap: 2.2rem;
+  align-items: center;
+}
+.bm .nav-links a {
+  font-size: 0.74rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--bm-ivory-dim);
+  transition: color 0.3s;
+  position: relative;
+  padding: 0.3rem 0;
+}
+.bm .nav-links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: 1px;
+  background: var(--bm-terra);
+  transition: width 0.35s;
+}
+.bm .nav-links a:hover {
+  color: var(--bm-ivory);
+}
+.bm .nav-links a:hover::after {
+  width: 100%;
+}
+.bm .nav-wa {
+  border: 1px solid var(--bm-terra);
+  padding: 0.6rem 1.2rem;
+}
+.bm .nav-wa:hover {
+  background: var(--bm-terra);
+}
+.bm .nav-wa::after {
+  display: none;
+}
+@media (max-width: 900px) {
+  .bm .nav-links a:not(.nav-wa) {
+    display: none;
+  }
+}
+
+/* ---------- hero (koyu, sinematik) ---------- */
+.bm .hero {
+  position: relative;
+  min-height: 92svh;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  background: var(--bm-dark);
+  isolation: isolate;
+  perspective: 1100px;
+}
+.bm .hero-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform: scale(1.09);
+  will-change: transform;
+  transform-style: preserve-3d;
+}
+.bm .hero-scene svg,
+.bm .hero-scene video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.bm .hero-scene svg {
+  animation: bm-kenburns 26s ease-in-out infinite alternate;
+}
+@keyframes bm-kenburns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06) translateY(-1%);
+  }
+}
+.bm .hero-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(70% 60% at 85% 80%, rgba(180, 80, 42, 0.18) 0%, rgba(180, 80, 42, 0) 60%),
+    linear-gradient(to top, rgba(26, 20, 16, 0.82) 0%, rgba(26, 20, 16, 0.12) 42%, rgba(26, 20, 16, 0.02) 100%);
+}
+.bm .hero-inner {
+  width: 100%;
+  padding: 9rem 4vw 9vh;
+  display: grid;
+  gap: 1.5rem;
+  max-width: 1400px;
+  margin: 0 auto;
+  will-change: transform;
+}
+.bm .hero-inner h1 {
+  color: var(--bm-ivory);
+  max-width: 16ch;
+}
+.bm .hero-inner .eyebrow {
+  color: var(--bm-sand);
+}
+.bm .hero-inner .lead {
+  color: var(--bm-ivory-dim);
+}
+.bm .hero-ctas {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 0.4rem;
+}
+.bm .hero-badge {
+  position: absolute;
+  top: 14vh;
+  right: 4vw;
+  width: 104px;
+  height: 104px;
+  z-index: 5;
+  animation: bm-spin 24s linear infinite;
+  opacity: 0.9;
+}
+@keyframes bm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 700px) {
+  .bm .hero-badge {
+    display: none;
+  }
+}
+
+/* ---------- marquee ---------- */
+.bm .marquee {
+  overflow: hidden;
+  background: var(--bm-terra);
+}
+.bm .marquee-track {
+  display: flex;
+  width: max-content;
+  animation: bm-scroll 36s linear infinite;
+}
+.bm .marquee span {
+  font-family: var(--bm-serif);
+  font-size: 1rem;
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+  color: var(--bm-ivory);
+  padding: 1.1rem 0;
+  white-space: nowrap;
+}
+.bm .marquee i {
+  color: rgba(244, 237, 226, 0.55);
+  font-style: normal;
+  padding: 0 1.6rem;
+}
+@keyframes bm-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------- bölümler ---------- */
+.bm section {
+  padding: 6.5rem 4vw;
+  background: var(--bm-bg);
+}
+.bm .wrap {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+.bm .sec-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 2rem;
+  margin-bottom: 3rem;
+  flex-wrap: wrap;
+}
+.bm .sec-head .left {
+  display: grid;
+  gap: 1rem;
+}
+.bm .all-link {
+  font-size: 0.74rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--bm-terra);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-bottom: 1px solid var(--bm-line);
+  padding-bottom: 0.4rem;
+  transition: color 0.3s;
+}
+.bm .all-link:hover {
+  color: var(--bm-anth);
+}
+
+/* ---------- hakkımızda ---------- */
+.bm .state-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 3.5rem;
+  align-items: center;
+}
+.bm .state-grid h2 {
+  font-size: clamp(2.2rem, 4.6vw, 3.4rem);
+}
+.bm .state-grid em {
+  color: var(--bm-terra);
+  font-style: italic;
+}
+.bm .state-grid .col {
+  display: grid;
+  gap: 1.3rem;
+  justify-items: start;
+}
+@media (max-width: 900px) {
+  .bm .state-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- portföy ---------- */
+.bm .ptabs {
+  display: flex;
+  gap: 0.6rem;
+  margin-bottom: 2.2rem;
+  flex-wrap: wrap;
+}
+.bm .ptab {
+  font-family: var(--bm-sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  padding: 0.78rem 1.7rem;
+  border: 1px solid var(--bm-line);
+  background: transparent;
+  color: var(--bm-anth);
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.bm .ptab:hover {
+  border-color: var(--bm-terra);
+  color: var(--bm-terra);
+}
+.bm .ptab.on {
+  background: var(--bm-terra);
+  border-color: var(--bm-terra);
+  color: var(--bm-ivory);
+}
+.bm .cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.6rem;
+}
+.bm .card {
+  background: var(--bm-panel);
+  border: 1px solid var(--bm-line);
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.45s ease, box-shadow 0.45s ease, transform 0.45s ease;
+}
+.bm .card:hover {
+  border-color: var(--bm-sand);
+  box-shadow: 0 20px 50px rgba(28, 25, 22, 0.12);
+  transform: translateY(-5px);
+}
+.bm .card-art {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--bm-dark-panel);
+}
+.bm .card-art img,
+.bm .card-art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transition: transform 0.8s ease;
+}
+.bm .card:hover .card-art img,
+.bm .card:hover .card-art svg {
+  transform: scale(1.06);
+}
+.bm .empty-cat {
+  margin-top: 0.5rem;
+  border: 1px solid var(--bm-line);
+  background: var(--bm-panel);
+  padding: 3.5rem 2rem;
+  display: grid;
+  gap: 0.9rem;
+  justify-items: center;
+  text-align: center;
+}
+.bm .empty-cat h3 {
+  font-size: 1.6rem;
+}
+.bm .empty-cat p:not(.eyebrow) {
+  color: var(--bm-dim);
+  max-width: 30rem;
+}
+.bm .card-wm {
+  position: absolute;
+  right: 5%;
+  bottom: 5%;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(244, 237, 226, 0.55);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--bm-didone);
+  font-size: 0.95rem;
+  color: rgba(244, 237, 226, 0.75);
+}
+.bm .card-tag {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  background: rgba(20, 18, 16, 0.72);
+  backdrop-filter: blur(6px);
+  padding: 0.35rem 0.9rem;
+  font-size: 0.6rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--bm-sand);
+}
+.bm .card-body {
+  padding: 1.6rem;
+  display: grid;
+  gap: 0.7rem;
+  flex: 1;
+}
+.bm .card-loc {
+  font-size: 0.64rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--bm-terra);
+}
+.bm .card h3 {
+  font-size: 1.5rem;
+}
+.bm .card-specs {
+  display: flex;
+  gap: 1.1rem;
+  color: var(--bm-dim);
+  font-size: 0.8rem;
+  border-top: 1px solid var(--bm-line);
+  padding-top: 0.9rem;
+  flex-wrap: wrap;
+}
+.bm .card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  padding: 0 1.6rem 1.6rem;
+  margin-top: auto;
+}
+.bm .card-actions .btn {
+  padding: 0.8rem 0.5rem;
+  justify-content: center;
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+}
+
+/* ---------- gizli portföy (koyu bant) ---------- */
+.bm .hidden-sec {
+  background: var(--bm-dark-panel);
+}
+.bm .hidden-sec h2 {
+  color: var(--bm-ivory);
+}
+.bm .hidden-sec .eyebrow {
+  color: var(--bm-sand);
+}
+.bm .hidden-sec .lead {
+  color: rgba(244, 237, 226, 0.65);
+}
+.bm .hidden-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.6rem;
+}
+.bm .hcard {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--bm-line-ivory);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--bm-dark);
+}
+.bm .hcard > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: blur(13px) brightness(0.75);
+  transform: scale(1.18);
+}
+.bm .hcard .lock {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  text-align: center;
+}
+.bm .lock-ring {
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--bm-sand);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--bm-sand);
+  background: rgba(20, 18, 16, 0.5);
+  backdrop-filter: blur(3px);
+}
+.bm .hcard p {
+  font-size: 0.66rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--bm-ivory);
+}
+.bm .hcard small {
+  font-size: 0.6rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--bm-ivory-dim);
+}
+.bm .hidden-cta {
+  display: grid;
+  justify-items: center;
+  gap: 1.1rem;
+  margin-top: 3rem;
+  text-align: center;
+}
+
+/* ---------- neden belmont ---------- */
+.bm .why {
+  background: #eae1cf;
+}
+.bm .pillars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0;
+  border: 1px solid var(--bm-line);
+}
+.bm .pillar {
+  padding: 3rem 2.4rem;
+  border-right: 1px solid var(--bm-line);
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  transition: background 0.4s;
+}
+.bm .pillar:last-child {
+  border-right: none;
+}
+.bm .pillar:hover {
+  background: #f3ecdd;
+}
+.bm .pillar .num {
+  font-family: var(--bm-didone);
+  font-size: 0.85rem;
+  color: var(--bm-terra);
+  letter-spacing: 0.2em;
+}
+.bm .pillar h3 {
+  font-size: 1.45rem;
+}
+.bm .pillar p {
+  color: var(--bm-dim);
+  font-size: 0.92rem;
+}
+@media (max-width: 860px) {
+  .bm .pillar {
+    border-right: none;
+    border-bottom: 1px solid var(--bm-line);
+  }
+  .bm .pillar:last-child {
+    border-bottom: none;
+  }
+}
+
+/* ---------- süreç ---------- */
+.bm .steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 2.5rem;
+}
+.bm .step {
+  position: relative;
+  display: grid;
+  gap: 0.8rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--bm-line);
+  align-content: start;
+}
+.bm .step::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 48px;
+  height: 1px;
+  background: var(--bm-terra);
+}
+.bm .step .num {
+  font-family: var(--bm-didone);
+  font-size: 2.1rem;
+  color: var(--bm-terra);
+  line-height: 1;
+}
+.bm .step h3 {
+  font-size: 1.3rem;
+}
+.bm .step p {
+  color: var(--bm-dim);
+  font-size: 0.9rem;
+}
+
+/* ---------- bölgeler ---------- */
+.bm .regions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.4rem;
+}
+.bm .region {
+  border: 1px solid var(--bm-line);
+  padding: 2.4rem 2rem;
+  display: grid;
+  gap: 0.5rem;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.4s;
+  background: var(--bm-panel);
+}
+.bm .region::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--bm-terra);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.4s;
+}
+.bm .region:hover::before {
+  transform: scaleY(1);
+}
+.bm .region:hover {
+  background: #fff;
+}
+.bm .region small {
+  font-size: 0.62rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--bm-terra);
+}
+.bm .region h3 {
+  font-size: 1.7rem;
+}
+.bm .region p {
+  color: var(--bm-dim);
+  font-size: 0.88rem;
+}
+
+/* ---------- satıcı bandı ---------- */
+.bm .seller {
+  background: var(--bm-terra);
+}
+.bm .seller .wrap {
+  display: grid;
+  grid-template-columns: 1.4fr auto;
+  gap: 3rem;
+  align-items: center;
+}
+.bm .seller .eyebrow {
+  color: var(--bm-sand);
+}
+.bm .seller h2 {
+  color: var(--bm-ivory);
+  margin-top: 1rem;
+}
+.bm .seller p {
+  color: rgba(244, 237, 226, 0.85);
+  max-width: 34rem;
+  margin-top: 1rem;
+}
+.bm .seller .btn {
+  background: var(--bm-ivory);
+  color: var(--bm-anth);
+}
+.bm .seller .btn:hover {
+  background: #fff;
+}
+@media (max-width: 860px) {
+  .bm .seller .wrap {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- instagram ---------- */
+.bm .insta {
+  background: #eae1cf;
+}
+.bm .insta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1rem;
+}
+.bm .insta-tile {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--bm-line);
+  display: block;
+  background: var(--bm-dark-panel);
+}
+.bm .insta-tile svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.7s ease;
+}
+.bm .insta-tile:hover svg {
+  transform: scale(1.07);
+}
+
+/* ---------- footer ---------- */
+.bm .bm-footer {
+  border-top: 2px solid var(--bm-terra);
+  background: var(--bm-dark);
+  color: var(--bm-ivory);
+  padding: 5rem 4vw 2.5rem;
+}
+.bm .foot-grid {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: auto 1.3fr 1fr 1fr;
+  gap: 3rem;
+  align-items: start;
+}
+.bm .foot-brand {
+  display: grid;
+  gap: 1.2rem;
+  align-content: start;
+}
+.bm .foot-col {
+  display: grid;
+  gap: 0.8rem;
+  align-content: start;
+}
+.bm .foot-col h4 {
+  font-size: 0.68rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--bm-sand);
+  font-weight: 400;
+  margin-bottom: 0.4rem;
+  font-family: var(--bm-sans);
+}
+.bm .foot-col a,
+.bm .foot-col span {
+  color: rgba(244, 237, 226, 0.65);
+  font-size: 0.9rem;
+  transition: color 0.3s;
+}
+.bm .foot-col a:hover {
+  color: var(--bm-ivory);
+}
+.bm .foot-bottom {
+  max-width: 1400px;
+  margin: 3.5rem auto 0;
+  border-top: 1px solid var(--bm-line-ivory);
+  padding-top: 1.6rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  color: rgba(244, 237, 226, 0.55);
+  font-size: 0.72rem;
+}
+.bm .foot-bottom a {
+  color: var(--bm-sand);
+}
+@media (max-width: 1000px) {
+  .bm .foot-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- sabit whatsapp ---------- */
+.bm .wa-float {
+  position: fixed;
+  right: 1.6rem;
+  bottom: 1.6rem;
+  z-index: 60;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--bm-terra);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 10px 30px rgba(28, 25, 22, 0.35);
+  transition: transform 0.3s, background 0.3s;
+}
+.bm .wa-float:hover {
+  transform: scale(1.08);
+  background: var(--bm-terra-hover);
+}
+
+/* ---------- 404 ---------- */
+.bm .nf {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  background: var(--bm-dark);
+  color: var(--bm-ivory);
+  text-align: center;
+  padding: 2rem;
+}
+.bm .nf h1 {
+  color: var(--bm-ivory);
+  font-size: clamp(2rem, 5vw, 3.4rem);
+}
+.bm .nf .inner {
+  display: grid;
+  gap: 1.4rem;
+  justify-items: center;
+}
+.bm .nf p {
+  color: var(--bm-ivory-dim);
+  max-width: 28rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bm *,
+  .bm *::before,
+  .bm *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -40,17 +40,24 @@ const ADMIN_PREFIXES = ["/dashboard", "/login", "/mfa-challenge", "/auth/set-pas
  *  - payments/iyzico/callback: ödeme, müşterinin alışveriş yaptığı host'a
  *    döner (resolveRequestBaseUrl) → yalnız mağaza.
  *  - health/supabase: iç teşhis → yalnız panel.
- *  - forms/discovery-request: Petra keşif formu → yalnız kurumsal (Petra).
+ *  - forms/discovery-request: Petra keşif formu → yalnız Petra (2026-12-07:
+ *    ikinci kurumsal site (belmonta) eklenirken "corporate" türünden "petra"
+ *    anahtarına daraltıldı; handler Petra'nın veritabanına yazar, başka bir
+ *    kurumsal sitede açılması sızıntı olur).
  *  - revalidate: panelin kurumsal sitelere attığı imzalı POST'un alıcısı
- *    (lib/cms/dashboard/trigger-revalidation.ts) → yalnız kurumsal.
+ *    (lib/cms/dashboard/trigger-revalidation.ts) → bugün yalnız Petra
+ *    (CMS'i olan tek kurumsal site; belmonta v1 statik).
+ *
+ * Değerler site TÜRÜ ("store") ya da site ANAHTARI ("petra") olabilir;
+ * eşleşme ikisine de bakar (apiOwnersAllow).
  */
-export const API_ROUTE_OWNERS: Record<string, readonly SiteKind[]> = {
+export const API_ROUTE_OWNERS: Record<string, readonly string[]> = {
   "/api/webhooks/basit-kargo": ["panel", "store"],
   "/api/webhooks/iyzico": ["panel", "store"],
   "/api/payments/iyzico/callback": ["store"],
   "/api/health/supabase": ["panel"],
-  "/api/forms/discovery-request": ["corporate"],
-  "/api/revalidate": ["corporate"],
+  "/api/forms/discovery-request": ["petra"],
+  "/api/revalidate": ["petra"],
   // webhooks/shopify: saas uygulamasının sipariş webhook'u; mağazayı
   // X-Shopify-Shop-Domain + kayıtlı secret'tan çözer → yalnız saas.
   "/api/webhooks/shopify": ["saas"],
@@ -77,11 +84,16 @@ function isAdminPath(pathname: string): boolean {
   return ADMIN_PREFIXES.some((prefix) => matchesPrefix(pathname, prefix));
 }
 
-function apiOwners(pathname: string): readonly SiteKind[] | null {
+function apiOwners(pathname: string): readonly string[] | null {
   for (const [route, owners] of Object.entries(API_ROUTE_OWNERS)) {
     if (matchesPrefix(pathname, route)) return owners;
   }
   return null;
+}
+
+/** Sahip listesi tür ("store") ya da anahtar ("petra") taşıyabilir. */
+function apiOwnersAllow(owners: readonly string[], site: SiteDefinition): boolean {
+  return owners.includes(site.kind) || owners.includes(site.key);
 }
 
 /** /store/<slug>/... → slug (yoksa null). */
@@ -91,14 +103,19 @@ function storeSlugOf(pathname: string): string | null {
   return slug ? slug : null;
 }
 
-/** SaaS sitesinin iç kök yolu: app/sites/<key> oradan sunulur. */
-function saasBasePath(site: SiteDefinition): string | null {
-  return site.kind === "saas" ? `/sites/${site.key}` : null;
+/**
+ * app/sites/<key> altında yaşayan sitenin iç kök yolu. saas her zaman;
+ * kurumsal yalnız registry'de appHome: "sites" yazıyorsa (2026-12-07,
+ * belmonta ile geldi — kök app/(public) Petra'nındır, yeni kurumsal
+ * siteler kendi klasöründen sunulur).
+ */
+function sitesDirBasePath(site: SiteDefinition): string | null {
+  return site.kind === "saas" || site.appHome === "sites" ? `/sites/${site.key}` : null;
 }
 
-/** Bir sitenin markalı 404'ünü üreten iç yol. Mağaza: kendi segmentindeki catch-all (app/store/[storeSlug]/[...unknownPath]); saas: app/sites/<key>/[...unknownPath]. */
+/** Bir sitenin markalı 404'ünü üreten iç yol. Mağaza: kendi segmentindeki catch-all (app/store/[storeSlug]/[...unknownPath]); app/sites sakinleri: app/sites/<key>/[...unknownPath]. */
 export function notFoundRewriteFor(site: SiteDefinition): string {
-  const base = storeBasePath(site) ?? saasBasePath(site);
+  const base = storeBasePath(site) ?? sitesDirBasePath(site);
   return base ? `${base}/__404` : "/__404";
 }
 
@@ -115,7 +132,7 @@ export function decideRoute({ site, pathname }: { site: SiteDefinition; pathname
 
   if (matchesPrefix(pathname, "/api")) {
     const owners = apiOwners(pathname);
-    return owners?.includes(site.kind) ? { type: "next" } : notFound(site);
+    return owners && apiOwnersAllow(owners, site) ? { type: "next" } : notFound(site);
   }
 
   if (site.kind === "panel") {
@@ -148,23 +165,24 @@ export function decideRoute({ site, pathname }: { site: SiteDefinition; pathname
     return notFound(site);
   }
 
-  if (site.kind === "saas") {
-    const base = saasBasePath(site);
-    if (!base) return notFound(site);
+  // app/sites sakinleri: saas + appHome "sites" olan kurumsal (ör. belmonta).
+  const sitesBase = sitesDirBasePath(site);
+  if (sitesBase) {
     // Başka sitelerin mağazaları ve kökteki kurumsal/mağaza segmentleri kapalı.
     if (matchesPrefix(pathname, "/store")) return notFound(site);
     // İç adres doğrudan gelirse (yer imi, kopyalanan link) → temiz adrese kalıcı.
-    if (matchesPrefix(pathname, base)) {
-      const clean = pathname.slice(base.length) || "/";
+    if (matchesPrefix(pathname, sitesBase)) {
+      const clean = pathname.slice(sitesBase.length) || "/";
       return { type: "redirect", target: clean, status: 308 };
     }
-    // Başka bir saas sitesinin iç adresi bu domainde görünmez.
+    // Başka bir app/sites sakininin iç adresi bu domainde görünmez.
     if (matchesPrefix(pathname, "/sites")) return notFound(site);
     // Temiz adres → app/sites/<key> altındaki iç route (mağazaların Faz 29 modeli).
-    return { type: "rewrite", target: pathname === "/" ? base : `${base}${pathname}` };
+    return { type: "rewrite", target: pathname === "/" ? sitesBase : `${sitesBase}${pathname}` };
   }
 
-  // corporate: kendi kök rotaları açık; başka sitelerin mağazaları kapalı.
+  // corporate (kökte yaşayan — bugün yalnız Petra): kendi kök rotaları açık;
+  // başka sitelerin mağazaları kapalı.
   if (matchesPrefix(pathname, "/store")) return notFound(site);
   return { type: "next" };
 }

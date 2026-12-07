@@ -32,6 +32,14 @@ const MATRIX: Array<[siteKey: string, ref: string, build: boolean]> = [
   ["petra", "main", false],
   ["petra", "faz-38-izolasyon", false],
   ["petra", "taktikalp46-kampanya", false],
+  // belmonta (kurumsal, main'den): kendi dalları yalnız kendi projesinde
+  ["belmonta", "main", true],
+  ["belmonta", "belmonta-hero", true],
+  ["belmonta", "shared-fiyat", true],
+  ["panel", "belmonta-hero", false],
+  ["taktikalp46", "belmonta-hero", false],
+  ["belmonta", "taktikalp46-kampanya", false],
+  ["belmonta", "petra-production", false],
   // adı kurala uymayan dal: hiçbir projede derlenmez
   ["taktikalp46", "font-local", false],
   ["panel", "deneme", false],
