@@ -1165,46 +1165,6 @@
   text-decoration: underline;
 }
 
-/* ---------- hero scroll-track (tekerlekle villa döner) ---------- */
-.bm .hero-track {
-  height: 280vh;
-  position: relative;
-}
-.bm .hero-track .hero {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  min-height: 0;
-}
-.bm .hero-scrollhint {
-  position: absolute;
-  left: 50%;
-  bottom: 1.4rem;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.2rem;
-  font-family: var(--bm-sans);
-  font-size: 0.68rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: rgba(244, 237, 226, 0.75);
-}
-.bm .hero-scrollhint i {
-  font-style: normal;
-  animation: bm-bounce 1.6s infinite;
-}
-@keyframes bm-bounce {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(6px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .bm .hero-track { height: auto; }
-  .bm .hero-track .hero { position: relative; height: 100vh; }
-  .bm .hero-scrollhint { display: none; }
-}
-
 /* ---------- ilan detay: sol galeri / sağ bilgi ---------- */
 .bm .ld-main {
   display: grid;
@@ -1312,4 +1272,53 @@
 }
 @media (max-width: 920px) {
   .bm .ld-main { grid-template-columns: 1fr; gap: 1.6rem; }
+}
+
+
+/* ---------- hero premium yazı katmanı ---------- */
+.bm .hero-collection {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  font-family: var(--bm-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: var(--bm-sand);
+  margin-bottom: 1.1rem;
+}
+.bm .hero-collection i {
+  display: block;
+  width: 3.2rem;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--bm-sand));
+}
+.bm .hero-collection i:last-child {
+  background: linear-gradient(to left, transparent, var(--bm-sand));
+}
+.bm .hero-sign {
+  font-family: var(--bm-serif);
+  font-style: italic;
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+  color: rgba(203, 182, 150, 0.95);
+  margin: 0.2rem 0 1.5rem;
+}
+/* yumuşak premium giriş: sırayla süzülerek gelir */
+.bm .hero-inner > * {
+  opacity: 0;
+  transform: translateY(14px);
+  animation: bm-rise 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+.bm .hero-inner > *:nth-child(1) { animation-delay: 0.15s; }
+.bm .hero-inner > *:nth-child(2) { animation-delay: 0.3s; }
+.bm .hero-inner > *:nth-child(3) { animation-delay: 0.45s; }
+.bm .hero-inner > *:nth-child(4) { animation-delay: 0.6s; }
+.bm .hero-inner > *:nth-child(5) { animation-delay: 0.75s; }
+@keyframes bm-rise {
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bm .hero-inner > * { opacity: 1; transform: none; animation: none; }
 }

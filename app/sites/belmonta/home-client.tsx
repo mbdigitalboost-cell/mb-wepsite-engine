@@ -120,58 +120,6 @@ export default function HomeClient() {
   const [filter, setFilter] = useState<Filter>("all");
   const [district, setDistrict] = useState<string>("all");
 
-/* Scroll-senkron hero (kullanıcı isteği 2026-12-08): fare tekerleğiyle
-     AŞAĞI kaydırdıkça villa videosu oynar/döner, yukarı kaydırınca geri sarar.
-     Hero yüksek bir "track" içinde sticky durur; track'teki ilerleme videonun
-     zamanına eşlenir (rAF+lerp ile yumuşak). prefers-reduced-motion'da düz loop. */
-  const heroTrackRef = useRef<HTMLDivElement | null>(null);
-  const heroVideoRef = useRef<HTMLVideoElement | null>(null);
-  const heroTargetT = useRef(0);
-  const heroCurT = useRef(0);
-  const heroRaf = useRef(0);
-
-  useEffect(() => {
-    const video = heroVideoRef.current;
-    const track = heroTrackRef.current;
-    if (!video || !track) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      video.play().catch(() => {});
-      return;
-    }
-    video.pause();
-
-    const tick = () => {
-      /* Lerp'i kendi saatimizde tutuyoruz: paused videoda currentTime
-         seek bitene dek eski değeri döndürür, ona dayanmak zinciri kilitler. */
-      const diff = heroTargetT.current - heroCurT.current;
-      heroCurT.current += diff * 0.18;
-      video.currentTime = heroCurT.current;
-      if (Math.abs(diff) > 0.02) {
-        heroRaf.current = requestAnimationFrame(tick);
-      } else {
-        heroRaf.current = 0;
-      }
-    };
-    const onScroll = () => {
-      if (!video.duration) return;
-      const rect = track.getBoundingClientRect();
-      const range = rect.height - window.innerHeight;
-      if (range <= 0) return;
-      const progress = Math.min(Math.max(-rect.top / range, 0), 1);
-      heroTargetT.current = progress * (video.duration - 0.05);
-      if (!heroRaf.current) heroRaf.current = requestAnimationFrame(tick);
-    };
-    const onMeta = () => onScroll();
-    video.addEventListener("loadedmetadata", onMeta);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => {
-      video.removeEventListener("loadedmetadata", onMeta);
-      window.removeEventListener("scroll", onScroll);
-      cancelAnimationFrame(heroRaf.current);
-      heroRaf.current = 0; // StrictMode: iptal edilen id ref'te kalırsa zincir bir daha başlamaz
-    };
-  }, []);
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -209,14 +157,12 @@ export default function HomeClient() {
       </nav>
 
       {/* ============ HERO ============ */}
-      <div className="hero-track" ref={heroTrackRef} id="top">
-      <header className="hero">
+      <header className="hero" id="top">
         <div className="hero-scene" aria-hidden="true">
           {/* Fotogerçek villa drone turu — Google Flow (2026-12-07), Belmont imza villası.
               Dosya: public/sites/belmonta/hero-villa.mp4 (720p, 10 sn, h264).
               Temiz adres /hero-villa.mp4 proxy'de içeriye rewrite edilir. */}
           <video
-            ref={heroVideoRef}
             autoPlay
             muted
             loop
@@ -229,7 +175,9 @@ export default function HomeClient() {
         <div className="hero-shade" />
         <SealBadge />
         <div className="hero-inner">
-          <p className="eyebrow">Luxury Real Estate · Çeşme</p>
+          <p className="hero-collection">
+            <i /> Belmont Private Collection <i />
+          </p>
           <h1>
             Çeşme&apos;nin Seçkin
             <br />
@@ -239,6 +187,7 @@ export default function HomeClient() {
             Ege&apos;nin en değerli koylarında, özenle seçilmiş satılık ve kiralık mülkler. Belmont, gizlilik ve güvenle
             yürütülen uçtan uca bir gayrimenkul deneyimi sunar.
           </p>
+          <p className="hero-sign">Seçkin mülkler, sessiz satışlar — yalnızca Belmont güvencesiyle.</p>
           <div className="hero-ctas">
             <a className="btn btn-terra" href="#portfoy">
               Portföyü Keşfedin
@@ -248,13 +197,8 @@ export default function HomeClient() {
               WhatsApp&apos;tan Ulaşın
             </a>
           </div>
-          <div className="hero-scrollhint" aria-hidden="true">
-            <span>Kaydırdıkça villa döner</span>
-            <i>↓</i>
-          </div>
         </div>
       </header>
-      </div>
 
       <div className="marquee" aria-hidden="true">
         <div className="marquee-track">
