@@ -76,6 +76,14 @@ export interface SiteDefinition {
    * Boş ya da tanımsız → o sitenin sitemap'i boş kalır.
    */
   staticSitemapPaths?: readonly string[];
+  /**
+   * 2026-12-07 — sayfaların durduğu yer. "sites": app/sites/<key>/** altında
+   * yaşar ve proxy, sitenin kökünü oraya rewrite eder (saas'ın Faz 29 modeli;
+   * lib/sites/route-policy.ts). Tanımsız: saas her zaman "sites" gibi davranır;
+   * corporate'ta yalnız Petra kökte (app/(public)) yaşar — YENİ kurumsal
+   * siteler "sites" yazar (docs/YENI_SITE_EKLEME.md adım 1).
+   */
+  appHome?: "root" | "sites";
 }
 
 export const SITES: readonly SiteDefinition[] = [
@@ -167,6 +175,24 @@ export const SITES: readonly SiteDefinition[] = [
     // Aramaya açık olanlar: tanıtım ve üyelik. Uygulamanın kendisi (/panel),
     // giriş ve şifre sayfaları noindex, sitemap'e GİRMEZ.
     staticSitemapPaths: ["/", "/uye-ol"],
+  },
+  {
+    // Belmont Gayrimenkul (Belmont Real Estate Investments) — Çeşme/Alaçatı
+    // lüks emlak; kurumsal müşteri sitesi (plan: Cowork
+    // claude/BELMONT_SITE_EKLEME_PLAN.md). Kiralık + satılık portföy,
+    // FİYAT GÖSTERİLMEZ; her ilanda WhatsApp ve sahibinden linki (kullanıcı
+    // kararı, 2026-12-07). Domain Cloudflare'de; www kanonik. İlk kurumsal
+    // "sites" sakini: sayfalar app/sites/belmonta altında, kök oraya rewrite.
+    key: "belmonta",
+    kind: "corporate",
+    appHome: "sites",
+    displayName: "Belmont Gayrimenkul",
+    canonicalOrigin: "https://www.belmontluxuryrealestate.com",
+    deployBranch: "main",
+    vercelProject: "belmonta-site",
+    leakTokens: ["belmont", "belmontluxuryrealestate", "erencam.belmont", "belmontgayrimenkulrealestate", "0532 402 85 29", "eren çam"],
+    sharedBuildInputs: [],
+    staticSitemapPaths: ["/"],
   },
 ];
 

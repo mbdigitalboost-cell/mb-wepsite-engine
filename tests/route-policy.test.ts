@@ -122,6 +122,23 @@ const MATRIX: Array<[string, string, RouteDecision]> = [
   ["karpanel", "/api/webhooks/iyzico", { type: "notFound", rewriteTo: "/sites/karpanel/__404" }],
   ["karpanel", "/robots.txt", next],
   ["karpanel", "/sitemap.xml", next],
+  // belmonta (kurumsal, appHome "sites") — kök ve temiz yollar /sites/belmonta'ya
+  // rewrite (2026-12-07; kök app/(public) Petra'nındır, yeni kurumsal siteler
+  // kendi klasöründen sunulur).
+  ["belmonta", "/", rewrite("/sites/belmonta")],
+  ["belmonta", "/portfoy", rewrite("/sites/belmonta/portfoy")],
+  ["belmonta", "/olmayan-sayfa", rewrite("/sites/belmonta/olmayan-sayfa")],
+  ["belmonta", "/sites/belmonta", redirect("/", 308)],
+  ["belmonta", "/sites/belmonta/portfoy", redirect("/portfoy", 308)],
+  ["belmonta", "/sites/karpanel/panel", { type: "notFound", rewriteTo: "/sites/belmonta/__404" }],
+  ["belmonta", "/store/taktikalp46", { type: "notFound", rewriteTo: "/sites/belmonta/__404" }],
+  ["belmonta", "/dashboard", redirect(`${PANEL}/dashboard`, 308)],
+  ["belmonta", "/login", redirect(`${PANEL}/login`, 308)],
+  // Petra'nın API'leri (anahtara daraltıldı) belmonta'da KAPALI.
+  ["belmonta", "/api/forms/discovery-request", { type: "notFound", rewriteTo: "/sites/belmonta/__404" }],
+  ["belmonta", "/api/revalidate", { type: "notFound", rewriteTo: "/sites/belmonta/__404" }],
+  ["belmonta", "/robots.txt", next],
+  ["belmonta", "/sitemap.xml", next],
 ];
 
 for (const [key, pathname, expected] of MATRIX) {
