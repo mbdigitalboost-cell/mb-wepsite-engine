@@ -120,71 +120,58 @@ export default function HomeClient() {
   const [filter, setFilter] = useState<Filter>("all");
   const [district, setDistrict] = useState<string>("all");
 
-/* Fare-senkron hero: fare yatayda gezdikçe villa videosu İLERİ/GERİ sarılır —
-     villa fareyle birlikte döner (video kendi başına oynamaz). Fare 2 sn durunca
-     veya hero'dan çıkınca yavaş otomatik oynatmaya döner. Dokunmatik ve
-     prefers-reduced-motion'da düz autoplay loop. Transform YOK → görüntü net. */
-  const heroRef = useRef<HTMLElement | null>(null);
+/* Scroll-senkron hero (kullanıcı isteği 2026-12-08): fare tekerleğiyle
+     AŞAĞI kaydırdıkça villa videosu oynar/döner, yukarı kaydırınca geri sarar.
+     Hero yüksek bir "track" içinde sticky durur; track'teki ilerleme videonun
+     zamanına eşlenir (rAF+lerp ile yumuşak). prefers-reduced-motion'da düz loop. */
+  const heroTrackRef = useRef<HTMLDivElement | null>(null);
   const heroVideoRef = useRef<HTMLVideoElement | null>(null);
   const heroTargetT = useRef(0);
+  const heroCurT = useRef(0);
   const heroRaf = useRef(0);
-  const heroIdleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const heroScrubbing = useRef(false);
 
-  const heroMotionOff = () =>
-    typeof window !== "undefined" &&
-    (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      window.matchMedia("(pointer: coarse)").matches);
-
-  const heroTick = () => {
+  useEffect(() => {
     const video = heroVideoRef.current;
-    if (!video || !heroScrubbing.current) {
-      heroRaf.current = 0;
+    const track = heroTrackRef.current;
+    if (!video || !track) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      video.play().catch(() => {});
       return;
     }
-    const diff = heroTargetT.current - video.currentTime;
-    if (Math.abs(diff) > 0.02) {
-      video.currentTime = video.currentTime + diff * 0.14;
-      heroRaf.current = requestAnimationFrame(heroTick);
-    } else {
-      heroRaf.current = 0;
-    }
-  };
+    video.pause();
 
-  const heroResume = () => {
-    heroScrubbing.current = false;
-    heroVideoRef.current?.play().catch(() => {});
-  };
-
-  const onHeroMouseMove = (e: ReactMouseEvent<HTMLElement>) => {
-    if (heroMotionOff()) return;
-    const el = heroRef.current;
-    const video = heroVideoRef.current;
-    if (!el || !video || !video.duration) return;
-    const r = el.getBoundingClientRect();
-    const x = Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1);
-    heroTargetT.current = x * (video.duration - 0.05);
-    if (!heroScrubbing.current) {
-      heroScrubbing.current = true;
-      video.pause();
-    }
-    if (!heroRaf.current) heroRaf.current = requestAnimationFrame(heroTick);
-    if (heroIdleTimer.current) clearTimeout(heroIdleTimer.current);
-    heroIdleTimer.current = setTimeout(heroResume, 2000);
-  };
-
-  const onHeroMouseLeave = () => {
-    if (heroIdleTimer.current) clearTimeout(heroIdleTimer.current);
-    heroResume();
-  };
-
-  useEffect(
-    () => () => {
+    const tick = () => {
+      /* Lerp'i kendi saatimizde tutuyoruz: paused videoda currentTime
+         seek bitene dek eski değeri döndürür, ona dayanmak zinciri kilitler. */
+      const diff = heroTargetT.current - heroCurT.current;
+      heroCurT.current += diff * 0.18;
+      video.currentTime = heroCurT.current;
+      if (Math.abs(diff) > 0.02) {
+        heroRaf.current = requestAnimationFrame(tick);
+      } else {
+        heroRaf.current = 0;
+      }
+    };
+    const onScroll = () => {
+      if (!video.duration) return;
+      const rect = track.getBoundingClientRect();
+      const range = rect.height - window.innerHeight;
+      if (range <= 0) return;
+      const progress = Math.min(Math.max(-rect.top / range, 0), 1);
+      heroTargetT.current = progress * (video.duration - 0.05);
+      if (!heroRaf.current) heroRaf.current = requestAnimationFrame(tick);
+    };
+    const onMeta = () => onScroll();
+    video.addEventListener("loadedmetadata", onMeta);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => {
+      video.removeEventListener("loadedmetadata", onMeta);
+      window.removeEventListener("scroll", onScroll);
       cancelAnimationFrame(heroRaf.current);
-      if (heroIdleTimer.current) clearTimeout(heroIdleTimer.current);
-    },
-    [],
-  );
+      heroRaf.current = 0; // StrictMode: iptal edilen id ref'te kalırsa zincir bir daha başlamaz
+    };
+  }, []);
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -203,13 +190,13 @@ export default function HomeClient() {
   return (
     <>
       <nav className="bm-nav" ref={navRef}>
-        <a className="logo" href="#top">
+        <Link className="logo" href="/">
           <Monogram />
           <span className="logo-text">
             <b>Belmont</b>
             <small>Luxury Real Estate</small>
           </span>
-        </a>
+        </Link>
         <div className="nav-links">
           <a href="#portfoy">Portföy</a>
           <a href="#hakkinda">Hakkımızda</a>
@@ -222,7 +209,8 @@ export default function HomeClient() {
       </nav>
 
       {/* ============ HERO ============ */}
-      <header className="hero" id="top" ref={heroRef} onMouseMove={onHeroMouseMove} onMouseLeave={onHeroMouseLeave}>
+      <div className="hero-track" ref={heroTrackRef} id="top">
+      <header className="hero">
         <div className="hero-scene" aria-hidden="true">
           {/* Fotogerçek villa drone turu — Google Flow (2026-12-07), Belmont imza villası.
               Dosya: public/sites/belmonta/hero-villa.mp4 (720p, 10 sn, h264).
@@ -260,8 +248,13 @@ export default function HomeClient() {
               WhatsApp&apos;tan Ulaşın
             </a>
           </div>
+          <div className="hero-scrollhint" aria-hidden="true">
+            <span>Kaydırdıkça villa döner</span>
+            <i>↓</i>
+          </div>
         </div>
       </header>
+      </div>
 
       <div className="marquee" aria-hidden="true">
         <div className="marquee-track">

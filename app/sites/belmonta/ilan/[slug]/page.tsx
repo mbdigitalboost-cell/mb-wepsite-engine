@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import ListingGallery from "./gallery-client";
 import {
   BELMONT_WHATSAPP_DISPLAY,
   findListing,
@@ -42,7 +43,8 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
   const listing = findListing(slug);
   if (!listing) notFound();
 
-  const photos = galleryImages(listing);
+  // Kapak her zaman ilk kare; ardından galerinin tamamı.
+  const photos = [listing.cover, ...galleryImages(listing)];
   const statusLabel = listing.status === "satilik" ? "Satılık" : "Kiralık";
 
   return (
@@ -56,71 +58,50 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
         </div>
       </div>
 
-      {/* Başlık + kapak */}
-      <header className="ld-head wrap">
-        <p className="eyebrow">
-          {listing.district} · {statusLabel} · {listing.tag}
-        </p>
-        <h1>{listing.title}</h1>
-        <div className="ld-specs">
-          {listing.specs.map((spec) => (
-            <span key={spec}>{spec}</span>
-          ))}
+      {/* Sol: kaydırmalı galeri · Sağ: başlık + açıklama (kullanıcı düzeni 2026-12-08) */}
+      <section className="ld-main wrap">
+        <div className="ld-left">
+          <ListingGallery photos={photos} title={listing.title} />
         </div>
-        <div className="ld-ctas">
-          <a className="btn btn-terra" href={waLink(listing.title)} target="_blank" rel="noopener">
-            <WaIcon /> WhatsApp&apos;tan Sor · {BELMONT_WHATSAPP_DISPLAY}
-          </a>
-          <a className="btn btn-ghost" href={sahibindenLink(listing)} target="_blank" rel="noopener">
-            Sahibinden&apos;de Gör ↗
-          </a>
-        </div>
-      </header>
-
-      <figure className="ld-cover wrap">
-        {/* Büyük kapak */}
-        <img src={listing.cover} alt={`${listing.title} — ${listing.district}`} />
-      </figure>
-
-      {/* Açıklama + özellikler */}
-      <section className="ld-body wrap">
-        <div className="ld-desc">
-          <h2>İlan Açıklaması</h2>
-          {listing.description.map((paragraph) => (
-            <p key={paragraph.slice(0, 32)}>{paragraph}</p>
-          ))}
-          {listing.note ? <p className="ld-note">{listing.note}</p> : null}
-          <p className="ld-note">
-            Fiyat ve güncel durum bilgisi için WhatsApp&apos;tan ulaşın — portföyümüzde fiyatlar yalnızca birebir
-            görüşmede paylaşılır.
+        <div className="ld-right">
+          <p className="eyebrow">
+            {listing.district} · {statusLabel} · {listing.tag}
           </p>
-        </div>
-        <aside className="ld-feats">
-          <h2>Özellikler</h2>
-          <ul>
-            {listing.features.map((feature) => (
-              <li key={feature}>{feature}</li>
+          <h1>{listing.title}</h1>
+          <div className="ld-specs">
+            {listing.specs.map((spec) => (
+              <span key={spec}>{spec}</span>
             ))}
-          </ul>
-        </aside>
+          </div>
+          <div className="ld-desc">
+            {listing.description.map((paragraph) => (
+              <p key={paragraph.slice(0, 32)}>{paragraph}</p>
+            ))}
+            {listing.note ? <p className="ld-note">{listing.note}</p> : null}
+            <p className="ld-note">
+              Fiyat ve güncel durum için WhatsApp&apos;tan ulaşın — portföyümüzde fiyatlar yalnızca birebir görüşmede
+              paylaşılır.
+            </p>
+          </div>
+          <div className="ld-ctas">
+            <a className="btn btn-terra" href={waLink(listing.title)} target="_blank" rel="noopener">
+              <WaIcon /> WhatsApp&apos;tan Sor · {BELMONT_WHATSAPP_DISPLAY}
+            </a>
+            <a className="btn btn-ghost" href={sahibindenLink(listing)} target="_blank" rel="noopener">
+              Sahibinden&apos;de Gör ↗
+            </a>
+          </div>
+        </div>
       </section>
 
-      {/* Galeri */}
-      <section className="ld-gallery wrap">
-        <h2>
-          Fotoğraflar <i>({photos.length})</i>
-        </h2>
-        <div className="ld-grid">
-          {photos.map((src, index) => (
-            <a key={src} href={src} target="_blank" rel="noopener" className="ld-ph">
-              <img
-                src={src}
-                alt={`${listing.title} — fotoğraf ${index + 1}`}
-                loading={index < 3 ? "eager" : "lazy"}
-              />
-            </a>
+      {/* Altta: özellikler */}
+      <section className="ld-feats wrap">
+        <h2>Özellikler</h2>
+        <ul>
+          {listing.features.map((feature) => (
+            <li key={feature}>{feature}</li>
           ))}
-        </div>
+        </ul>
       </section>
 
       {/* Alt CTA */}
