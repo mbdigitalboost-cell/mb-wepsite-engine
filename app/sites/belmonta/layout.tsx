@@ -11,6 +11,13 @@ import "./belmonta.css";
  * fiyat gösterilmez, her ilanda WhatsApp + sahibinden linki.
  */
 export const metadata: Metadata = {
+  icons: {
+    icon: [
+      { url: "/sites/belmonta/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/sites/belmonta/favicon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/sites/belmonta/apple-icon.png",
+  },
   title: {
     absolute: "Belmont Gayrimenkul — Çeşme Lüks Emlak | Luxury Real Estate",
     template: "%s | Belmont Gayrimenkul",

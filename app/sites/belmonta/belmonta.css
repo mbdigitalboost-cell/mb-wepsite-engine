@@ -227,15 +227,11 @@
   overflow: hidden;
   background: var(--bm-dark);
   isolation: isolate;
-  perspective: 1100px;
 }
 .bm .hero-scene {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  transform: scale(1.09);
-  will-change: transform;
-  transform-style: preserve-3d;
 }
 .bm .hero-scene svg,
 .bm .hero-scene video {
@@ -270,7 +266,6 @@
   gap: 1.5rem;
   max-width: 1400px;
   margin: 0 auto;
-  will-change: transform;
 }
 .bm .hero-inner h1 {
   color: var(--bm-ivory);
@@ -928,4 +923,244 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+
+/* ---------- portföy sağ-üst filtreleri ---------- */
+.bm .pfilters {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.bm .pfilters .ptabs {
+  margin: 0;
+}
+.bm .pselect {
+  font-family: var(--bm-sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bm-ink);
+  background: var(--bm-panel);
+  border: 1px solid var(--bm-line);
+  padding: 0.68rem 0.9rem;
+  cursor: pointer;
+}
+.bm .pselect:focus {
+  outline: 2px solid var(--bm-terra);
+  outline-offset: 1px;
+}
+@media (max-width: 760px) {
+  .bm .pfilters {
+    justify-content: flex-start;
+  }
+}
+
+/* ---------- kart detay linkleri ---------- */
+.bm .card-art-link {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.bm .card-body h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+.bm .card-body h3 a:hover {
+  color: var(--bm-terra);
+}
+.bm .btn-min.detail {
+  border: none;
+  color: var(--bm-terra);
+  padding-left: 0.2rem;
+}
+
+/* ---------- instagram gerçek kareler ---------- */
+.bm .insta-tile {
+  position: relative;
+  overflow: hidden;
+}
+.bm .insta-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  aspect-ratio: 1 / 1;
+  transition: transform 0.7s ease;
+}
+.bm .insta-tile:hover img {
+  transform: scale(1.05);
+}
+.bm .insta-overlay {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 0.8rem 1rem;
+  font-family: var(--bm-sans);
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--bm-ivory);
+  background: linear-gradient(to top, rgba(26, 20, 16, 0.85), transparent);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.bm .insta-tile:hover .insta-overlay {
+  opacity: 1;
+}
+
+/* ---------- ilan detay sayfası ---------- */
+.bm .ldetail {
+  background: var(--bm-ivory);
+}
+.bm .ld-top {
+  padding: 5.4rem 0 0;
+}
+.bm .ld-back {
+  font-family: var(--bm-sans);
+  font-size: 0.74rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--bm-terra);
+  text-decoration: none;
+}
+.bm .ld-head {
+  padding: 1.6rem 0 1.4rem;
+}
+.bm .ld-head h1 {
+  font-family: var(--bm-serif);
+  font-size: clamp(2rem, 4.5vw, 3.2rem);
+  font-weight: 500;
+  margin: 0.4rem 0 0.9rem;
+}
+.bm .ld-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.4rem;
+  font-family: var(--bm-sans);
+  font-size: 0.86rem;
+  color: var(--bm-dim);
+  margin-bottom: 1.3rem;
+}
+.bm .ld-specs span::before {
+  content: "— ";
+  color: var(--bm-terra);
+}
+.bm .ld-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+.bm .ld-cover img {
+  width: 100%;
+  max-height: 72vh;
+  object-fit: cover;
+  display: block;
+}
+.bm .ld-body {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 3rem;
+  padding: 3rem 0 1rem;
+}
+.bm .ld-body h2,
+.bm .ld-gallery h2 {
+  font-family: var(--bm-serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+  margin-bottom: 1rem;
+}
+.bm .ld-desc p {
+  color: var(--bm-ink);
+  line-height: 1.75;
+  margin-bottom: 1rem;
+  max-width: 56ch;
+}
+.bm .ld-note {
+  font-size: 0.88rem;
+  color: var(--bm-dim);
+  border-left: 2px solid var(--bm-terra);
+  padding-left: 0.9rem;
+}
+.bm .ld-feats ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.bm .ld-feats li {
+  font-family: var(--bm-sans);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  background: var(--bm-panel);
+  border: 1px solid var(--bm-line);
+  padding: 0.45rem 0.8rem;
+}
+.bm .ld-gallery {
+  padding: 1.5rem 0 3.5rem;
+}
+.bm .ld-gallery h2 i {
+  font-style: normal;
+  color: var(--bm-dim);
+  font-size: 1rem;
+}
+.bm .ld-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.7rem;
+}
+.bm .ld-ph {
+  display: block;
+  overflow: hidden;
+  background: var(--bm-panel);
+}
+.bm .ld-ph img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.6s ease;
+}
+.bm .ld-ph:hover img {
+  transform: scale(1.04);
+}
+.bm .ld-bottom {
+  background: var(--bm-dark-panel);
+  text-align: center;
+  padding: 4rem 1.5rem;
+}
+.bm .ld-bottom h2 {
+  font-family: var(--bm-serif);
+  color: var(--bm-ivory);
+  font-size: 1.9rem;
+  font-weight: 500;
+}
+.bm .ld-bottom p {
+  color: var(--bm-sand);
+  margin: 0.7rem 0 1.6rem;
+}
+.bm .ld-bottom .ld-ctas {
+  justify-content: center;
+}
+@media (max-width: 860px) {
+  .bm .ld-body {
+    grid-template-columns: 1fr;
+    gap: 1.8rem;
+  }
+}
+
+.bm .card-detail {
+  align-self: center;
+  margin-left: auto;
+  font-family: var(--bm-sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bm-terra);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.bm .card-detail:hover {
+  text-decoration: underline;
 }

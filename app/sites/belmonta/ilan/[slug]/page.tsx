@@ -1,0 +1,143 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import {
+  BELMONT_WHATSAPP_DISPLAY,
+  findListing,
+  galleryImages,
+  LISTINGS,
+  sahibindenLink,
+  waLink,
+} from "@/lib/sites/belmonta/listings";
+
+/* [belmonta] İlan detay sayfası — tüm fotoğraflar + açıklama + özellikler.
+   Kural: FİYAT GÖSTERİLMEZ; CTA'lar WhatsApp + sahibinden. */
+
+export function generateStaticParams() {
+  return LISTINGS.map((l) => ({ slug: l.slug }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const listing = findListing(slug);
+  if (!listing) return {};
+  return {
+    title: `${listing.title} — ${listing.district}`,
+    description: listing.description[0],
+    openGraph: { images: [listing.cover] },
+  };
+}
+
+function WaIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+      <path d="M12 2a10 10 0 0 0-8.7 14.9L2 22l5.3-1.4A10 10 0 1 0 12 2Zm0 2a8 8 0 1 1-4.1 14.9l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 0 1 12 4Zm-3 3.8c-.2 0-.5 0-.7.3-.2.3-.9.9-.9 2.1 0 1.2.9 2.4 1 2.6.1.2 1.8 2.9 4.5 3.9 2.2.9 2.7.7 3.1.7.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.5-.3l-1.7-.8c-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.5 6.5 0 0 1-3.2-2.8c-.2-.3 0-.4.1-.6l.6-.7c.2-.2.2-.4.1-.6l-.8-1.9c-.2-.5-.4-.5-.6-.5Z" />
+    </svg>
+  );
+}
+
+export default async function ListingDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const listing = findListing(slug);
+  if (!listing) notFound();
+
+  const photos = galleryImages(listing);
+  const statusLabel = listing.status === "satilik" ? "Satılık" : "Kiralık";
+
+  return (
+    <main className="ldetail">
+      {/* Üst şerit */}
+      <div className="ld-top">
+        <div className="wrap">
+          <Link className="ld-back" href="/#portfoy">
+            ← Portföye Dön
+          </Link>
+        </div>
+      </div>
+
+      {/* Başlık + kapak */}
+      <header className="ld-head wrap">
+        <p className="eyebrow">
+          {listing.district} · {statusLabel} · {listing.tag}
+        </p>
+        <h1>{listing.title}</h1>
+        <div className="ld-specs">
+          {listing.specs.map((spec) => (
+            <span key={spec}>{spec}</span>
+          ))}
+        </div>
+        <div className="ld-ctas">
+          <a className="btn btn-terra" href={waLink(listing.title)} target="_blank" rel="noopener">
+            <WaIcon /> WhatsApp&apos;tan Sor · {BELMONT_WHATSAPP_DISPLAY}
+          </a>
+          <a className="btn btn-ghost" href={sahibindenLink(listing)} target="_blank" rel="noopener">
+            Sahibinden&apos;de Gör ↗
+          </a>
+        </div>
+      </header>
+
+      <figure className="ld-cover wrap">
+        {/* Büyük kapak */}
+        <img src={listing.cover} alt={`${listing.title} — ${listing.district}`} />
+      </figure>
+
+      {/* Açıklama + özellikler */}
+      <section className="ld-body wrap">
+        <div className="ld-desc">
+          <h2>İlan Açıklaması</h2>
+          {listing.description.map((paragraph) => (
+            <p key={paragraph.slice(0, 32)}>{paragraph}</p>
+          ))}
+          {listing.note ? <p className="ld-note">{listing.note}</p> : null}
+          <p className="ld-note">
+            Fiyat ve güncel durum bilgisi için WhatsApp&apos;tan ulaşın — portföyümüzde fiyatlar yalnızca birebir
+            görüşmede paylaşılır.
+          </p>
+        </div>
+        <aside className="ld-feats">
+          <h2>Özellikler</h2>
+          <ul>
+            {listing.features.map((feature) => (
+              <li key={feature}>{feature}</li>
+            ))}
+          </ul>
+        </aside>
+      </section>
+
+      {/* Galeri */}
+      <section className="ld-gallery wrap">
+        <h2>
+          Fotoğraflar <i>({photos.length})</i>
+        </h2>
+        <div className="ld-grid">
+          {photos.map((src, index) => (
+            <a key={src} href={src} target="_blank" rel="noopener" className="ld-ph">
+              <img
+                src={src}
+                alt={`${listing.title} — fotoğraf ${index + 1}`}
+                loading={index < 3 ? "eager" : "lazy"}
+              />
+            </a>
+          ))}
+        </div>
+      </section>
+
+      {/* Alt CTA */}
+      <section className="ld-bottom">
+        <div className="wrap">
+          <h2>Bu mülkle ilgileniyor musunuz?</h2>
+          <p>Eren Çam ile birebir görüşün — fiyat, yer gösterimi ve tüm detaylar için.</p>
+          <div className="ld-ctas">
+            <a className="btn btn-terra" href={waLink(listing.title)} target="_blank" rel="noopener">
+              <WaIcon /> WhatsApp&apos;tan Ulaşın
+            </a>
+            <a className="btn btn-ghost-ivory" href={sahibindenLink(listing)} target="_blank" rel="noopener">
+              Sahibinden İlanı ↗
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}

@@ -34,6 +34,14 @@ export interface BelmontListing {
   ilanNo?: string;
   /** İlanın doğrudan sahibinden linki (panelden girilecek; şimdilik null). */
   sahibindenUrl: string | null;
+  /** Detay sayfası açıklama paragrafları (kullanıcının ilan metninden). */
+  description: readonly string[];
+  /** Detay sayfası özellik listesi (çipler). */
+  features: readonly string[];
+  /** Galeri foto sayısı — dosyalar public/sites/belmonta/ilan/<slug>/01..NN.jpg. */
+  galleryCount: number;
+  /** Detay sayfasında gösterilecek uyarı/notlar (ör. 10 no'lu ilanda video notu). */
+  note?: string;
 }
 
 export const BELMONT_WHATSAPP = "905324028529";
@@ -60,6 +68,22 @@ export function sahibindenLink(listing: BelmontListing): string {
 
 const COVER = (slug: string) => `/sites/belmonta/ilan/${slug}.jpg`;
 
+/** Detay galerisi yolları (kapak + 01..NN). */
+export function galleryImages(listing: BelmontListing): string[] {
+  return Array.from({ length: listing.galleryCount }, (_, i) =>
+    `/sites/belmonta/ilan/${listing.slug}/${String(i + 1).padStart(2, "0")}.jpg`,
+  );
+}
+
+export function findListing(slug: string): BelmontListing | undefined {
+  return LISTINGS.find((l) => l.slug === slug);
+}
+
+/** Portföy filtresi için bölge listesi (district'in ilk parçası). */
+export function listingDistricts(): string[] {
+  return [...new Set(LISTINGS.map((l) => l.district.split("·")[0].trim()))];
+}
+
 export const LISTINGS: readonly BelmontListing[] = [
   {
     slug: "alacati-hacimemis-tas-villa",
@@ -71,6 +95,12 @@ export const LISTINGS: readonly BelmontListing[] = [
     cover: COVER("alacati-hacimemis-tas-villa"),
     ilanNo: "1336758169",
     sahibindenUrl: null,
+    description: [
+      "Alaçatı Hacımemiş'te, 485 m² arsa içinde 160 m² oturumlu, 40 m² özel havuzlu tam müstakil taş villa. Şömineli geniş salonu, full donanımlı mutfağı ve pergolalı bahçe terasıyla Alaçatı taş mimarisinin dubleks bir örneği.",
+      "250 m² peyzajlı bahçe, 20 m² minibar alanı, Fransız balkonlu yatak odası ve taş dokulu banyosuyla hem yazlık hem dört mevsim yaşam için uygundur. Krediye uygundur.",
+    ],
+    features: ["Şömine", "Jakuzili banyo", "Cumba detayları", "Fransız balkon", "20 m² minibar alanı", "250 m² peyzaj", "Alarm sistemi", "Merkezi müzik sistemi", "Krediye uygun"],
+    galleryCount: 23,
   },
   {
     slug: "alacati-koyici-ultra-luks-villa",
@@ -82,6 +112,12 @@ export const LISTINGS: readonly BelmontListing[] = [
     cover: COVER("alacati-koyici-ultra-luks-villa"),
     ilanNo: "1272364078",
     sahibindenUrl: null,
+    description: [
+      "Alaçatı Köyiçi'nde, 480 m² açık alana sahip, özel yüzme havuzlu ultra lüks villa. 160 m² net alanlı 5+1 ana yapıya ek olarak bağımsız girişli 2+1 daire içerir.",
+      "Ebeveyn banyoları, Amerikan mutfak ve yerden ısıtmasıyla sıfır, oturuma hazır teslim. Bağımsız 2+1 bölüm ayrı kiraya verilebilir — yatırım için de uygundur. Müstakil tapulu, krediye uygundur.",
+    ],
+    features: ["Özel yüzme havuzu", "Bağımsız girişli 2+1", "5 banyo", "Ebeveyn banyoları", "Amerikan mutfak", "Yerden ısıtma", "Müstakil tapu", "Özel peyzaj", "Krediye uygun"],
+    galleryCount: 9,
   },
   {
     slug: "ciftlikkoy-deniz-manzarali-villa",
@@ -93,6 +129,12 @@ export const LISTINGS: readonly BelmontListing[] = [
     cover: COVER("ciftlikkoy-deniz-manzarali-villa"),
     ilanNo: "1338069155",
     sahibindenUrl: null,
+    description: [
+      "Çeşme Çiftlikköy'de, her odasından deniz manzaralı 4+2 villa. 250 m² arsa içinde 180 m² net alan, 30 m² havuz, 4 banyo ve 2 salon.",
+      "Akıllı ev sistemi, yerden ısıtma, ısı pompası, kanal tipi klima ve Siemens ankastre donanımıyla modern bir yaşam sunar. Marina'ya 5 dakika mesafededir.",
+    ],
+    features: ["Her odadan deniz manzarası", "Akıllı ev sistemi", "Yerden ısıtma", "Isı pompası", "Kanal tipi klima", "Siemens ankastre", "Ebeveyn banyosu", "Marina'ya 5 dk"],
+    galleryCount: 22,
   },
   {
     slug: "dalyan-ultra-luks-villa",
@@ -103,6 +145,12 @@ export const LISTINGS: readonly BelmontListing[] = [
     specs: ["5+1", "600 m² Arsa", "300 m² Net", "Özel Havuz", "Sauna"],
     cover: COVER("dalyan-ultra-luks-villa"),
     sahibindenUrl: null,
+    description: [
+      "Çeşme Dalyan'da, 600 m² müstakil arsa üzerinde 300 m² net alanlı, 5+1 tam müstakil ultra lüks villa.",
+      "Özel havuzu, saunası, kapalı garajı ve peyzajlı bahçesiyle dört mevsim kullanıma uygun modern bir malikane.",
+    ],
+    features: ["Özel havuz", "Sauna", "Ebeveyn banyosu", "Kapalı garaj", "Peyzajlı bahçe", "Tam müstakil", "Modern mimari", "Dört mevsim kullanım"],
+    galleryCount: 9,
   },
   {
     slug: "alacati-port-invictus-loft",
@@ -114,6 +162,12 @@ export const LISTINGS: readonly BelmontListing[] = [
     cover: COVER("alacati-port-invictus-loft"),
     ilanNo: "1332361835",
     sahibindenUrl: null,
+    description: [
+      "Alaçatı Port Invictus Residence'ta, full deniz ve marina manzaralı, eşyalı teslim 1+1 loft daire. 55 m² net, 65 m² brüt.",
+      "Loft mimari tasarım, geniş teras ve balkon, açık Amerikan mutfak, yerden ısıtma ve klima. 24 saat güvenlikli sitede, marina karşısında, köye 5 dakika.",
+    ],
+    features: ["Loft mimari", "Full deniz manzarası", "Marina manzarası", "Geniş teras", "Açık Amerikan mutfak", "Yerden ısıtma", "Klima", "Eşyalı teslim", "24 saat güvenlik"],
+    galleryCount: 19,
   },
   {
     slug: "mamurbaba-mustakil-villa",
@@ -125,6 +179,12 @@ export const LISTINGS: readonly BelmontListing[] = [
     cover: COVER("mamurbaba-mustakil-villa"),
     ilanNo: "1332355425",
     sahibindenUrl: null,
+    description: [
+      "Çeşme Mamurbaba'da, 800 m² arsa içinde 350 m² net alanlı, çift cepheli 5+1 tam müstakil villa. 45 m² özel havuz.",
+      "VRF klima, yerden ısıtma, akıllı ev sistemi ve artezyen suyu; şömineli, loft tavanlı salonu ve açık Amerikan mutfağıyla birinci sınıf işçilik. Ebeveyn banyolu yatak odaları ve giyinme odası mevcuttur.",
+    ],
+    features: ["VRF klima", "Yerden ısıtma", "Akıllı ev", "Artezyen su", "Şömine", "Loft tavan", "Amerikan mutfak", "Giyinme odası", "LED aydınlatma", "Çift cephe"],
+    galleryCount: 20,
   },
   {
     slug: "mamurbaba-malikane",
@@ -136,6 +196,12 @@ export const LISTINGS: readonly BelmontListing[] = [
     cover: COVER("mamurbaba-malikane"),
     ilanNo: "1292848107",
     sahibindenUrl: null,
+    description: [
+      "Çeşme Mamurbaba'da, 880 m² parsel üzerinde 225 m² net alanlı, 4 odalı 5 banyolu ultra lüks malikane. 15 m² müştemilat.",
+      "Gaggenau ankastre, Samsung VRF, Rehau yerden ısıtma, JC Bordelet şömine ve Alumil Ghost doğrama gibi seçkin markalarla donatılmıştır. Ozon + tuz sistemli (klorsuz) havuz, çift su arıtma, buatsız elektrik tesisatı ve peyzajlı iç avlu.",
+    ],
+    features: ["Gaggenau ankastre", "Samsung VRF", "Rehau yerden ısıtma", "JC Bordelet şömine", "Alumil Ghost doğrama", "Klorsuz havuz", "2 su arıtma", "Peyzajlı iç avlu"],
+    galleryCount: 18,
   },
   {
     slug: "alacati-butik-otel",
@@ -147,6 +213,12 @@ export const LISTINGS: readonly BelmontListing[] = [
     cover: COVER("alacati-butik-otel"),
     ilanNo: "1249675218",
     sahibindenUrl: null,
+    description: [
+      "Alaçatı Köyiçi Hacımemiş'te, ticari ruhsatlı, hazır işletme butik otel. Ortalama 20 m² 15 oda, 2 katta 450 m² kapalı alan, 660 m² açık alan, 60 m² havuz ve 45 m² restoran.",
+      "Profesyonel mutfak, özel bar alanı, 60 KW jeneratör, artezyen kuyusu ve su arıtma sistemiyle devralıp aynı sezon açılabilir. Alaçatı köyiçinde ticari ruhsatlı tesis nadirdir; bu yaya trafiğinde neredeyse hiç çıkmaz. Müstakil tapulu, krediye uygundur.",
+    ],
+    features: ["Ticari ruhsatlı", "15 oda", "Profesyonel mutfak", "Özel bar", "60 KW jeneratör", "Artezyen kuyusu", "Su arıtma", "Müstakil tapu", "Krediye uygun"],
+    galleryCount: 12,
   },
   {
     slug: "jardin-eden-sifne-villa",
@@ -158,6 +230,12 @@ export const LISTINGS: readonly BelmontListing[] = [
     cover: COVER("jardin-eden-sifne-villa"),
     ilanNo: "1278230156",
     sahibindenUrl: null,
+    description: [
+      "Şifne Jardin Eden sitesinde, 915 m² arsa içinde 220 m² net alanlı 4+1 ultra lüks villa; ayrıca 1+1 müştemilat. Sign of the City Award ödüllü projede yer alır.",
+      "Özel yüzme havuzu, deniz manzarası, şömine, yerden ısıtma ve barbekü alanı. 24 saat güvenlikli sitede; siteye özel plaj, tenis kortu ve spor salonu kullanımı.",
+    ],
+    features: ["Özel yüzme havuzu", "Deniz manzarası", "1+1 müştemilat", "Şömine", "Yerden ısıtma", "Barbekü alanı", "24 saat güvenlik", "Siteye özel plaj", "Tenis & spor salonu"],
+    galleryCount: 7,
   },
   {
     slug: "sifne-deniz-manzarali-villa",
@@ -168,6 +246,13 @@ export const LISTINGS: readonly BelmontListing[] = [
     specs: ["4+1", "Yardımcı Odası", "4 Araçlık Otopark", "Tam Müstakil"],
     cover: COVER("sifne-deniz-manzarali-villa"),
     sahibindenUrl: null,
+    description: [
+      "Çeşme Şifne'de, full deniz manzaralı, 4+1 + yardımcı odalı tam müstakil villa. 4 araçlık otoparkı mevcuttur.",
+      "Detaylı bilgi, güncel fotoğraf ve video turu için WhatsApp'tan bize ulaşın.",
+    ],
+    features: ["Full deniz manzarası", "Yardımcı odası", "4 araçlık otopark", "Tam müstakil"],
+    galleryCount: 10,
+    note: "Bu ilanın profesyonel çekimleri hazırlanıyor — buradaki kareler tanıtım videosundan alınmıştır. Video turu için WhatsApp'tan ulaşın.",
   },
   {
     slug: "mamurbaba-luks-villa-projesi",
@@ -178,5 +263,11 @@ export const LISTINGS: readonly BelmontListing[] = [
     specs: ["4+1 / 5+1", "Villa Başına 1000 m² Arsa", "Çatı Terası", "Cam Asansör", "Scavolini Mutfak"],
     cover: COVER("mamurbaba-luks-villa-projesi"),
     sahibindenUrl: null,
+    description: [
+      "Çeşme Mamurbaba'da, her biri kendi 1000 m² arsası üzerinde konumlanan müstakil lüks villa projesi. 4+1 ve 5+1 seçenekleri.",
+      "Özel havuz, çatı terası, panoramik cam cephe ve deniz manzarası; cam asansör, Gaggenau ankastre, Scavolini mutfak, şarap dolabı ve Villeroy & Boch banyo donanımları. Peyzaj ve cephe aydınlatmasıyla teslim.",
+    ],
+    features: ["Özel havuz", "Çatı terası", "Panoramik cam cephe", "Deniz manzarası", "Cam asansör", "Gaggenau ankastre", "Scavolini mutfak", "Şarap dolabı", "Villeroy & Boch banyo"],
+    galleryCount: 34,
   },
 ];

@@ -8,6 +8,7 @@
  * (Google Flow) hazır olduğunda .hero-scene içine <video> olarak girer.
  */
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import {
   AGENCY_INSTAGRAM,
@@ -18,6 +19,7 @@ import {
   BELMONT_YETKI_NO,
   BELMONT_WHATSAPP_DISPLAY,
   LISTINGS,
+  listingDistricts,
   sahibindenLink,
   waLink,
   type BelmontListing,
@@ -77,8 +79,10 @@ function ListingCard({ listing }: { listing: BelmontListing }) {
   return (
     <article className="card">
       <div className="card-art">
-        {/* Gerçek kapak fotoğrafı (public/sites/belmonta/ilan) */}
-        <img src={listing.cover} alt={`${listing.title} — ${listing.district}`} loading="lazy" />
+        {/* Gerçek kapak fotoğrafı (public/sites/belmonta/ilan) — tıklayınca detay */}
+        <Link href={`/ilan/${listing.slug}`} className="card-art-link" aria-label={`${listing.title} detayları`}>
+          <img src={listing.cover} alt={`${listing.title} — ${listing.district}`} loading="lazy" />
+        </Link>
         <span className="card-tag">{listing.tag}</span>
         <span className="card-wm">B</span>
       </div>
@@ -86,7 +90,7 @@ function ListingCard({ listing }: { listing: BelmontListing }) {
         <p className="card-loc">
           {listing.district} · {statusLabel}
         </p>
-        <h3>{listing.title}</h3>
+        <h3><Link href={`/ilan/${listing.slug}`}>{listing.title}</Link></h3>
         <div className="card-specs">
           {listing.specs.map((s) => (
             <span key={s}>{s}</span>
@@ -100,6 +104,9 @@ function ListingCard({ listing }: { listing: BelmontListing }) {
         <a className="btn btn-ghost" href={sahibindenLink(listing)} target="_blank" rel="noopener">
           Sahibinden&apos;de Gör
         </a>
+        <Link className="card-detail" href={`/ilan/${listing.slug}`}>
+          Detaylar →
+        </Link>
       </div>
     </article>
   );
@@ -111,15 +118,18 @@ type Filter = "all" | ListingStatus;
 
 export default function HomeClient() {
   const [filter, setFilter] = useState<Filter>("all");
+  const [district, setDistrict] = useState<string>("all");
 
-  /* Fare-parallax: video sahnesi fareyi izler (lerp'li), başlık katmanı ters yönde
-     kayar → derinlik. Dokunmatikte ve prefers-reduced-motion'da devre dışı. */
+/* Fare-senkron hero: fare yatayda gezdikçe villa videosu İLERİ/GERİ sarılır —
+     villa fareyle birlikte döner (video kendi başına oynamaz). Fare 2 sn durunca
+     veya hero'dan çıkınca yavaş otomatik oynatmaya döner. Dokunmatik ve
+     prefers-reduced-motion'da düz autoplay loop. Transform YOK → görüntü net. */
   const heroRef = useRef<HTMLElement | null>(null);
-  const heroSceneRef = useRef<HTMLDivElement | null>(null);
-  const heroInnerRef = useRef<HTMLDivElement | null>(null);
-  const heroTarget = useRef({ x: 0, y: 0 });
-  const heroPos = useRef({ x: 0, y: 0 });
+  const heroVideoRef = useRef<HTMLVideoElement | null>(null);
+  const heroTargetT = useRef(0);
   const heroRaf = useRef(0);
+  const heroIdleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const heroScrubbing = useRef(false);
 
   const heroMotionOff = () =>
     typeof window !== "undefined" &&
@@ -127,49 +137,54 @@ export default function HomeClient() {
       window.matchMedia("(pointer: coarse)").matches);
 
   const heroTick = () => {
-    const pos = heroPos.current;
-    const tgt = heroTarget.current;
-    pos.x += (tgt.x - pos.x) * 0.06;
-    pos.y += (tgt.y - pos.y) * 0.06;
-    const scene = heroSceneRef.current;
-    const inner = heroInnerRef.current;
-    if (scene) {
-      scene.style.transform =
-        `scale(1.09) translate3d(${pos.x * 1.6}%, ${pos.y * 1.1}%, 0)` +
-        ` rotateX(${-pos.y * 1.2}deg) rotateY(${pos.x * 1.4}deg)`;
+    const video = heroVideoRef.current;
+    if (!video || !heroScrubbing.current) {
+      heroRaf.current = 0;
+      return;
     }
-    if (inner) {
-      inner.style.transform = `translate3d(${-pos.x * 0.55}%, ${-pos.y * 0.4}%, 0)`;
-    }
-    if (Math.abs(tgt.x - pos.x) > 0.001 || Math.abs(tgt.y - pos.y) > 0.001) {
+    const diff = heroTargetT.current - video.currentTime;
+    if (Math.abs(diff) > 0.02) {
+      video.currentTime = video.currentTime + diff * 0.14;
       heroRaf.current = requestAnimationFrame(heroTick);
     } else {
       heroRaf.current = 0;
     }
   };
 
-  const heroKick = () => {
-    if (!heroRaf.current) heroRaf.current = requestAnimationFrame(heroTick);
+  const heroResume = () => {
+    heroScrubbing.current = false;
+    heroVideoRef.current?.play().catch(() => {});
   };
 
   const onHeroMouseMove = (e: ReactMouseEvent<HTMLElement>) => {
     if (heroMotionOff()) return;
     const el = heroRef.current;
-    if (!el) return;
+    const video = heroVideoRef.current;
+    if (!el || !video || !video.duration) return;
     const r = el.getBoundingClientRect();
-    heroTarget.current = {
-      x: ((e.clientX - r.left) / r.width - 0.5) * 2,
-      y: ((e.clientY - r.top) / r.height - 0.5) * 2,
-    };
-    heroKick();
+    const x = Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1);
+    heroTargetT.current = x * (video.duration - 0.05);
+    if (!heroScrubbing.current) {
+      heroScrubbing.current = true;
+      video.pause();
+    }
+    if (!heroRaf.current) heroRaf.current = requestAnimationFrame(heroTick);
+    if (heroIdleTimer.current) clearTimeout(heroIdleTimer.current);
+    heroIdleTimer.current = setTimeout(heroResume, 2000);
   };
 
   const onHeroMouseLeave = () => {
-    heroTarget.current = { x: 0, y: 0 };
-    heroKick();
+    if (heroIdleTimer.current) clearTimeout(heroIdleTimer.current);
+    heroResume();
   };
 
-  useEffect(() => () => cancelAnimationFrame(heroRaf.current), []);
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(heroRaf.current);
+      if (heroIdleTimer.current) clearTimeout(heroIdleTimer.current);
+    },
+    [],
+  );
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -179,7 +194,11 @@ export default function HomeClient() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const visible = LISTINGS.filter((l) => filter === "all" || l.status === filter);
+  const visible = LISTINGS.filter(
+    (l) =>
+      (filter === "all" || l.status === filter) &&
+      (district === "all" || l.district.startsWith(district)),
+  );
 
   return (
     <>
@@ -204,11 +223,12 @@ export default function HomeClient() {
 
       {/* ============ HERO ============ */}
       <header className="hero" id="top" ref={heroRef} onMouseMove={onHeroMouseMove} onMouseLeave={onHeroMouseLeave}>
-        <div className="hero-scene" aria-hidden="true" ref={heroSceneRef}>
+        <div className="hero-scene" aria-hidden="true">
           {/* Fotogerçek villa drone turu — Google Flow (2026-12-07), Belmont imza villası.
               Dosya: public/sites/belmonta/hero-villa.mp4 (720p, 10 sn, h264).
               Temiz adres /hero-villa.mp4 proxy'de içeriye rewrite edilir. */}
           <video
+            ref={heroVideoRef}
             autoPlay
             muted
             loop
@@ -220,7 +240,7 @@ export default function HomeClient() {
         </div>
         <div className="hero-shade" />
         <SealBadge />
-        <div className="hero-inner" ref={heroInnerRef}>
+        <div className="hero-inner">
           <p className="eyebrow">Luxury Real Estate · Çeşme</p>
           <h1>
             Çeşme&apos;nin Seçkin
@@ -287,27 +307,43 @@ export default function HomeClient() {
               <p className="eyebrow">Seçkin Portföy</p>
               <h2>Satılık &amp; Kiralık Mülkler</h2>
             </div>
-            <a className="all-link" href={BELMONT_SAHIBINDEN_STORE} target="_blank" rel="noopener">
-              Sahibinden Mağazamız →
-            </a>
-          </div>
-          <div className="ptabs">
-            {(
-              [
-                ["all", "Tümü"],
-                ["satilik", "Satılık"],
-                ["kiralik", "Kiralık"],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                className={`ptab${filter === value ? " on" : ""}`}
-                onClick={() => setFilter(value)}
+            <div className="pfilters">
+              {/* Sağ üst filtreleme: bölge + durum (kullanıcı isteği 2026-12-08) */}
+              <select
+                className="pselect"
+                value={district}
+                onChange={(e) => setDistrict(e.target.value)}
+                aria-label="Bölgeye göre filtrele"
               >
-                {label}
-              </button>
-            ))}
+                <option value="all">Tüm Bölgeler</option>
+                {listingDistricts().map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+              <div className="ptabs">
+                {(
+                  [
+                    ["all", "Tümü"],
+                    ["satilik", "Satılık"],
+                    ["kiralik", "Kiralık"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={`ptab${filter === value ? " on" : ""}`}
+                    onClick={() => setFilter(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <a className="all-link" href={BELMONT_SAHIBINDEN_STORE} target="_blank" rel="noopener">
+                Sahibinden Mağazamız →
+              </a>
+            </div>
           </div>
           <div className="cards">
             {visible.map((listing) => (
@@ -523,61 +559,17 @@ export default function HomeClient() {
             </a>
           </div>
           <div className="insta-grid">
-            <a className="insta-tile" href={BELMONT_INSTAGRAM} target="_blank" rel="noopener">
-              <svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                <rect width={300} height={300} fill="#B4502A" />
-                <path d="M 108 168 A 42 42 0 0 1 192 168" stroke="#F4EDE2" strokeWidth={2} fill="none" opacity={0.9} />
-                <line x1={84} y1={168} x2={216} y2={168} stroke="#F4EDE2" strokeWidth={2} />
-                <line x1={112} y1={184} x2={188} y2={184} stroke="#F4EDE2" strokeWidth={1.4} opacity={0.6} />
-                <text x={150} y={160} textAnchor="middle" fontFamily="var(--bm-didone)" fontWeight={600} fontSize={84} fill="#F4EDE2">
-                  B
-                </text>
-              </svg>
-            </a>
-            <a className="insta-tile" href={BELMONT_INSTAGRAM} target="_blank" rel="noopener">
-              <svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                <defs>
-                  <linearGradient id="bm-ig2" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#2A1C12" />
-                    <stop offset="0.55" stopColor="#6B3A20" />
-                    <stop offset="0.57" stopColor="#17120E" />
-                    <stop offset="1" stopColor="#121008" />
-                  </linearGradient>
-                </defs>
-                <rect width={300} height={300} fill="url(#bm-ig2)" />
-                <line y1={171} y2={171} x1={0} x2={300} stroke="#CBB696" opacity={0.7} />
-                <rect x={170} y={126} width={100} height={45} fill="#0F0C09" />
-                <g fill="#E8A769" opacity={0.85}>
-                  <rect x={182} y={137} width={14} height={22} />
-                  <rect x={206} y={137} width={14} height={22} />
-                  <rect x={230} y={137} width={14} height={22} />
-                </g>
-                <rect y={226} width={300} height={74} fill="rgba(20,18,16,.85)" />
-                <text x={20} y={257} fontFamily="var(--bm-sans)" fontSize={12} letterSpacing={3} fill="#CBB696">
-                  ALAÇATI · 5+2
-                </text>
-                <text x={20} y={282} fontFamily="var(--bm-serif)" fontSize={20} fill="#F4EDE2">
-                  Detaylar için DM
-                </text>
-              </svg>
-            </a>
-            <a className="insta-tile" href={BELMONT_INSTAGRAM} target="_blank" rel="noopener">
-              <svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                <rect width={300} height={300} fill="#1C1916" />
-                <rect x={16} y={16} width={268} height={268} fill="none" stroke="#CBB696" strokeWidth={1.2} />
-                <circle cx={150} cy={86} r={30} fill="none" stroke="#CBB696" strokeWidth={1} />
-                <text x={150} y={96} textAnchor="middle" fontFamily="var(--bm-didone)" fontSize={28} fill="#F4EDE2">
-                  B
-                </text>
-                <text x={150} y={168} textAnchor="middle" fontFamily="var(--bm-serif)" fontSize={30} letterSpacing={6} fill="#F4EDE2">
-                  YENİ İLAN
-                </text>
-                <text x={150} y={196} textAnchor="middle" fontFamily="var(--bm-sans)" fontSize={11} letterSpacing={4} fill="#CBB696">
-                  ÇEŞME · ALAÇATI
-                </text>
-                <line x1={110} y1={222} x2={190} y2={222} stroke="#B4502A" strokeWidth={1.6} />
-              </svg>
-            </a>
+            {/* Gerçek portföy kareleri (kullanıcı: taslak kareler "berbat" — 2026-12-08) */}
+            {[
+              ["/sites/belmonta/ilan/ciftlikkoy-deniz-manzarali-villa.jpg", "Çiftlikköy deniz manzaralı villa"],
+              ["/sites/belmonta/ilan/mamurbaba-malikane.jpg", "Mamurbaba malikane"],
+              ["/sites/belmonta/ilan/alacati-hacimemis-tas-villa.jpg", "Alaçatı taş villa"],
+            ].map(([src, alt]) => (
+              <a key={src} className="insta-tile" href={BELMONT_INSTAGRAM} target="_blank" rel="noopener">
+                <img src={src} alt={alt} loading="lazy" />
+                <span className="insta-overlay">Instagram&apos;da Gör</span>
+              </a>
+            ))}
           </div>
         </div>
       </section>
