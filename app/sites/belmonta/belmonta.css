@@ -227,11 +227,15 @@
   overflow: hidden;
   background: var(--bm-dark);
   isolation: isolate;
+  perspective: 1100px;
 }
 .bm .hero-scene {
   position: absolute;
   inset: 0;
-  z-index: -2;
+  overflow: hidden;
+  transform: scale(1.09);
+  will-change: transform;
+  transform-style: preserve-3d;
 }
 .bm .hero-scene svg,
 .bm .hero-scene video {
@@ -266,6 +270,7 @@
   gap: 1.5rem;
   max-width: 1400px;
   margin: 0 auto;
+  will-change: transform;
 }
 .bm .hero-inner h1 {
   color: var(--bm-ivory);

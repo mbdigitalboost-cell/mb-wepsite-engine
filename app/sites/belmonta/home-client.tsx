@@ -8,7 +8,7 @@
  * (Google Flow) hazır olduğunda .hero-scene içine <video> olarak girer.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import {
   AGENCY_INSTAGRAM,
   BELMONT_INSTAGRAM,
@@ -111,6 +111,65 @@ type Filter = "all" | ListingStatus;
 
 export default function HomeClient() {
   const [filter, setFilter] = useState<Filter>("all");
+
+  /* Fare-parallax: video sahnesi fareyi izler (lerp'li), başlık katmanı ters yönde
+     kayar → derinlik. Dokunmatikte ve prefers-reduced-motion'da devre dışı. */
+  const heroRef = useRef<HTMLElement | null>(null);
+  const heroSceneRef = useRef<HTMLDivElement | null>(null);
+  const heroInnerRef = useRef<HTMLDivElement | null>(null);
+  const heroTarget = useRef({ x: 0, y: 0 });
+  const heroPos = useRef({ x: 0, y: 0 });
+  const heroRaf = useRef(0);
+
+  const heroMotionOff = () =>
+    typeof window !== "undefined" &&
+    (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      window.matchMedia("(pointer: coarse)").matches);
+
+  const heroTick = () => {
+    const pos = heroPos.current;
+    const tgt = heroTarget.current;
+    pos.x += (tgt.x - pos.x) * 0.06;
+    pos.y += (tgt.y - pos.y) * 0.06;
+    const scene = heroSceneRef.current;
+    const inner = heroInnerRef.current;
+    if (scene) {
+      scene.style.transform =
+        `scale(1.09) translate3d(${pos.x * 1.6}%, ${pos.y * 1.1}%, 0)` +
+        ` rotateX(${-pos.y * 1.2}deg) rotateY(${pos.x * 1.4}deg)`;
+    }
+    if (inner) {
+      inner.style.transform = `translate3d(${-pos.x * 0.55}%, ${-pos.y * 0.4}%, 0)`;
+    }
+    if (Math.abs(tgt.x - pos.x) > 0.001 || Math.abs(tgt.y - pos.y) > 0.001) {
+      heroRaf.current = requestAnimationFrame(heroTick);
+    } else {
+      heroRaf.current = 0;
+    }
+  };
+
+  const heroKick = () => {
+    if (!heroRaf.current) heroRaf.current = requestAnimationFrame(heroTick);
+  };
+
+  const onHeroMouseMove = (e: ReactMouseEvent<HTMLElement>) => {
+    if (heroMotionOff()) return;
+    const el = heroRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    heroTarget.current = {
+      x: ((e.clientX - r.left) / r.width - 0.5) * 2,
+      y: ((e.clientY - r.top) / r.height - 0.5) * 2,
+    };
+    heroKick();
+  };
+
+  const onHeroMouseLeave = () => {
+    heroTarget.current = { x: 0, y: 0 };
+    heroKick();
+  };
+
+  useEffect(() => () => cancelAnimationFrame(heroRaf.current), []);
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -144,8 +203,8 @@ export default function HomeClient() {
       </nav>
 
       {/* ============ HERO ============ */}
-      <header className="hero" id="top">
-        <div className="hero-scene" aria-hidden="true">
+      <header className="hero" id="top" ref={heroRef} onMouseMove={onHeroMouseMove} onMouseLeave={onHeroMouseLeave}>
+        <div className="hero-scene" aria-hidden="true" ref={heroSceneRef}>
           {/* Fotogerçek villa drone turu — Google Flow (2026-12-07), Belmont imza villası.
               Dosya: public/sites/belmonta/hero-villa.mp4 (720p, 10 sn, h264).
               Temiz adres /hero-villa.mp4 proxy'de içeriye rewrite edilir. */}
@@ -161,7 +220,7 @@ export default function HomeClient() {
         </div>
         <div className="hero-shade" />
         <SealBadge />
-        <div className="hero-inner">
+        <div className="hero-inner" ref={heroInnerRef}>
           <p className="eyebrow">Luxury Real Estate · Çeşme</p>
           <h1>
             Çeşme&apos;nin Seçkin
