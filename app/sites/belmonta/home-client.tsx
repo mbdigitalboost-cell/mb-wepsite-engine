@@ -288,7 +288,10 @@ export default function HomeClient() {
                     key={value}
                     type="button"
                     className={`ptab${filter === value ? " on" : ""}`}
-                    onClick={() => setFilter(value)}
+                    onClick={() => {
+                      setFilter(value);
+                      setDistrict("all");
+                    }}
                   >
                     {label}
                   </button>
