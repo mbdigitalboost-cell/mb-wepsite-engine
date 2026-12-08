@@ -318,25 +318,57 @@ export default function HomeClient() {
       </section>
 
       {/* ============ GİZLİ PORTFÖY ============ */}
-      {/* Kullanıcı isteği (2026-12-08): üç kart yerine tek metin, tek buton. */}
+      {/* Kullanıcı (2026-12-08): kare kutucuklar kalsın; metin tek paragraf, buton tek. */}
       <section className="hidden-sec">
-        <div className="wrap hidden-one">
-          <span className="lock-ring" aria-hidden="true">
-            <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4}>
-              <rect x={5} y={11} width={14} height={9} rx={1} />
-              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-            </svg>
-          </span>
-          <p className="eyebrow">Off-Market</p>
-          <h2>Gizli Portföy</h2>
-          <p className="lead">
-            Portföyümüzdeki bazı seçkin mülkler, sahiplerinin gizlilik talebi nedeniyle hiçbir platformda ilana
-            çıkmaz. Bu mülkleri yalnızca kısa bir tanışma görüşmesinin ardından, ihtiyaçlarınıza uygun olanlarla
-            sınırlı olarak sizinle paylaşıyoruz.
-          </p>
-          <a className="btn btn-terra" href={waLink()} target="_blank" rel="noopener">
-            Gizli Portföy İçin Görüşme Talep Edin
-          </a>
+        <div className="wrap">
+          <div className="sec-head">
+            <div className="left">
+              <p className="eyebrow">Off-Market</p>
+              <h2>Gizli Portföy</h2>
+            </div>
+            <p className="lead" style={{ maxWidth: "30rem" }}>
+              Portföyümüzdeki bazı seçkin mülkler, sahiplerinin gizlilik talebi nedeniyle hiçbir platformda ilana
+              çıkmaz. Bu mülkleri kısa bir tanışma görüşmesinin ardından, yalnızca size uygun olanlarla sınırlı
+              olarak paylaşıyoruz.
+            </p>
+          </div>
+          <div className="hidden-cards">
+            {(
+              [
+                ["Çeşme · Koy İçi", "#2A1C12"],
+                ["Alaçatı · Bağ Evi", "#4A2C1A"],
+                ["Yarımada · Denize Sıfır", "#36230F"],
+              ] as const
+            ).map(([label, tone]) => (
+              <div className="hcard" key={label}>
+                <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                  <rect width={400} height={300} fill={tone} />
+                  <rect y={160} width={400} height={140} fill="#14100C" />
+                  <rect x={220} y={110} width={130} height={50} fill="#0F0C09" />
+                  <g fill="#E8A769">
+                    <rect x={234} y={122} width={16} height={26} />
+                    <rect x={262} y={122} width={16} height={26} />
+                    <rect x={290} y={122} width={16} height={26} />
+                  </g>
+                </svg>
+                <div className="lock">
+                  <span className="lock-ring">
+                    <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4}>
+                      <rect x={5} y={11} width={14} height={9} rx={1} />
+                      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                    </svg>
+                  </span>
+                  <p>{label}</p>
+                  <small>Yalnızca Davetle</small>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="hidden-cta">
+            <a className="btn btn-terra" href={waLink()} target="_blank" rel="noopener">
+              Gizli Portföy İçin Görüşme Talep Edin
+            </a>
+          </div>
         </div>
       </section>
 
