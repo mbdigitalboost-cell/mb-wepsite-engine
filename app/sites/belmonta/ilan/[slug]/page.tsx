@@ -12,6 +12,7 @@ import {
   sahibindenLink,
   waLink,
 } from "@/lib/sites/belmonta/listings";
+import { jsonLdString, listingJsonLd, listingMetaDescription } from "@/lib/sites/belmonta/seo";
 
 /* [belmonta] İlan detay sayfası — tüm fotoğraflar + açıklama + özellikler.
    Kural: FİYAT GÖSTERİLMEZ; CTA'lar WhatsApp + sahibinden. */
@@ -38,10 +39,23 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const listing = findListing(slug);
   if (!listing) return {};
+  const statusLabel = listing.status === "satilik" ? "Satılık" : "Kiralık";
+  const title = `${statusLabel} ${listing.title} — ${listing.district}`;
+  const description = listingMetaDescription(listing);
   return {
-    title: `${listing.title} — ${listing.district}`,
-    description: listing.description[0],
-    openGraph: { images: [listing.cover] },
+    title,
+    description,
+    alternates: { canonical: `/ilan/${listing.slug}` },
+    openGraph: {
+      type: "article",
+      locale: "tr_TR",
+      siteName: "Belmont Gayrimenkul",
+      url: `/ilan/${listing.slug}`,
+      title,
+      description,
+      images: [{ url: listing.cover, alt: `${listing.title} — ${listing.district}` }],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [listing.cover] },
   };
 }
 
@@ -65,6 +79,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
 
   return (
     <main className="ldetail">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(listingJsonLd(listing)) }} />
       {/* Üst şerit */}
       <div className="ld-top">
         <div className="wrap">
