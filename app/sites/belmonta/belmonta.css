@@ -1348,3 +1348,30 @@
   max-width: 40rem;
   margin-bottom: 0.6rem;
 }
+
+/* gizli portföy: tek geniş kutu */
+.bm .hcard-single {
+  aspect-ratio: auto;
+  min-height: 20rem;
+}
+.bm .hcard-single > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bm .hcard-single .lock {
+  width: 100%;
+  padding: 0 1.2rem;
+}
+.bm .hcard-single .lock p {
+  font-size: 0.86rem;
+  max-width: none;
+  margin: 0 auto;
+  line-height: 1.9;
+}
+@media (min-width: 900px) {
+  .bm .hcard-single .lock p {
+    white-space: nowrap;
+  }
+}

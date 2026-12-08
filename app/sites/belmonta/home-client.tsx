@@ -332,37 +332,29 @@ export default function HomeClient() {
               olarak paylaşıyoruz.
             </p>
           </div>
-          <div className="hidden-cards">
-            {(
-              [
-                ["Çeşme · Koy İçi", "#2A1C12"],
-                ["Alaçatı · Bağ Evi", "#4A2C1A"],
-                ["Yarımada · Denize Sıfır", "#36230F"],
-              ] as const
-            ).map(([label, tone]) => (
-              <div className="hcard" key={label}>
-                <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                  <rect width={400} height={300} fill={tone} />
-                  <rect y={160} width={400} height={140} fill="#14100C" />
-                  <rect x={220} y={110} width={130} height={50} fill="#0F0C09" />
-                  <g fill="#E8A769">
-                    <rect x={234} y={122} width={16} height={26} />
-                    <rect x={262} y={122} width={16} height={26} />
-                    <rect x={290} y={122} width={16} height={26} />
-                  </g>
+          {/* Kullanıcı (2026-12-08 19:53): tek kutu, içinde bölgeler. */}
+          <div className="hcard hcard-single">
+            <svg viewBox="0 0 1200 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect width={1200} height={400} fill="#2A1C12" />
+              <rect y={230} width={1200} height={170} fill="#14100C" />
+              <rect x={760} y={160} width={300} height={70} fill="#0F0C09" />
+              <g fill="#E8A769">
+                <rect x={790} y={176} width={30} height={38} />
+                <rect x={845} y={176} width={30} height={38} />
+                <rect x={900} y={176} width={30} height={38} />
+                <rect x={955} y={176} width={30} height={38} />
+              </g>
+            </svg>
+            <div className="lock">
+              <span className="lock-ring">
+                <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4}>
+                  <rect x={5} y={11} width={14} height={9} rx={1} />
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
                 </svg>
-                <div className="lock">
-                  <span className="lock-ring">
-                    <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4}>
-                      <rect x={5} y={11} width={14} height={9} rx={1} />
-                      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                    </svg>
-                  </span>
-                  <p>{label}</p>
-                  <small>Yalnızca Davetle</small>
-                </div>
-              </div>
-            ))}
+              </span>
+              <p>Mamurbaba · Alaçatı · Boyalık · Paşalimanı · Çiftlikköy · Ovacık · Şifne</p>
+              <small>Yalnızca Davetle</small>
+            </div>
           </div>
           <div className="hidden-cta">
             <a className="btn btn-terra" href={waLink()} target="_blank" rel="noopener">
