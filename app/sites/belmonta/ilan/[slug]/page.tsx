@@ -7,6 +7,7 @@ import {
   BELMONT_WHATSAPP_DISPLAY,
   findListing,
   galleryImages,
+  LATIN_NAME_PARTS,
   LISTINGS,
   sahibindenLink,
   waLink,
@@ -14,6 +15,20 @@ import {
 
 /* [belmonta] İlan detay sayfası — tüm fotoğraflar + açıklama + özellikler.
    Kural: FİYAT GÖSTERİLMEZ; CTA'lar WhatsApp + sahibinden. */
+
+function DistrictText({ district }: { district: string }) {
+  const parts = district.split(" · ");
+  return (
+    <>
+      {parts.map((part, i) => (
+        <span key={part} lang={LATIN_NAME_PARTS.has(part) ? "en" : undefined}>
+          {i > 0 ? " · " : ""}
+          {part}
+        </span>
+      ))}
+    </>
+  );
+}
 
 export function generateStaticParams() {
   return LISTINGS.map((l) => ({ slug: l.slug }));
@@ -45,6 +60,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
 
   // Kapak her zaman ilk kare; ardından galerinin tamamı.
   const photos = [listing.cover, ...galleryImages(listing)];
+  const sahibinden = sahibindenLink(listing);
   const statusLabel = listing.status === "satilik" ? "Satılık" : "Kiralık";
 
   return (
@@ -65,7 +81,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
         </div>
         <div className="ld-right">
           <p className="eyebrow">
-            {listing.district} · {statusLabel} · {listing.tag}
+            <DistrictText district={listing.district} /> · {statusLabel} · {listing.tag}
           </p>
           <h1>{listing.title}</h1>
           <div className="ld-specs">
@@ -87,9 +103,11 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
             <a className="btn btn-terra" href={waLink(listing.title)} target="_blank" rel="noopener">
               <WaIcon /> WhatsApp&apos;tan Sor · {BELMONT_WHATSAPP_DISPLAY}
             </a>
-            <a className="btn btn-ghost" href={sahibindenLink(listing)} target="_blank" rel="noopener">
-              Sahibinden&apos;de Gör ↗
-            </a>
+            {sahibinden ? (
+              <a className="btn btn-ghost" href={sahibinden} target="_blank" rel="noopener">
+                Sahibinden&apos;de Gör ↗
+              </a>
+            ) : null}
           </div>
         </div>
       </section>
@@ -113,9 +131,11 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
             <a className="btn btn-terra" href={waLink(listing.title)} target="_blank" rel="noopener">
               <WaIcon /> WhatsApp&apos;tan Ulaşın
             </a>
-            <a className="btn btn-ghost-ivory" href={sahibindenLink(listing)} target="_blank" rel="noopener">
-              Sahibinden İlanı ↗
-            </a>
+            {sahibinden ? (
+              <a className="btn btn-ghost-ivory" href={sahibinden} target="_blank" rel="noopener">
+                Sahibinden İlanı ↗
+              </a>
+            ) : null}
           </div>
         </div>
       </section>

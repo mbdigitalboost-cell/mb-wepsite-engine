@@ -700,12 +700,13 @@
 /* ---------- bölgeler ---------- */
 .bm .regions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 1.4rem;
 }
 .bm .region {
   border: 1px solid var(--bm-line);
-  padding: 2.4rem 2rem;
+  padding: 1.8rem 1.35rem;
+  align-content: start;
   display: grid;
   gap: 0.5rem;
   position: relative;
@@ -738,7 +739,7 @@
   color: var(--bm-terra);
 }
 .bm .region h3 {
-  font-size: 1.7rem;
+  font-size: 1.55rem;
 }
 .bm .region p {
   color: var(--bm-dim);
@@ -1321,4 +1322,29 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .bm .hero-inner > * { opacity: 1; transform: none; animation: none; }
+}
+
+/* ---------- gizli portföy: tek metin + tek buton ---------- */
+.bm .hidden-one {
+  max-width: 44rem;
+  margin: 0 auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+}
+.bm .hidden-one .lock-ring {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid var(--bm-sand);
+  border-radius: 50%;
+  color: var(--bm-sand);
+}
+.bm .hidden-one .lead {
+  max-width: 40rem;
+  margin-bottom: 0.6rem;
 }

@@ -60,10 +60,12 @@ export function waLink(listingTitle?: string): string {
   return `${base}?text=${encodeURIComponent(`Merhaba, "${listingTitle}" ilanı hakkında bilgi almak istiyorum.`)}`;
 }
 
-export function sahibindenLink(listing: BelmontListing): string {
+/** İlanın sahibinden linki; ilan no'su ya da linki olmayan ilanda null —
+ *  o ilanda yalnız WhatsApp butonu gösterilir (kullanıcı kuralı 2026-12-08). */
+export function sahibindenLink(listing: BelmontListing): string | null {
   if (listing.sahibindenUrl) return listing.sahibindenUrl;
   if (listing.ilanNo) return `https://www.sahibinden.com/arama?query_text=${listing.ilanNo}`;
-  return BELMONT_SAHIBINDEN_STORE;
+  return null;
 }
 
 const COVER = (slug: string) => `/sites/belmonta/ilan/${slug}.jpg`;
@@ -125,15 +127,15 @@ export const LISTINGS: readonly BelmontListing[] = [
     district: "Çiftlikköy · Çeşme",
     status: "satilik",
     tag: "Deniz Manzarası",
-    specs: ["4+2", "180 m² Net", "30 m² Havuz", "Akıllı Ev", "Marina'ya 5 dk"],
+    specs: ["4+2", "180 m² Net", "30 m² Havuz", "Akıllı Ev", "Marinaya 5 dk"],
     cover: COVER("ciftlikkoy-deniz-manzarali-villa"),
     ilanNo: "1338069155",
     sahibindenUrl: null,
     description: [
       "Çeşme Çiftlikköy'de, her odasından deniz manzaralı 4+2 villa. 250 m² arsa içinde 180 m² net alan, 30 m² havuz, 4 banyo ve 2 salon.",
-      "Akıllı ev sistemi, yerden ısıtma, ısı pompası, kanal tipi klima ve Siemens ankastre donanımıyla modern bir yaşam sunar. Marina'ya 5 dakika mesafededir.",
+      "Akıllı ev sistemi, yerden ısıtma, ısı pompası, kanal tipi klima ve Siemens ankastre donanımıyla modern bir yaşam sunar. Marinaya 5 dakika mesafededir.",
     ],
-    features: ["Her odadan deniz manzarası", "Akıllı ev sistemi", "Yerden ısıtma", "Isı pompası", "Kanal tipi klima", "Siemens ankastre", "Ebeveyn banyosu", "Marina'ya 5 dk"],
+    features: ["Her odadan deniz manzarası", "Akıllı ev sistemi", "Yerden ısıtma", "Isı pompası", "Kanal tipi klima", "Siemens ankastre", "Ebeveyn banyosu", "Marinaya 5 dk"],
     galleryCount: 22,
   },
   {
@@ -155,7 +157,7 @@ export const LISTINGS: readonly BelmontListing[] = [
   {
     slug: "alacati-port-invictus-loft",
     title: "Invictus Residence Loft",
-    district: "Alaçatı Port",
+    district: "Alaçatı · Port Alaçatı",
     status: "satilik",
     tag: "Eşyalı Loft",
     specs: ["1+1 Loft", "55 m² Net", "Deniz & Marina Manzarası", "Geniş Teras", "Eşyalı"],
@@ -226,7 +228,7 @@ export const LISTINGS: readonly BelmontListing[] = [
     district: "Şifne · Jardin Eden",
     status: "satilik",
     tag: "Ödüllü Proje",
-    specs: ["4+1 (+1+1 Müştemilat)", "915 m² Arsa", "220 m² Net", "Siteye Özel Plaj", "Deniz Manzarası"],
+    specs: ["4+1 + 1+1 Müştemilat", "915 m² Arsa", "220 m² Net", "Siteye Özel Plaj", "Deniz Manzarası"],
     cover: COVER("jardin-eden-sifne-villa"),
     ilanNo: "1278230156",
     sahibindenUrl: null,
@@ -236,23 +238,6 @@ export const LISTINGS: readonly BelmontListing[] = [
     ],
     features: ["Özel yüzme havuzu", "Deniz manzarası", "1+1 müştemilat", "Şömine", "Yerden ısıtma", "Barbekü alanı", "24 saat güvenlik", "Siteye özel plaj", "Tenis & spor salonu"],
     galleryCount: 7,
-  },
-  {
-    slug: "sifne-deniz-manzarali-villa",
-    title: "Full Deniz Manzaralı Müstakil Villa",
-    district: "Şifne · Çeşme",
-    status: "satilik",
-    tag: "Deniz Manzarası",
-    specs: ["4+1", "Yardımcı Odası", "4 Araçlık Otopark", "Tam Müstakil"],
-    cover: COVER("sifne-deniz-manzarali-villa"),
-    sahibindenUrl: null,
-    description: [
-      "Çeşme Şifne'de, full deniz manzaralı, 4+1 + yardımcı odalı tam müstakil villa. 4 araçlık otoparkı mevcuttur.",
-      "Detaylı bilgi, güncel fotoğraf ve video turu için WhatsApp'tan bize ulaşın.",
-    ],
-    features: ["Full deniz manzarası", "Yardımcı odası", "4 araçlık otopark", "Tam müstakil"],
-    galleryCount: 10,
-    note: "Bu ilanın profesyonel çekimleri hazırlanıyor — buradaki kareler tanıtım videosundan alınmıştır. Video turu için WhatsApp'tan ulaşın.",
   },
   {
     slug: "mamurbaba-luks-villa-projesi",
@@ -271,3 +256,7 @@ export const LISTINGS: readonly BelmontListing[] = [
     galleryCount: 34,
   },
 ];
+
+/** Büyük harfe çevrilen yerlerde Türkçe "i→İ" kuralı İngilizce özel adları
+ *  bozar (JARDİN EDEN). Bu adlar lang="en" ile ayrı yazılır. */
+export const LATIN_NAME_PARTS: ReadonlySet<string> = new Set(["Jardin Eden"]);

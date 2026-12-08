@@ -194,7 +194,7 @@ export const SITES: readonly SiteDefinition[] = [
     // Shared route-policy /sites/<key>/ public yollarını şablonla adresler (karpanel örüntüsü):
     // bu klasördeki her dosya main'den yayınlanan projelerin derleme girdisidir.
     sharedBuildInputs: ["public/sites/belmonta/**"],
-    staticSitemapPaths: ["/", "/ilan/alacati-hacimemis-tas-villa", "/ilan/alacati-koyici-ultra-luks-villa", "/ilan/ciftlikkoy-deniz-manzarali-villa", "/ilan/dalyan-ultra-luks-villa", "/ilan/alacati-port-invictus-loft", "/ilan/mamurbaba-mustakil-villa", "/ilan/mamurbaba-malikane", "/ilan/alacati-butik-otel", "/ilan/jardin-eden-sifne-villa", "/ilan/sifne-deniz-manzarali-villa", "/ilan/mamurbaba-luks-villa-projesi"],
+    staticSitemapPaths: ["/", "/ilan/alacati-hacimemis-tas-villa", "/ilan/alacati-koyici-ultra-luks-villa", "/ilan/ciftlikkoy-deniz-manzarali-villa", "/ilan/dalyan-ultra-luks-villa", "/ilan/alacati-port-invictus-loft", "/ilan/mamurbaba-mustakil-villa", "/ilan/mamurbaba-malikane", "/ilan/alacati-butik-otel", "/ilan/jardin-eden-sifne-villa", "/ilan/mamurbaba-luks-villa-projesi"],
   },
 ];
 

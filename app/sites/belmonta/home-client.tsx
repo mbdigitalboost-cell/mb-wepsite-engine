@@ -18,6 +18,7 @@ import {
   BELMONT_SAHIBINDEN_STORE,
   BELMONT_YETKI_NO,
   BELMONT_WHATSAPP_DISPLAY,
+  LATIN_NAME_PARTS,
   LISTINGS,
   listingDistricts,
   sahibindenLink,
@@ -72,10 +73,25 @@ function SealBadge() {
   );
 }
 
+function DistrictText({ district }: { district: string }) {
+  const parts = district.split(" · ");
+  return (
+    <>
+      {parts.map((part, i) => (
+        <span key={part} lang={LATIN_NAME_PARTS.has(part) ? "en" : undefined}>
+          {i > 0 ? " · " : ""}
+          {part}
+        </span>
+      ))}
+    </>
+  );
+}
+
 /* ---------- ilan kartı ---------- */
 
 function ListingCard({ listing }: { listing: BelmontListing }) {
   const statusLabel = listing.status === "satilik" ? "Satılık" : "Kiralık";
+  const sahibinden = sahibindenLink(listing);
   return (
     <article className="card">
       <div className="card-art">
@@ -88,7 +104,7 @@ function ListingCard({ listing }: { listing: BelmontListing }) {
       </div>
       <div className="card-body">
         <p className="card-loc">
-          {listing.district} · {statusLabel}
+          <DistrictText district={listing.district} /> · {statusLabel}
         </p>
         <h3><Link href={`/ilan/${listing.slug}`}>{listing.title}</Link></h3>
         <div className="card-specs">
@@ -101,9 +117,11 @@ function ListingCard({ listing }: { listing: BelmontListing }) {
         <a className="btn btn-terra" href={waLink(listing.title)} target="_blank" rel="noopener">
           WhatsApp&apos;tan Sor
         </a>
-        <a className="btn btn-ghost" href={sahibindenLink(listing)} target="_blank" rel="noopener">
-          Sahibinden&apos;de Gör
-        </a>
+        {sahibinden ? (
+          <a className="btn btn-ghost" href={sahibinden} target="_blank" rel="noopener">
+            Sahibinden&apos;de Gör
+          </a>
+        ) : null}
         <Link className="card-detail" href={`/ilan/${listing.slug}`}>
           Detaylar →
         </Link>
@@ -149,7 +167,7 @@ export default function HomeClient() {
           <a href="#portfoy">Portföy</a>
           <a href="#hakkinda">Hakkımızda</a>
           <a href="#bolgeler">Bölgeler</a>
-          <a href="#sat">Evinizi Satın</a>
+          <a href="#sat">Evinizi Satalım</a>
           <a className="nav-wa" href={waLink()} target="_blank" rel="noopener">
             WhatsApp
           </a>
@@ -176,7 +194,7 @@ export default function HomeClient() {
         <SealBadge />
         <div className="hero-inner">
           <p className="hero-collection">
-            <i /> Belmont Private Collection <i />
+            <i /> <span lang="en">Belmont Private Collection</span> <i />
           </p>
           <h1>
             Çeşme&apos;nin Seçkin
@@ -202,10 +220,9 @@ export default function HomeClient() {
 
       <div className="marquee" aria-hidden="true">
         <div className="marquee-track">
-          {[0, 1].map((i) => (
-            <span key={i}>
-              Çeşme <i>·</i> Alaçatı <i>·</i> Ilıca <i>·</i> Dalyan <i>·</i> İzmir <i>·</i> Çeşme <i>·</i> Alaçatı{" "}
-              <i>·</i> Ilıca <i>·</i> Dalyan <i>·</i> İzmir <i>·</i>&nbsp;
+          {[0, 1].map((k) => (
+            <span key={k}>
+              Mamurbaba <i>·</i> Alaçatı <i>·</i> Boyalık <i>·</i> Paşalimanı <i>·</i> Çiftlikköy <i>·</i> Ovacık <i>·</i> Şifne <i>·</i>&nbsp;
             </span>
           ))}
         </div>
@@ -301,57 +318,25 @@ export default function HomeClient() {
       </section>
 
       {/* ============ GİZLİ PORTFÖY ============ */}
+      {/* Kullanıcı isteği (2026-12-08): üç kart yerine tek metin, tek buton. */}
       <section className="hidden-sec">
-        <div className="wrap">
-          <div className="sec-head">
-            <div className="left">
-              <p className="eyebrow">Off-Market</p>
-              <h2>Gizli Portföy</h2>
-            </div>
-            <p className="lead" style={{ maxWidth: "26rem" }}>
-              Bazı mülkler hiçbir zaman ilana çıkmaz. Sahipleri gizlilik ister — biz de saklarız.
-            </p>
-          </div>
-          <div className="hidden-cards">
-            {(
-              [
-                ["Çeşme · Koy İçi", "#2A1C12"],
-                ["Alaçatı · Bağ Evi", "#4A2C1A"],
-                ["Yarımada · Denize Sıfır", "#36230F"],
-              ] as const
-            ).map(([label, tone]) => (
-              <div className="hcard" key={label}>
-                <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                  <rect width={400} height={300} fill={tone} />
-                  <rect y={160} width={400} height={140} fill="#14100C" />
-                  <rect x={220} y={110} width={130} height={50} fill="#0F0C09" />
-                  <g fill="#E8A769">
-                    <rect x={234} y={122} width={16} height={26} />
-                    <rect x={262} y={122} width={16} height={26} />
-                    <rect x={290} y={122} width={16} height={26} />
-                  </g>
-                </svg>
-                <div className="lock">
-                  <span className="lock-ring">
-                    <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4}>
-                      <rect x={5} y={11} width={14} height={9} rx={1} />
-                      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                    </svg>
-                  </span>
-                  <p>{label}</p>
-                  <small>Yalnızca Davetle</small>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="hidden-cta">
-            <p className="lead" style={{ maxWidth: "34rem", textAlign: "center" }}>
-              Gizli portföye erişim, kısa bir tanışma görüşmesi sonrası açılır.
-            </p>
-            <a className="btn btn-terra" href={waLink()} target="_blank" rel="noopener">
-              Gizli Portföye Erişim İsteyin
-            </a>
-          </div>
+        <div className="wrap hidden-one">
+          <span className="lock-ring" aria-hidden="true">
+            <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4}>
+              <rect x={5} y={11} width={14} height={9} rx={1} />
+              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            </svg>
+          </span>
+          <p className="eyebrow">Off-Market</p>
+          <h2>Gizli Portföy</h2>
+          <p className="lead">
+            Portföyümüzdeki bazı seçkin mülkler, sahiplerinin gizlilik talebi nedeniyle hiçbir platformda ilana
+            çıkmaz. Bu mülkleri yalnızca kısa bir tanışma görüşmesinin ardından, ihtiyaçlarınıza uygun olanlarla
+            sınırlı olarak sizinle paylaşıyoruz.
+          </p>
+          <a className="btn btn-terra" href={waLink()} target="_blank" rel="noopener">
+            Gizli Portföy İçin Görüşme Talep Edin
+          </a>
         </div>
       </section>
 
@@ -450,10 +435,13 @@ export default function HomeClient() {
           <div className="regions">
             {(
               [
-                ["Yarımadanın Kalbi", "Çeşme", "Koylar, marina ve merkez — yarımadanın en canlı yaşamı."],
-                ["Taş Evler & Rüzgar", "Alaçatı", "Taş dokulu sokaklar ve Ege'nin en aranan villa bölgesi."],
-                ["Termal & Plaj", "Ilıca", "Beyaz kumsala yürüme mesafesinde seçkin konutlar."],
-                ["Şehir & Yatırım", "İzmir", "Şehir yaşamı ve değer kazanan yatırım fırsatları."],
+                ["Doğa", "Mamurbaba", "Zeytinlikler arasında, geniş arsalı müstakil villalar."],
+                ["Taş Evler", "Alaçatı", "Taş dokulu sokaklarıyla Ege'nin en çok aranan villa bölgesi."],
+                ["Huzur", "Boyalık", "Berrak koyuna yakın, sakin ve prestijli bir yaşam."],
+                ["Plaj", "Paşalimanı", "Kumsala yürüme mesafesinde, denize yakın konutlar."],
+                ["Manzara", "Çiftlikköy", "Deniz manzaralı yamaçlar, marinaya birkaç dakika."],
+                ["Köy Dokusu", "Ovacık", "Doğal dokusunu koruyan, sessiz ve huzurlu bir yerleşim."],
+                ["Site Yaşamı", "Şifne", "Sakin koylarıyla seçkin site ve villa yaşamı."],
               ] as const
             ).map(([kicker, title, text]) => (
               <a className="region" href="#portfoy" key={title}>
@@ -529,7 +517,7 @@ export default function HomeClient() {
             <a href="#portfoy">Portföy</a>
             <a href="#hakkinda">Hakkımızda</a>
             <a href="#bolgeler">Bölgeler</a>
-            <a href="#sat">Evinizi Satın</a>
+            <a href="#sat">Evinizi Satalım</a>
           </div>
           <div className="foot-col">
             <h4>İletişim</h4>

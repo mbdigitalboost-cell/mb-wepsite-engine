@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     template: "%s | Belmont Gayrimenkul",
   },
   description:
-    "Çeşme, Alaçatı ve İzmir'de seçkin satılık ve kiralık mülkler. Belmont Real Estate Investments — gizlilik ve güvenle yürütülen uçtan uca gayrimenkul deneyimi.",
+    "Alaçatı, Mamurbaba, Şifne ve Çeşme Yarımadası'nın seçkin bölgelerinde satılık ve kiralık mülkler. Belmont Real Estate Investments — gizlilik ve güvenle yürütülen uçtan uca gayrimenkul deneyimi.",
 };
 
 export default function BelmontaLayout({ children }: { children: React.ReactNode }) {
