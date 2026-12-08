@@ -100,7 +100,7 @@ function ListingCard({ listing }: { listing: BelmontListing }) {
           <img src={listing.cover} alt={`${listing.title} — ${listing.district}`} loading="lazy" />
         </Link>
         <span className="card-tag">{listing.tag}</span>
-        <span className="card-wm">B</span>
+        <span className="card-pno">{listing.portfolioNo}</span>
       </div>
       <div className="card-body">
         <p className="card-loc">
@@ -114,7 +114,7 @@ function ListingCard({ listing }: { listing: BelmontListing }) {
         </div>
       </div>
       <div className="card-actions">
-        <a className="btn btn-terra" href={waLink(listing.title)} target="_blank" rel="noopener">
+        <a className="btn btn-terra" href={waLink(listing.title, listing.portfolioNo)} target="_blank" rel="noopener">
           WhatsApp&apos;tan Sor
         </a>
         {sahibinden ? (

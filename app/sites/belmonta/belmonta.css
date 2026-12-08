@@ -1375,3 +1375,36 @@
     white-space: nowrap;
   }
 }
+
+/* ---------- portföy numarası ---------- */
+.bm .card-pno {
+  position: absolute;
+  right: 0.9rem;
+  bottom: 0.9rem;
+  font-family: var(--bm-sans);
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  color: var(--bm-ivory);
+  background: rgba(26, 20, 16, 0.72);
+  border: 1px solid rgba(203, 182, 150, 0.45);
+  padding: 0.3rem 0.55rem;
+}
+.bm .ld-pno {
+  font-family: var(--bm-sans);
+  font-size: 0.74rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bm-dim);
+  margin: -0.3rem 0 1rem;
+}
+.bm .ld-pno b {
+  color: var(--bm-terra);
+  font-weight: 500;
+  margin-left: 0.35rem;
+}
+
+/* detay sayfası: ana sayfayla aynı yan boşluk */
+.bm .ldetail .wrap {
+  padding-left: clamp(1.2rem, 4vw, 3.6rem);
+  padding-right: clamp(1.2rem, 4vw, 3.6rem);
+}

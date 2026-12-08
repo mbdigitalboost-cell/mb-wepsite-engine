@@ -84,6 +84,9 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
             <DistrictText district={listing.district} /> · {statusLabel} · {listing.tag}
           </p>
           <h1>{listing.title}</h1>
+          <p className="ld-pno">
+            Portföy No <b>{listing.portfolioNo}</b>
+          </p>
           <div className="ld-specs">
             {listing.specs.map((spec) => (
               <span key={spec}>{spec}</span>
@@ -100,7 +103,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
             </p>
           </div>
           <div className="ld-ctas">
-            <a className="btn btn-terra" href={waLink(listing.title)} target="_blank" rel="noopener">
+            <a className="btn btn-terra" href={waLink(listing.title, listing.portfolioNo)} target="_blank" rel="noopener">
               <WaIcon /> WhatsApp&apos;tan Sor · {BELMONT_WHATSAPP_DISPLAY}
             </a>
             {sahibinden ? (
@@ -128,7 +131,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
           <h2>Bu mülkle ilgileniyor musunuz?</h2>
           <p>Eren Çam ile birebir görüşün — fiyat, yer gösterimi ve tüm detaylar için.</p>
           <div className="ld-ctas">
-            <a className="btn btn-terra" href={waLink(listing.title)} target="_blank" rel="noopener">
+            <a className="btn btn-terra" href={waLink(listing.title, listing.portfolioNo)} target="_blank" rel="noopener">
               <WaIcon /> WhatsApp&apos;tan Ulaşın
             </a>
             {sahibinden ? (

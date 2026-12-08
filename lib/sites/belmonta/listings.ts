@@ -19,6 +19,9 @@
 export type ListingStatus = "satilik" | "kiralik";
 
 export interface BelmontListing {
+  /** Belmont'a özel portföy numarası (BLM-001…). Kalıcıdır: ilan silinse de
+   *  numara başka ilana verilmez. Müşteri bu numarayla sorar. */
+  portfolioNo: string;
   slug: string;
   title: string;
   /** Mahalle/bölge — kart üstünde "<district> · Satılık" biçiminde görünür. */
@@ -54,10 +57,11 @@ export const BELMONT_YETKI_NO = "3504090";
 export const AGENCY_INSTAGRAM = "https://www.instagram.com/mbdigitalboost/";
 
 /** İlan başlığıyla hazır mesajlı WhatsApp linki; başlıksız çağrıda düz sohbet. */
-export function waLink(listingTitle?: string): string {
+export function waLink(listingTitle?: string, portfolioNo?: string): string {
   const base = `https://wa.me/${BELMONT_WHATSAPP}`;
   if (!listingTitle) return base;
-  return `${base}?text=${encodeURIComponent(`Merhaba, "${listingTitle}" ilanı hakkında bilgi almak istiyorum.`)}`;
+  const ref = portfolioNo ? ` (Portföy No: ${portfolioNo})` : "";
+  return `${base}?text=${encodeURIComponent(`Merhaba, "${listingTitle}"${ref} ilanı hakkında bilgi almak istiyorum.`)}`;
 }
 
 /** İlanın sahibinden linki; ilan no'su ya da linki olmayan ilanda null —
@@ -88,6 +92,111 @@ export function listingDistricts(): string[] {
 
 export const LISTINGS: readonly BelmontListing[] = [
   {
+    portfolioNo: "BLM-011",
+    slug: "mamurbaba-dogal-tas-villa",
+    title: "Doğal Taş Kaplı Müstakil Villa",
+    district: "Mamurbaba · Çeşme",
+    status: "satilik",
+    tag: "Doğal Taş",
+    specs: ["6+2", "800 m² Arsa", "350 m² Kapalı Alan", "Bodrum Kat", "2 Araçlık Kapalı Garaj"],
+    cover: COVER("mamurbaba-dogal-tas-villa"),
+    sahibindenUrl: null,
+    description: [
+      "Çeşme Mamurbaba'da, 800 m² arsa üzerinde 350 m² kapalı kullanım alanına sahip, tam müstakil 6+2 villa. Cephelerdeki doğal taşların tamamı silver traverten.",
+      "Bodrum katı, 2 araçlık kapalı garajı ve bahçede havuz duşu ile WC'si bulunur. Yerden ısıtma, merkezi klima ve tam akıllı ev otomasyonuyla donatılmıştır.",
+    ],
+    features: ["Tam müstakil", "Silver traverten cephe", "Özel havuz", "Bodrum kat", "2 araçlık kapalı garaj", "Havuz duşu ve WC", "Yerden ısıtma", "Merkezi klima", "Tam akıllı ev otomasyonu"],
+    galleryCount: 30,
+  },
+  {
+    portfolioNo: "BLM-012",
+    slug: "pasalimani-deniz-manzarali-villa",
+    title: "Deniz Manzaralı 4 Katlı Villa",
+    district: "Paşalimanı · Çeşme",
+    status: "satilik",
+    tag: "Deniz Manzarası",
+    specs: ["7+2", "360 m² Arsa", "540 m² Kapalı Alan", "4 Kat", "Özel Havuz"],
+    cover: COVER("pasalimani-deniz-manzarali-villa"),
+    sahibindenUrl: null,
+    description: [
+      "Paşalimanı'nda, 360 m² arsa üzerinde 540 m² kapalı alana sahip, 4 katlı 7+2 villa.",
+      "Gün batımına bakan geniş terasları, deniz manzaralı yatak odaları ve havuzuyla kalabalık aileler için ferah bir yaşam alanı sunar.",
+    ],
+    features: ["Deniz manzarası", "Gün batımı manzarası", "Özel havuz", "Geniş teraslar", "4 kat", "7+2 oda", "Giyinme odası"],
+    galleryCount: 30,
+  },
+  {
+    portfolioNo: "BLM-013",
+    slug: "alacati-gobene-modern-villa",
+    title: "Göbene Modern Villa",
+    district: "Alaçatı · Göbene",
+    status: "satilik",
+    tag: "Modern Villa",
+    specs: ["4+1", "3 Banyo", "Özel Havuz", "Ilıca Plajına 700 m"],
+    cover: COVER("alacati-gobene-modern-villa"),
+    sahibindenUrl: null,
+    description: [
+      "Alaçatı Göbene'de, Mamurbaba bölgesinde; Ağaçlı Yol ve Medicana arasından kolay ulaşımla Ilıca Plajı'na 700 metre mesafede 4+1, 3 banyolu villa.",
+      "Cephelerde ve banyolarda ithal porselen, tüm vitrifiyelerde Grohe tercih edilmiştir. Tüm odalarda mimari tasarım giyinme dolapları ve yatak başlıkları; salonda masif ahşap kaplama vestiyer, şarap dolabı ve mikrobeton TV ünitesi bulunur.",
+      "Rehau yerden ısıtma, mutfak dahil her odada tavan tipi klima, şömine, akıllı ev sistemi ve Siemens 6'lı ankastre set (buzdolabı, bulaşık makinesi, ocak, fırın, davlumbaz, mikrodalga).",
+    ],
+    features: ["Özel havuz", "Ilıca Plajına 700 m", "Grohe vitrifiye", "İthal porselen", "Rehau yerden ısıtma", "Tavan tipi klima", "Şömine", "Akıllı ev", "Siemens ankastre set", "Şarap dolabı"],
+    galleryCount: 30,
+  },
+  {
+    portfolioNo: "BLM-014",
+    slug: "alacati-koyici-tripleks-villa",
+    title: "Köyiçi Tripleks Ultra Lüks Villa",
+    district: "Alaçatı · Köyiçi",
+    status: "satilik",
+    tag: "Tripleks",
+    specs: ["6+2 Tripleks", "300 m² Arsa", "240 m² Kapalı Alan", "Özel Havuz"],
+    cover: COVER("alacati-koyici-tripleks-villa"),
+    sahibindenUrl: null,
+    description: [
+      "Alaçatı Köyiçi'nde, 300 m² arsa üzerinde 240 m² kapalı alanlı, 6+2 tripleks ultra lüks villa.",
+      "Havuzlu bahçesi, geniş yaşam alanları ve modern iç tasarımıyla Alaçatı'nın kalbinde, köyün sokaklarına yürüme mesafesinde.",
+    ],
+    features: ["Ultra lüks", "Tripleks", "Özel havuz", "Bahçe", "6+2 oda", "Köy merkezine yürüme mesafesi"],
+    galleryCount: 29,
+  },
+  {
+    portfolioNo: "BLM-015",
+    slug: "dalyan-deniz-manzarali-villa",
+    title: "Full Deniz Manzaralı Villa",
+    district: "Dalyan · Çeşme",
+    status: "satilik",
+    tag: "Deniz Manzarası",
+    specs: ["5+1", "790 m² Arsa", "280 m² Net", "Özel Havuz"],
+    cover: COVER("dalyan-deniz-manzarali-villa"),
+    sahibindenUrl: null,
+    description: [
+      "Çeşme Dalyan'da, full deniz manzaralı, 790 m² arsa üzerinde 280 m² net kullanım alanlı villa.",
+      "Tamamı ebeveyn banyolu 5 oda, geniş salon ve Amerikan mutfak. Havuz, yerden ısıtma, VRF klima, kamera güvenlik sistemi, kapalı otopark ve akıllı ev otomasyonu.",
+    ],
+    features: ["Full deniz manzarası", "Özel havuz", "Tüm odalar ebeveyn banyolu", "Amerikan mutfak", "Yerden ısıtma", "VRF klima", "Kamera güvenlik sistemi", "Kapalı otopark", "Akıllı ev otomasyonu"],
+    galleryCount: 30,
+  },
+  {
+    portfolioNo: "BLM-016",
+    slug: "cift-cepheli-ultra-luks-villa",
+    title: "Çift Cepheli Ultra Lüks Villa",
+    district: "Çeşme Yarımadası",
+    status: "satilik",
+    tag: "Ultra Lüks",
+    specs: ["4+1", "680 m² Arsa", "280 m² Net", "Özel Havuz", "Krediye Uygun"],
+    cover: COVER("cift-cepheli-ultra-luks-villa"),
+    sahibindenUrl: null,
+    description: [
+      "680 m² arsa üzerinde, 350 m² brüt / 280 m² net kullanım alanlı, tam müstakil tek yapı 4+1 ultra lüks villa. Çift cepheli yapısı sayesinde gün boyu ışık alır.",
+      "Geniş ve aydınlık salon, açık plan modern mutfak, giyinme odalı ebeveyn yatak odası ve 4 banyo. Yüksek tavanlar ve modern mimari detaylar, birinci sınıf işçilik.",
+      "VRF klima, yerden ısıtma, akıllı ev otomasyonu, güvenlik kamerası, kapalı otopark, otomatik panjur, Linea Rossa alüminyum doğrama ve LED aydınlatma. Krediye uygundur.",
+    ],
+    features: ["Özel yüzme havuzu", "Çift cephe", "Tam müstakil", "Giyinme odası", "4 banyo", "VRF klima", "Yerden ısıtma", "Akıllı ev", "Otomatik panjur", "Linea Rossa doğrama", "Kapalı otopark", "Krediye uygun"],
+    galleryCount: 30,
+  },
+  {
+    portfolioNo: "BLM-001",
     slug: "alacati-hacimemis-tas-villa",
     title: "Müstakil Taş Villa",
     district: "Alaçatı · Hacımemiş",
@@ -105,6 +214,7 @@ export const LISTINGS: readonly BelmontListing[] = [
     galleryCount: 23,
   },
   {
+    portfolioNo: "BLM-002",
     slug: "alacati-koyici-ultra-luks-villa",
     title: "Köyiçi Ultra Lüks Villa",
     district: "Alaçatı · Köyiçi",
@@ -122,6 +232,7 @@ export const LISTINGS: readonly BelmontListing[] = [
     galleryCount: 9,
   },
   {
+    portfolioNo: "BLM-003",
     slug: "ciftlikkoy-deniz-manzarali-villa",
     title: "Full Deniz Manzaralı Villa",
     district: "Çiftlikköy · Çeşme",
@@ -139,6 +250,7 @@ export const LISTINGS: readonly BelmontListing[] = [
     galleryCount: 22,
   },
   {
+    portfolioNo: "BLM-004",
     slug: "dalyan-ultra-luks-villa",
     title: "Dalyan Ultra Lüks Villa",
     district: "Dalyan · Çeşme",
@@ -155,6 +267,7 @@ export const LISTINGS: readonly BelmontListing[] = [
     galleryCount: 9,
   },
   {
+    portfolioNo: "BLM-005",
     slug: "alacati-port-invictus-loft",
     title: "Invictus Residence Loft",
     district: "Alaçatı · Port Alaçatı",
@@ -172,6 +285,7 @@ export const LISTINGS: readonly BelmontListing[] = [
     galleryCount: 19,
   },
   {
+    portfolioNo: "BLM-006",
     slug: "mamurbaba-mustakil-villa",
     title: "Tam Müstakil Çift Cepheli Villa",
     district: "Mamurbaba · Çeşme",
@@ -189,6 +303,7 @@ export const LISTINGS: readonly BelmontListing[] = [
     galleryCount: 20,
   },
   {
+    portfolioNo: "BLM-007",
     slug: "mamurbaba-malikane",
     title: "Mamurbaba Malikane",
     district: "Mamurbaba · Çeşme",
@@ -206,6 +321,7 @@ export const LISTINGS: readonly BelmontListing[] = [
     galleryCount: 18,
   },
   {
+    portfolioNo: "BLM-008",
     slug: "alacati-butik-otel",
     title: "Lüks Butik Otel — Hazır İşletme",
     district: "Alaçatı · Hacımemiş",
@@ -223,6 +339,7 @@ export const LISTINGS: readonly BelmontListing[] = [
     galleryCount: 12,
   },
   {
+    portfolioNo: "BLM-009",
     slug: "jardin-eden-sifne-villa",
     title: "Jardin Eden Ultra Lüks Villa",
     district: "Şifne · Jardin Eden",
@@ -240,6 +357,7 @@ export const LISTINGS: readonly BelmontListing[] = [
     galleryCount: 7,
   },
   {
+    portfolioNo: "BLM-010",
     slug: "mamurbaba-luks-villa-projesi",
     title: "Lüks Villa Projesi",
     district: "Mamurbaba · Çeşme",
