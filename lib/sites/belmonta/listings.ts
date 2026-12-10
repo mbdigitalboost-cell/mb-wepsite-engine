@@ -382,6 +382,7 @@ export const LISTINGS: readonly BelmontListing[] = [
     tag: "Ödüllü Proje",
     specs: ["3+1", "720 m² Arsa", "220 m² Net", "Özel Havuz", "Full Deniz Manzarası"],
     cover: COVER("jardin-eden-sifne-3-1-villa"),
+    ilanNo: "1337634041",
     sahibindenUrl: null,
     description: [
       "Şifne'deki Jardin Eden sitesinde, 720 m² arsa içinde 220 m² net alana sahip, tam müstakil 3+1 villa. Proje, uluslararası bir yarışmada \"En İyi Müstakil Konut Projesi\" ödülü almıştır. Villa sitenin en ön sırasında yer alır ve deniz ile doğaya açılır.",
