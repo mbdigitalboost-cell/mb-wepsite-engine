@@ -262,9 +262,20 @@ test("dolaylı ulaşılan site dosyaları (zincirin ucu) ve public adresleri →
     real("petra", "lib/cms/adapters/index.ts"), // petra-sitemap → resolve-solutions → adapters
     real("taktikalp46", "lib/sites/taktikalp46/storefront-home.tsx"), // showcase → storefront-home
     real("taktikalp46", "public/images/categories/canta.jpg"), // category-fallback-images.ts adresi
-    real("karpanel", "public/sites/karpanel/apple-touch-icon.png"), // route-policy.ts adresi
   ]) {
     assert.deepEqual(decisions([file]), { panel: true, taktikalp46: true, karpanel: true }, file);
+  }
+});
+
+test("app/sites altındaki sitelerin public/sites/<key> görselleri yalnız kendi sitesini derler (route-policy şablonu rota yolu, 2026-12-10)", () => {
+  // Yalnız kendi layout'u kullanıyor (app/sites/karpanel/layout.tsx).
+  assert.deepEqual(decisions([real("karpanel", "public/sites/karpanel/apple-touch-icon.png")]), { panel: false, taktikalp46: false, karpanel: true });
+  for (const file of ["public/sites/belmonta/bg/consult-mobile.jpg", "public/sites/belmonta/bg/consult-wide.jpg"]) {
+    assert.equal(ownerOf(file), "belmonta", file);
+    for (const siteKey of ["panel", "taktikalp46", "karpanel"]) {
+      assert.equal(changedFilesAffectSite({ siteKey, files: [file] }).build, false, `${siteKey} ← ${file}`);
+    }
+    assert.equal(changedFilesAffectSite({ siteKey: "belmonta", files: [file] }).build, true, file);
   }
 });
 

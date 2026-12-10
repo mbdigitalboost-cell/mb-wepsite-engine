@@ -60,6 +60,36 @@ function resolveSpecifier(importer: string, specifier: string, tracked: Readonly
   return null;
 }
 
+/**
+ * İSTİSNA (kullanıcı onayı, 2026-12-10): rota yolu, dosya adresi değil.
+ * lib/sites/route-policy.ts `sitesDirBasePath` içinde `/sites/${site.key}` şablonuyla
+ * app/sites/<key> sakininin iç ROTA önekini kurar; public/ altındaki hiçbir dosyayı okumaz
+ * ya da adreslemez. Şablon kuralı bunu "public/sites/ altındaki her dosya" diye
+ * okuyordu ve her sitenin bütün görsellerini ortak derleme girdisi yapıyordu (Belmonta
+ * görseli değişince panel, mağaza ve Kârdayım boşuna derleniyordu). Kapsam DAR: yalnız bu
+ * dosya ve yalnız tam `/sites/` önekli şablon. Aynı dosyadaki düz adresler ("/sites/x/a.jpg")
+ * ve daha derin şablonlar ("/sites/x/${slug}.jpg") ile başka dosyalardaki her şey taranmaya
+ * devam eder (aşağıdaki negatif testler).
+ */
+const ROUTE_PREFIX_TEMPLATES_NOT_ASSETS: readonly { source: string; prefix: string }[] = [{ source: "lib/sites/route-policy.ts", prefix: "/sites/" }];
+
+/** Bir kaynak dosyanın metnindeki kök-göreli adreslerin işaret ettiği izlenen public/ dosyaları. */
+function publicUrlTargets(source: string, text: string, publicFiles: readonly string[], tracked: ReadonlySet<string>): Set<string> {
+  const out = new Set<string>();
+  for (const match of text.matchAll(PUBLIC_URL)) {
+    const urlPath = match[2];
+    if (match[4]) {
+      // Şablon: "/images/categories/${slug}.jpg" → o klasördeki her dosya (güvenli yön).
+      const dir = urlPath.slice(0, urlPath.lastIndexOf("/") + 1);
+      if (ROUTE_PREFIX_TEMPLATES_NOT_ASSETS.some((entry) => entry.source === source && entry.prefix === dir)) continue;
+      if (dir.length > 1) for (const file of publicFiles) if (file.startsWith(`public${dir}`)) out.add(file);
+    } else if (tracked.has(`public${urlPath}`)) {
+      out.add(`public${urlPath}`);
+    }
+  }
+  return out;
+}
+
 /** Her kaynak dosyadan başvurduğu izlenen dosyalara kenarlar (içe aktarma + public/ adresleri). */
 function buildGraph(): { edges: Map<string, Set<string>>; files: string[] } {
   const files = trackedFiles();
@@ -75,16 +105,7 @@ function buildGraph(): { edges: Map<string, Set<string>>; files: string[] } {
       const target = resolveSpecifier(source, match[2], tracked);
       if (target) out.add(target);
     }
-    for (const match of text.matchAll(PUBLIC_URL)) {
-      const urlPath = match[2];
-      if (match[4]) {
-        // Şablon: "/images/categories/${slug}.jpg" → o klasördeki her dosya (güvenli yön).
-        const dir = urlPath.slice(0, urlPath.lastIndexOf("/") + 1);
-        if (dir.length > 1) for (const file of publicFiles) if (file.startsWith(`public${dir}`)) out.add(file);
-      } else if (tracked.has(`public${urlPath}`)) {
-        out.add(`public${urlPath}`);
-      }
-    }
+    for (const target of publicUrlTargets(source, text, publicFiles, tracked)) out.add(target);
     out.delete(source);
     edges.set(source, out);
   }
@@ -193,4 +214,36 @@ test("her sharedBuildInputs deseni yalnız bildiren sitenin dosyalarına uyuyor"
     const foreign = files.filter((file) => matchesRepoPattern(file, pattern) && ownerOf(file) !== site);
     assert.deepEqual(foreign, [], `${site} deseni "${pattern}" başka sahibin dosyalarına da uyuyor`);
   }
+});
+
+test("route-policy istisnası dar: yalnız route-policy.ts'teki tam `/sites/` önekli şablon susturulur", () => {
+  const files = trackedFiles();
+  const tracked = new Set(files);
+  const publicFiles = files.filter((file) => file.startsWith("public/"));
+  const siteImage = publicFiles.find((file) => file.startsWith("public/sites/belmonta/") && file.endsWith(".jpg"));
+  assert.ok(siteImage, "denemek için public/sites/belmonta altında bir .jpg gerekli");
+  const literal = `"${siteImage.slice("public".length)}"`;
+  const deeperTemplate = "`" + siteImage.slice("public".length, siteImage.lastIndexOf("/") + 1) + "${slug}.jpg`";
+
+  // İstisnanın kendisi: rota öneki şablonu kenar üretmez.
+  assert.equal(publicUrlTargets("lib/sites/route-policy.ts", "return `/sites/${site.key}`;", publicFiles, tracked).size, 0);
+
+  // Negatif: aynı dosyada düz adres ya da daha derin şablon YİNE yakalanır.
+  assert.ok(publicUrlTargets("lib/sites/route-policy.ts", `const a = ${literal};`, publicFiles, tracked).has(siteImage));
+  assert.ok(publicUrlTargets("lib/sites/route-policy.ts", `const a = ${deeperTemplate};`, publicFiles, tracked).has(siteImage));
+
+  // Negatif: başka bir ortak dosyada düz adres de, aynı `/sites/` şablonu da yakalanır.
+  assert.ok(publicUrlTargets("lib/commerce/ornek.ts", `const a = ${literal};`, publicFiles, tracked).has(siteImage));
+  assert.ok(publicUrlTargets("lib/commerce/ornek.ts", "return `/sites/${key}`;", publicFiles, tracked).has(siteImage));
+});
+
+test("ortak dosyada düz bir Belmonta görsel adresi geçerse tarama kırmızı verir (sharedBuildInputs boşken)", () => {
+  const files = trackedFiles();
+  const tracked = new Set(files);
+  const publicFiles = files.filter((file) => file.startsWith("public/"));
+  const siteImage = publicFiles.find((file) => file.startsWith("public/sites/belmonta/") && file.endsWith(".jpg"));
+  assert.ok(siteImage);
+  const targets = publicUrlTargets("lib/commerce/ornek.ts", `<img src="${siteImage.slice("public".length)}" />`, publicFiles, tracked);
+  const uncovered = [...targets].filter((target) => ownerOf(target) !== SHARED_OWNER && !PATTERNS.some((entry) => matchesRepoPattern(target, entry.pattern)));
+  assert.deepEqual(uncovered, [siteImage], "kapsanmayan çapraz kullanım olarak raporlanmalı");
 });
