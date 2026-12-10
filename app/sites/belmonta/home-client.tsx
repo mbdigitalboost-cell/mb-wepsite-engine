@@ -104,6 +104,9 @@ function ListingCard({ listing }: { listing: BelmontListing }) {
         </Link>
         <span className="card-tag">{listing.tag}</span>
         <span className="card-pno">{listing.portfolioNo}</span>
+        <Link href={`/ilan/${listing.slug}`} className="card-go" aria-label={`${listing.title} detayları`} tabIndex={-1}>
+          <span aria-hidden="true">→</span>
+        </Link>
       </div>
       <div className="card-body">
         <p className="card-loc">
@@ -111,7 +114,7 @@ function ListingCard({ listing }: { listing: BelmontListing }) {
         </p>
         <h3><Link href={`/ilan/${listing.slug}`}>{listing.title}</Link></h3>
         <div className="card-specs">
-          {listing.specs.map((s) => (
+          {listing.specs.slice(0, 4).map((s) => (
             <span key={s}>{s}</span>
           ))}
         </div>
