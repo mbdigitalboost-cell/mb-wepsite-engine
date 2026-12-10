@@ -1513,7 +1513,7 @@
   padding: 6rem 1.4rem;
   background:
     linear-gradient(to bottom, rgba(26, 20, 16, 0.58), rgba(26, 20, 16, 0.72)),
-    url("/sites/belmonta/bg/consult.jpg") center / cover no-repeat;
+    url("/sites/belmonta/bg/consult-wide.jpg") center / cover no-repeat;
   background-color: var(--bm-dark);
   color: var(--bm-ivory);
 }
@@ -2146,4 +2146,13 @@
 .bm .pg-hero-media .hero-shade {
   background:
     linear-gradient(to top, rgba(26, 20, 16, 0.9) 0%, rgba(26, 20, 16, 0.55) 38%, rgba(26, 20, 16, 0.08) 70%, rgba(26, 20, 16, 0) 100%);
+}
+
+@media (max-width: 800px) {
+  .bm .consult {
+    background:
+      linear-gradient(to bottom, rgba(26, 20, 16, 0.58), rgba(26, 20, 16, 0.72)),
+      url("/sites/belmonta/bg/consult-mobile.jpg") center / cover no-repeat;
+    background-color: var(--bm-dark);
+  }
 }
