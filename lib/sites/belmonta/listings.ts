@@ -562,7 +562,7 @@ export const LISTINGS: readonly BelmontListing[] = [
       "Odalar ebeveyn banyolu, ahşap kirişli salon geniş ve aydınlıktır.",
     ],
     features: ["Tek müstakil", "Taş mimari", "Özel havuz", "4+1 oda", "Ebeveyn banyosu", "Pergolalı bahçe"],
-    galleryCount: 18,
+    galleryCount: 17,
   },
 ];
 
