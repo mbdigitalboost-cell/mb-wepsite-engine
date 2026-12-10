@@ -21,10 +21,13 @@ import {
   LATIN_NAME_PARTS,
   LISTINGS,
   listingDistricts,
+  listingType,
+  PROPERTY_TYPES,
   sahibindenLink,
   waLink,
   type BelmontListing,
   type ListingStatus,
+  type PropertyType,
 } from "@/lib/sites/belmonta/listings";
 
 /* ---------- küçük parçalar ---------- */
@@ -137,6 +140,18 @@ type Filter = "all" | ListingStatus;
 export default function HomeClient() {
   const [filter, setFilter] = useState<Filter>("all");
   const [district, setDistrict] = useState<string>("all");
+  const [ptype, setPtype] = useState<"all" | PropertyType>("all");
+  // Hero altındaki arama çubuğunun taslak seçimleri; "İlan Ara"ya basılınca portföy filtresine uygulanır.
+  const [qStatus, setQStatus] = useState<Filter>("satilik");
+  const [qType, setQType] = useState<"all" | PropertyType>("all");
+  const [qDistrict, setQDistrict] = useState<string>("all");
+
+  const runSearch = () => {
+    setFilter(qStatus);
+    setPtype(qType);
+    setDistrict(qDistrict);
+    document.getElementById("portfoy")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const navRef = useRef<HTMLElement>(null);
 
@@ -150,7 +165,8 @@ export default function HomeClient() {
   const visible = LISTINGS.filter(
     (l) =>
       (filter === "all" || l.status === filter) &&
-      (district === "all" || l.district.startsWith(district)),
+      (district === "all" || l.district.startsWith(district)) &&
+      (ptype === "all" || listingType(l) === ptype),
   );
 
   return (
@@ -218,6 +234,66 @@ export default function HomeClient() {
         </div>
       </header>
 
+      {/* ============ İLAN ARAMA (hero altı) ============ */}
+      <section className="searchband" aria-label="İlan ara">
+        <div className="wrap">
+          <form
+            className="sbox"
+            onSubmit={(e) => {
+              e.preventDefault();
+              runSearch();
+            }}
+          >
+            <div className="sbox-tabs" role="tablist">
+              {(
+                [
+                  ["satilik", "Satılık"],
+                  ["kiralik", "Kiralık"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="tab"
+                  aria-selected={qStatus === value}
+                  className={qStatus === value ? "on" : ""}
+                  onClick={() => setQStatus(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="sbox-row">
+              <label>
+                <span>Mülk Türü</span>
+                <select value={qType} onChange={(e) => setQType(e.target.value as "all" | PropertyType)}>
+                  <option value="all">Tümü</option>
+                  {PROPERTY_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span>Bölge</span>
+                <select value={qDistrict} onChange={(e) => setQDistrict(e.target.value)}>
+                  <option value="all">Tüm Bölgeler</option>
+                  {listingDistricts().map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="submit" className="btn btn-terra sbox-go">
+                İlan Ara <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
       <div className="marquee" aria-hidden="true">
         <div className="marquee-track">
           {[0, 1].map((k) => (
@@ -276,6 +352,19 @@ export default function HomeClient() {
                   </option>
                 ))}
               </select>
+              <select
+                className="pselect"
+                value={ptype}
+                onChange={(e) => setPtype(e.target.value as "all" | PropertyType)}
+                aria-label="Mülk türüne göre filtrele"
+              >
+                <option value="all">Tüm Türler</option>
+                {PROPERTY_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
               <div className="ptabs">
                 {(
                   [
@@ -291,6 +380,7 @@ export default function HomeClient() {
                     onClick={() => {
                       setFilter(value);
                       setDistrict("all");
+                      setPtype("all");
                     }}
                   >
                     {label}
@@ -317,6 +407,28 @@ export default function HomeClient() {
               </a>
             </div>
           ) : null}
+        </div>
+      </section>
+
+      {/* ============ DANIŞMAN ============ */}
+      <section className="consult" aria-label="Danışmanla görüşün">
+        <div className="consult-inner">
+          <p className="eyebrow">Birebir Danışmanlık</p>
+          <h2>
+            Size uygun mülkü <em>birlikte</em> netleştirelim.
+          </h2>
+          <p className="lead">
+            Bütçenizi, bölge tercihinizi ve beklentilerinizi paylaşın; portföyümüzden size en doğru seçenekleri
+            gizlilik içinde hazırlayalım.
+          </p>
+          <div className="consult-ctas">
+            <a className="btn btn-cream" href={waLink()} target="_blank" rel="noopener">
+              Danışmanla Görüşün <span aria-hidden="true">→</span>
+            </a>
+            <a className="btn btn-ghost-ivory" href="tel:+905324028529">
+              Hemen Arayın
+            </a>
+          </div>
         </div>
       </section>
 

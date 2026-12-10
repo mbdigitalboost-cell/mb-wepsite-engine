@@ -748,7 +748,12 @@
 
 /* ---------- satıcı bandı ---------- */
 .bm .seller {
-  background: var(--bm-terra);
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(100deg, rgba(120, 48, 22, 0.9) 0%, rgba(160, 68, 34, 0.78) 45%, rgba(26, 20, 16, 0.55) 100%),
+    url("/sites/belmonta/bg/seller.jpg") center / cover no-repeat;
+  background-color: var(--bm-terra);
 }
 .bm .seller .wrap {
   display: grid;
@@ -1407,4 +1412,143 @@
 .bm .ldetail .wrap {
   padding-left: clamp(1.2rem, 4vw, 3.6rem);
   padding-right: clamp(1.2rem, 4vw, 3.6rem);
+}
+
+
+/* ---------- hero altı ilan arama (2026-12-10) ---------- */
+.bm .searchband {
+  position: relative;
+  z-index: 5;
+  margin-top: -3.2rem;
+  padding: 0 0 1.6rem;
+  background: transparent;
+}
+.bm .sbox {
+  max-width: 62rem;
+  margin: 0 auto;
+  background: rgba(26, 20, 16, 0.9);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--bm-line-ivory);
+  box-shadow: 0 30px 70px rgba(26, 20, 16, 0.35);
+}
+.bm .sbox-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--bm-line-ivory);
+}
+.bm .sbox-tabs button {
+  font-family: var(--bm-sans);
+  font-size: 0.74rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  padding: 1.05rem 1rem;
+  color: var(--bm-ivory-dim);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+.bm .sbox-tabs button.on {
+  background: var(--bm-sand);
+  color: var(--bm-anth);
+}
+.bm .sbox-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 1.4rem;
+  align-items: end;
+  padding: 1.5rem 1.6rem 1.7rem;
+}
+.bm .sbox-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.bm .sbox-row label span {
+  font-size: 0.66rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--bm-sand);
+}
+.bm .sbox-row select {
+  font-family: var(--bm-sans);
+  font-size: 1rem;
+  color: var(--bm-ivory);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--bm-line-ivory);
+  padding: 0.55rem 0;
+  cursor: pointer;
+}
+.bm .sbox-row select option {
+  color: var(--bm-anth);
+}
+.bm .sbox-row select:focus {
+  outline: none;
+  border-bottom-color: var(--bm-sand);
+}
+.bm .sbox-go {
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .bm .searchband {
+    margin-top: -2rem;
+  }
+  .bm .sbox-row {
+    grid-template-columns: 1fr;
+    gap: 1.1rem;
+  }
+}
+
+/* ---------- danışman bandı (fotoğraf arka planlı) ---------- */
+.bm .consult {
+  position: relative;
+  isolation: isolate;
+  min-height: 34rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 6rem 1.4rem;
+  background:
+    linear-gradient(to bottom, rgba(26, 20, 16, 0.58), rgba(26, 20, 16, 0.72)),
+    url("/sites/belmonta/bg/consult.jpg") center / cover no-repeat;
+  background-color: var(--bm-dark);
+  color: var(--bm-ivory);
+}
+.bm .consult-inner {
+  max-width: 46rem;
+}
+.bm .consult .eyebrow {
+  color: var(--bm-sand);
+}
+.bm .consult h2 {
+  font-family: var(--bm-serif);
+  font-weight: 400;
+  font-size: clamp(2.2rem, 5.4vw, 3.9rem);
+  line-height: 1.08;
+  margin: 1rem 0 1.2rem;
+  color: var(--bm-ivory);
+}
+.bm .consult h2 em {
+  font-style: italic;
+}
+.bm .consult .lead {
+  color: rgba(244, 237, 226, 0.84);
+  max-width: 34rem;
+  margin: 0 auto;
+}
+.bm .consult-ctas {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 2rem;
+}
+.bm .btn-cream {
+  background: #f6ebcb;
+  color: var(--bm-anth);
+}
+.bm .btn-cream:hover {
+  background: #fff6dc;
 }

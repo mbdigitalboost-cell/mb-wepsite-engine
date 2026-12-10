@@ -377,4 +377,15 @@ export const LISTINGS: readonly BelmontListing[] = [
 
 /** Büyük harfe çevrilen yerlerde Türkçe "i→İ" kuralı İngilizce özel adları
  *  bozar (JARDİN EDEN). Bu adlar lang="en" ile ayrı yazılır. */
+export type PropertyType = "Villa" | "Loft" | "Butik Otel";
+export const PROPERTY_TYPES: readonly PropertyType[] = ["Villa", "Loft", "Butik Otel"];
+
+/** Arama çubuğu için mülk türü — başlıktan türetilir (ilan verisine yeni alan eklenmez). */
+export function listingType(l: BelmontListing): PropertyType {
+  const t = `${l.title} ${l.slug}`.toLowerCase();
+  if (t.includes("otel")) return "Butik Otel";
+  if (t.includes("loft")) return "Loft";
+  return "Villa";
+}
+
 export const LATIN_NAME_PARTS: ReadonlySet<string> = new Set(["Jardin Eden"]);
