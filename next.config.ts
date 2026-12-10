@@ -55,6 +55,16 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
       bodySizeLimit: "6mb",
+      // 2026-12-10: Petra production'da (2026-12-09 10:33 UTC, "/" rotası)
+      // "x-forwarded-host header with value www.petramuhendislik.com does not
+      // match origin header with value petramuhendislik.com ... Aborting the
+      // action" hatası görüldü. petramuhendislik.com → www 308 yönlendirmesi
+      // (2026-09-15'ten beri) yüzünden www'suz adreste açık kalmış bir sayfanın
+      // action POST'u www'ye gider ama tarayıcı Origin'i www'suz gönderir; Next
+      // varsayılan olarak yalnız aynı kaynağı kabul eder. Next 16.3 belgesi
+      // (node_modules/next/dist/docs/01-app/02-guides/server-actions.md): Origin
+      // host'u bu listeyle eşlenir. İki adres de bizim olduğu için CSRF riski yok.
+      allowedOrigins: ["www.petramuhendislik.com", "petramuhendislik.com"],
     },
   },
   async headers() {
