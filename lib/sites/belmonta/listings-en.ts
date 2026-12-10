@@ -138,4 +138,92 @@ export const LISTINGS_EN: Readonly<Record<string, ListingEn>> = {
       "A detached luxury villa project in Çeşme Mamurbaba where each villa stands on its own 1,000 m² plot, in 4+1 and 5+1 options. Private pool, roof terrace, panoramic glass facade and sea views; glass lift, Gaggenau appliances, Scavolini kitchen, wine cabinet and Villeroy & Boch bathroom fittings, delivered with landscaping and facade lighting.",
     highlights: ["Private pool", "Roof terrace", "Panoramic glass facade", "Glass lift", "Gaggenau appliances", "Wine cabinet"],
   },
+  "jardin-eden-sifne-3-1-villa": {
+    title: "Jardin Eden Villa with Full Sea Views",
+    tag: "Award-Winning Project",
+    specs: ["3+1", "720 m² plot", "220 m² net", "Private pool", "Full sea view"],
+    intro:
+      "A fully detached 3+1 villa in the Jardin Eden community in Şifne, with 220 m² net on a 720 m² plot. The project received an international \"Best Detached Housing Project\" award, and the villa sits in the front row facing the sea. All three bedrooms have en-suite bathrooms. It has a private pool, a large terrace, a landscaped garden with a barbecue area, a private garage and a separate outbuilding with a 1+1 living space with its own bathroom. The community has 24-hour security, a private beach 750 m away, a tennis court, a basketball court and a gym. Alaçatı town centre and Ilıca beach are 5 km away.",
+    highlights: ["Fully detached", "Full sea view", "Private pool", "Three en-suite bedrooms", "Private garage", "1+1 outbuilding", "24-hour security", "Private beach 750 m away", "Tennis court and gym"],
+  },
+  "dalyan-terasli-deniz-manzarali-villa": {
+    title: "Terraced Villa with Full Sea Views",
+    tag: "Sea View",
+    specs: ["6+2", "730 m² plot", "380 m² net", "190 m² terrace", "Private pool"],
+    intro:
+      "A 6+2 villa with full sea views in Çeşme Dalyan, with 380 m² net on a 730 m² plot. A 190 m² terrace opens the home to both the sea and the pool. Every room has an en-suite bathroom, and the villa has underfloor heating, central air conditioning and smart-home automation.",
+    highlights: ["Full sea view", "190 m² terrace", "Private pool", "En-suite bathrooms in all rooms", "Underfloor heating", "Central air conditioning", "Smart-home automation"],
+  },
+  "pasalimani-ikiz-triplex-villa": {
+    title: "Twin Triplex Villas with Sea Views",
+    tag: "Twin Villas",
+    specs: ["5+2 triplex", "300 m² enclosed", "360 and 460 m² plots", "Full sea view", "Private pool"],
+    intro:
+      "A pair of twin villas in Paşalimanı with full sea views. Each has 300 m² enclosed space in a 5+2 triplex layout. The right-hand villa stands on a 460 m² plot and the left-hand one on 360 m². Wide glass-balustraded terraces and garden seating areas face the sunset, and each villa has a pool, a high-ceilinged living room and a glass-balustrade staircase linking the three floors. Please contact us for the differences between the two villas.",
+    highlights: ["Twin villas", "5+2 triplex", "Full sea view", "Sunset view", "Private pool", "Wide terraces", "Landscaped garden"],
+  },
+  "mamurbaba-ultra-luks-mustakil-villa": {
+    title: "Ultra-Luxury Detached Villa in Mamurbaba",
+    tag: "Ultra Luxury",
+    specs: ["4 rooms · 5 bathrooms", "880 m² plot share", "Private pool", "Technical room", "Outbuilding"],
+    intro:
+      "An ultra-luxury detached villa in Mamurbaba on an 880 m² plot share. It has four rooms, five bathrooms and a technical room, plus a separate room and bathroom in the outbuilding. Modern architecture in white and timber tones, deep roof overhangs, a high-ceilinged living room with a glass facade, a staircase with floating-looking treads and a garden with a long pool.",
+    highlights: ["Ultra luxury", "Private pool", "4 rooms, 5 bathrooms", "Technical room", "Separate outbuilding", "High-ceilinged living room", "Landscaped garden"],
+  },
+  "alacati-koyici-mustakil-havuzlu-villa": {
+    title: "Detached Villa with Pool in the Old Town",
+    tag: "Detached",
+    specs: ["5+1", "300 m² plot", "En-suite in every room", "Private pool", "2-car closed parking"],
+    intro:
+      "A single detached 5+1 villa on a 300 m² plot in Alaçatı Köyiçi. A stone-walled garden, a pool and red-shuttered Alaçatı architecture place it close to the village streets. Every room has an en-suite bathroom and there is closed parking for two cars.",
+    highlights: ["Single detached", "Alaçatı old town", "Private pool", "5+1 rooms", "En-suite bathrooms in all rooms", "2-car closed parking"],
+  },
+  "alacati-koyici-ticari-imarli-kose-villa": {
+    title: "Corner Villa with Commercial Zoning",
+    tag: "Commercial Zoning",
+    specs: ["4+1", "370 m² plot", "Corner plot", "Commercial zoning", "Single detached"],
+    intro:
+      "A single detached 4+1 villa on a corner plot of 370 m² in Alaçatı old town. The green space in front is part of the usable area. Its commercial zoning allows it to be considered for residential as well as commercial use. Stone-walled interiors, en-suite bedrooms and a garden with a pool give a characterful property in the centre of the village.",
+    highlights: ["Corner plot", "Commercial zoning", "Single detached", "4+1 rooms", "En-suite bathroom", "Green space in front", "Private pool", "Alaçatı old town"],
+  },
+  "pasalimani-denize-sifir-triplex-villa": {
+    title: "Beachfront Triplex Villa",
+    tag: "Beachfront",
+    specs: ["Triplex", "520 m² plot", "290 m² net", "Private pool", "Full sea view"],
+    intro:
+      "A beachfront triplex villa in Paşalimanı with 290 m² net on a 520 m² plot. The ground floor has a large living room, a closed kitchen, a laundry room, a helper's room and a fireplace. The first floor has two en-suite bedrooms and two bedrooms sharing a bathroom, and the top floor has a large en-suite bedroom. The terrace on every floor has full sea views, and exercise equipment is set up on the top terrace. Air conditioning and automatic shutters are installed.",
+    highlights: ["Beachfront", "Full sea-view terraces", "Private pool", "Triplex", "Fireplace", "Air conditioning", "Automatic shutters", "Helper's room", "Laundry room"],
+  },
+  "alacati-esyali-deniz-manzarali-villa": {
+    title: "Furnished Villa with Sea Views",
+    tag: "Furnished",
+    specs: ["4+1", "500 m² garden", "50 m² private pool", "Fully furnished", "800 m to Ilıca beach"],
+    intro:
+      "A fully furnished 4+1 villa with sea views in Alaçatı, set in a 500 m² garden. Ilıca beach is 800 metres away and Alaçatı town centre 2 km. Every room has an en-suite bathroom and each villa has its own 50 m² pool, among detached villas with private security.",
+    highlights: ["Fully furnished", "Sea view", "50 m² private pool", "En-suite bathrooms in all rooms", "Detached villa", "Private security", "800 m to Ilıca beach", "2 km to Alaçatı centre"],
+  },
+  "alacati-ilica-ikiz-villa": {
+    title: "Ilıca Detached Twin Villa",
+    tag: "New Build",
+    specs: ["4+1", "200 m² living area", "80 m² terrace", "45 m² private pool", "700 m to the sea"],
+    intro:
+      "A completed \"detached twin\" villa project on a 1,000 m² plot in Ilıca: two mirror-image buildings joined by a pergola. The ground floor is for shared daily life and the upper floor for private rooms. The living room, pergola and pool are lined up along the rear facade, opening onto the garden and sea view. Each villa is a 4+1 with four bathrooms and 200 m² of living area, with an 80 m² terrace and a 45 m² private pool. The sea is 700 metres away and Alaçatı town centre 1.5 km. Main equipment: Rehau underfloor heating, Samsung VRF air conditioning in every room, a KNX smart-home system, cameras and alarm, a fireplace with a lift mechanism, Schüco joinery, a copper roof, thermowood cladding and a Franke built-in set.",
+    highlights: ["Detached twin design", "Private pool", "80 m² terrace", "Rehau underfloor heating", "Samsung VRF air conditioning", "KNX smart home", "Cameras and alarm", "Franke built-in set", "Heat- and sound-insulated glazing", "700 m to the sea"],
+  },
+  "pasalimani-proje-deniz-manzarali-villa": {
+    title: "Sea-View Project Villa",
+    tag: "Project",
+    specs: ["Full sea view", "Private pool", "Multi-level terraces", "Modern architecture"],
+    intro:
+      "A modern villa project in Paşalimanı with full sea views. Set on a slope, the building uses the view from every level through terraces and gardens that step across the floors. A pool, wide terraces and landscaped surroundings are key parts of the design. The images on this listing are 3D project renderings. Please get in touch for details.",
+    highlights: ["Full sea view", "Private pool", "Multi-level terraces", "Modern architecture", "Landscaped surroundings"],
+  },
+  "alacati-hacimemis-havuzlu-tas-villa": {
+    title: "Detached Stone Villa with Pool",
+    tag: "Stone Villa",
+    specs: ["4+1", "280 m² plot", "130 m² net", "Private pool", "En-suite bedrooms"],
+    intro:
+      "A single detached 4+1 stone villa on a 280 m² plot in Alaçatı Hacımemiş, with 130 m² net. A garden with a pool, a timber pergola and stone-wall textures carry the classic Alaçatı look. The bedrooms are en-suite and the living room has exposed timber beams.",
+    highlights: ["Single detached", "Stone architecture", "Private pool", "4+1 rooms", "En-suite bathrooms", "Garden pergola"],
+  },
 };
