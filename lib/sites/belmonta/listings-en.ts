@@ -1,0 +1,141 @@
+/* [belmonta] İlanların İngilizce özetleri. Fiyat YOKTUR. Anahtar = ilan slug'ı.
+   Özellik ve ölçüler ilan verisindeki Türkçe kayıtla birebir tutarlıdır. */
+
+export interface ListingEn {
+  title: string;
+  tag: string;
+  specs: readonly string[];
+  intro: string;
+  highlights: readonly string[];
+}
+
+export const LISTINGS_EN: Readonly<Record<string, ListingEn>> = {
+  "mamurbaba-dogal-tas-villa": {
+    title: "Detached Villa Clad in Natural Stone",
+    tag: "Natural Stone",
+    specs: ["6+2", "800 m² plot", "350 m² enclosed", "Basement", "2-car closed garage"],
+    intro:
+      "A fully detached 6+2 villa in Mamurbaba with 350 m² of enclosed space on an 800 m² plot. The facades are clad entirely in silver travertine. It has a basement, a two-car closed garage, and a pool shower and WC in the garden, plus underfloor heating, central air conditioning and a full smart-home system.",
+    highlights: ["Fully detached", "Silver travertine facade", "Private pool", "Basement", "Underfloor heating", "Full smart-home automation"],
+  },
+  "pasalimani-deniz-manzarali-villa": {
+    title: "Four-Storey Sea-View Villa",
+    tag: "Sea View",
+    specs: ["7+2", "360 m² plot", "540 m² enclosed", "4 floors", "Private pool"],
+    intro:
+      "A four-storey 7+2 villa in Paşalimanı with 540 m² of enclosed space on a 360 m² plot. Wide terraces face the sunset and the bedrooms have sea views, with a private pool, making it a spacious home for large families.",
+    highlights: ["Sea and sunset views", "Private pool", "Wide terraces", "Four floors", "Dressing room"],
+  },
+  "alacati-gobene-modern-villa": {
+    title: "Modern Villa in Göbene",
+    tag: "Modern Villa",
+    specs: ["4+1", "3 bathrooms", "Private pool", "700 m to Ilıca beach"],
+    intro:
+      "A 4+1 villa with three bathrooms in Alaçatı Göbene, in the Mamurbaba area, 700 metres from Ilıca beach with easy access between Ağaçlı Yol and Medicana. Imported porcelain and Grohe fittings, Rehau underfloor heating, ceiling-type air conditioning in every room, a fireplace, a smart-home system and a Siemens built-in appliance set.",
+    highlights: ["Private pool", "700 m to Ilıca beach", "Grohe fittings", "Rehau underfloor heating", "Smart home", "Siemens appliances"],
+  },
+  "alacati-koyici-tripleks-villa": {
+    title: "Triplex Ultra-Luxury Villa in the Old Town",
+    tag: "Triplex",
+    specs: ["6+2 triplex", "300 m² plot", "240 m² enclosed", "Private pool"],
+    intro:
+      "A 6+2 triplex ultra-luxury villa in Alaçatı Köyiçi with 240 m² enclosed on a 300 m² plot. It has a garden with a pool, generous living areas and modern interiors, in the heart of Alaçatı within walking distance of the village streets.",
+    highlights: ["Triplex layout", "Private pool", "Garden", "Walking distance to the old town"],
+  },
+  "dalyan-deniz-manzarali-villa": {
+    title: "Villa with Full Sea Views",
+    tag: "Sea View",
+    specs: ["5+1", "790 m² plot", "280 m² net", "Private pool"],
+    intro:
+      "A villa with full sea views in Çeşme Dalyan, with 280 m² net on a 790 m² plot. Five bedrooms, each with an en-suite bathroom, a spacious living room and an open-plan kitchen, plus a pool, underfloor heating, VRF air conditioning, a camera security system, closed parking and smart-home automation.",
+    highlights: ["Full sea view", "Private pool", "En-suite bathrooms in all rooms", "Underfloor heating", "VRF air conditioning", "Security cameras"],
+  },
+  "cift-cepheli-ultra-luks-villa": {
+    title: "Double-Fronted Ultra-Luxury Villa",
+    tag: "Ultra Luxury",
+    specs: ["4+1", "680 m² plot", "280 m² net", "Private pool", "Mortgage-eligible"],
+    intro:
+      "A fully detached 4+1 ultra-luxury villa on a 680 m² plot, with 350 m² gross and 280 m² net. Its double-fronted design lets in light all day. It has a bright living room, an open-plan kitchen, a master bedroom with a dressing room and four bathrooms, plus VRF air conditioning, underfloor heating, smart-home automation and closed parking. Suitable for a mortgage.",
+    highlights: ["Private pool", "Double-fronted", "Fully detached", "Dressing room", "Smart home", "Mortgage-eligible"],
+  },
+  "alacati-hacimemis-tas-villa": {
+    title: "Detached Stone Villa",
+    tag: "Stone Villa",
+    specs: ["4+1 duplex", "485 m² plot", "160 m² footprint", "40 m² pool", "Fireplace"],
+    intro:
+      "A fully detached stone villa in Alaçatı Hacımemiş with a 40 m² private pool and a 160 m² footprint on a 485 m² plot. It has a living room with a fireplace, a fully equipped kitchen and a pergola terrace — a duplex example of Alaçatı stone architecture, with 250 m² of landscaped garden. Suitable for a mortgage.",
+    highlights: ["Fireplace", "Jacuzzi bathroom", "250 m² landscaping", "Alarm system", "Central music system", "Mortgage-eligible"],
+  },
+  "alacati-koyici-ultra-luks-villa": {
+    title: "Ultra-Luxury Villa in the Old Town",
+    tag: "Ultra Luxury",
+    specs: ["5+1", "160 m² net", "480 m² outdoor area", "Private pool", "Separate 2+1 flat"],
+    intro:
+      "An ultra-luxury villa with a private pool in Alaçatı Köyiçi, with 480 m² of outdoor space. The 160 m² net 5+1 main house comes with a separate 2+1 flat with its own entrance that can be let separately. Brand new and ready to move in, with a separate title deed and suitable for a mortgage.",
+    highlights: ["Private pool", "Separate 2+1 with own entrance", "Five bathrooms", "Underfloor heating", "Separate title deed", "Mortgage-eligible"],
+  },
+  "ciftlikkoy-deniz-manzarali-villa": {
+    title: "Villa with Full Sea Views",
+    tag: "Sea View",
+    specs: ["4+2", "180 m² net", "30 m² pool", "Smart home", "5 min to marina"],
+    intro:
+      "A 4+2 villa in Çeşme Çiftlikköy with sea views from every room: 180 m² net on a 250 m² plot, a 30 m² pool, four bathrooms and two living rooms. Smart-home system, underfloor heating, heat pump, ducted air conditioning and Siemens appliances. Five minutes from the marina.",
+    highlights: ["Sea view from every room", "Smart home", "Underfloor heating", "Heat pump", "Siemens appliances", "5 minutes to the marina"],
+  },
+  "dalyan-ultra-luks-villa": {
+    title: "Ultra-Luxury Villa in Dalyan",
+    tag: "Fully Detached",
+    specs: ["5+1", "600 m² plot", "300 m² net", "Private pool", "Sauna"],
+    intro:
+      "A fully detached 5+1 ultra-luxury villa in Çeşme Dalyan with 300 m² net on a 600 m² plot. With a private pool, sauna, closed garage and landscaped garden, it is a modern mansion suited to year-round use.",
+    highlights: ["Private pool", "Sauna", "Master bathroom", "Closed garage", "Landscaped garden", "Year-round use"],
+  },
+  "alacati-port-invictus-loft": {
+    title: "Invictus Residence Loft",
+    tag: "Furnished Loft",
+    specs: ["1+1 loft", "55 m² net", "Sea and marina view", "Large terrace", "Furnished"],
+    intro:
+      "A furnished 1+1 loft at Port Alaçatı's Invictus Residence with full sea and marina views, 55 m² net and 65 m² gross. Loft architecture, a large terrace and balcony, an open-plan kitchen, underfloor heating and air conditioning, in a 24-hour security community opposite the marina, five minutes from the village.",
+    highlights: ["Loft architecture", "Sea and marina views", "Large terrace", "Furnished handover", "24-hour security"],
+  },
+  "mamurbaba-mustakil-villa": {
+    title: "Fully Detached Double-Fronted Villa",
+    tag: "Double-Fronted",
+    specs: ["5+1", "800 m² plot", "350 m² net", "45 m² private pool", "Smart home"],
+    intro:
+      "A double-fronted 5+1 fully detached villa in Çeşme Mamurbaba, with 350 m² net on an 800 m² plot and a 45 m² private pool. VRF air conditioning, underfloor heating, a smart-home system and an artesian well; a living room with a fireplace and loft ceiling, an open-plan kitchen, en-suite bedrooms and a dressing room.",
+    highlights: ["VRF air conditioning", "Underfloor heating", "Smart home", "Artesian water", "Fireplace", "Double-fronted"],
+  },
+  "mamurbaba-malikane": {
+    title: "Mamurbaba Manor House",
+    tag: "Manor",
+    specs: ["4 bedrooms, 5 bathrooms", "880 m² parcel", "225 m² net", "Chlorine-free pool", "Gaggenau kitchen"],
+    intro:
+      "An ultra-luxury manor house in Çeşme Mamurbaba with 225 m² net on an 880 m² parcel, four bedrooms, five bathrooms and a 15 m² outbuilding. Equipped with Gaggenau appliances, Samsung VRF, Rehau underfloor heating, a JC Bordelet fireplace and Alumil Ghost frames, plus an ozone-and-salt (chlorine-free) pool, double water filtration and a landscaped inner courtyard.",
+    highlights: ["Gaggenau appliances", "Samsung VRF", "Rehau underfloor heating", "Chlorine-free pool", "Two water filters", "Landscaped courtyard"],
+  },
+  "alacati-butik-otel": {
+    title: "Boutique Hotel — Turnkey Business",
+    tag: "Commercial",
+    specs: ["15 rooms", "450 m² enclosed", "660 m² outdoor", "60 m² pool", "Commercially licensed"],
+    intro:
+      "A commercially licensed, turnkey boutique hotel in Alaçatı Hacımemiş: 15 rooms of about 20 m² each over two floors, 450 m² enclosed, 660 m² of outdoor space, a 60 m² pool and a 45 m² restaurant. With a professional kitchen, a private bar, a 60 kW generator, an artesian well and water treatment, it can be taken over and opened in the same season. Separate title deed and suitable for a mortgage.",
+    highlights: ["Commercially licensed", "15 rooms", "Professional kitchen", "60 kW generator", "Artesian well", "Separate title deed"],
+  },
+  "jardin-eden-sifne-villa": {
+    title: "Jardin Eden Ultra-Luxury Villa",
+    tag: "Award-Winning Project",
+    specs: ["4+1 plus 1+1 annex", "915 m² plot", "220 m² net", "Private beach for residents", "Sea view"],
+    intro:
+      "A 4+1 ultra-luxury villa with 220 m² net on a 915 m² plot in Şifne's Jardin Eden community, with a 1+1 annex, in a Sign of the City Award-winning project. Private pool, sea views, a fireplace, underfloor heating and a barbecue area; 24-hour security and use of the community's private beach, tennis court and gym.",
+    highlights: ["Private pool", "Sea view", "1+1 annex", "24-hour security", "Private beach", "Tennis and gym"],
+  },
+  "mamurbaba-luks-villa-projesi": {
+    title: "Luxury Villa Project",
+    tag: "Project",
+    specs: ["4+1 / 5+1", "1,000 m² plot per villa", "Roof terrace", "Glass lift", "Scavolini kitchen"],
+    intro:
+      "A detached luxury villa project in Çeşme Mamurbaba where each villa stands on its own 1,000 m² plot, in 4+1 and 5+1 options. Private pool, roof terrace, panoramic glass facade and sea views; glass lift, Gaggenau appliances, Scavolini kitchen, wine cabinet and Villeroy & Boch bathroom fittings, delivered with landscaping and facade lighting.",
+    highlights: ["Private pool", "Roof terrace", "Panoramic glass facade", "Glass lift", "Gaggenau appliances", "Wine cabinet"],
+  },
+};

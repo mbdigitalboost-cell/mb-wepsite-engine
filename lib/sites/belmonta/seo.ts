@@ -97,3 +97,39 @@ export function listingJsonLd(l: BelmontListing) {
 export function jsonLdString(data: unknown): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }
+
+/* ---------- alt sayfalar (bölge, rehber, İngilizce) ---------- */
+
+export function breadcrumbJsonLd(items: readonly { name: string; path: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((it, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: it.name,
+      item: `${BELMONT_ORIGIN}${it.path}`,
+    })),
+  };
+}
+
+/** hreflang: karşılıklı TR/EN eşleşmesi (x-default = Türkçe). */
+export function alternateLanguages(trPath: string, enPath: string) {
+  return { "tr-TR": trPath, en: enPath, "x-default": trPath };
+}
+
+export function articleJsonLd(args: { title: string; description: string; path: string; lang: "tr" | "en"; published: string }) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: args.title,
+    description: args.description,
+    inLanguage: args.lang === "tr" ? "tr-TR" : "en",
+    datePublished: args.published,
+    dateModified: args.published,
+    mainEntityOfPage: `${BELMONT_ORIGIN}${args.path}`,
+    image: `${BELMONT_ORIGIN}${BELMONT_OG_IMAGE}`,
+    author: { "@id": AGENT_ID },
+    publisher: { "@id": AGENT_ID },
+  };
+}

@@ -12,7 +12,10 @@ import {
   sahibindenLink,
   waLink,
 } from "@/lib/sites/belmonta/listings";
-import { jsonLdString, listingJsonLd, listingMetaDescription } from "@/lib/sites/belmonta/seo";
+import { faqJsonLd, listingFaqTr } from "@/lib/sites/belmonta/faq";
+import { regionOfListing } from "@/lib/sites/belmonta/regions";
+import { alternateLanguages, jsonLdString, listingJsonLd, listingMetaDescription } from "@/lib/sites/belmonta/seo";
+import { Faq } from "../../page-parts";
 
 /* [belmonta] İlan detay sayfası — tüm fotoğraflar + açıklama + özellikler.
    Kural: FİYAT GÖSTERİLMEZ; CTA'lar WhatsApp + sahibinden. */
@@ -45,7 +48,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title,
     description,
-    alternates: { canonical: `/ilan/${listing.slug}` },
+    alternates: {
+      canonical: `/ilan/${listing.slug}`,
+      languages: alternateLanguages(`/ilan/${listing.slug}`, `/en/listing/${listing.slug}`),
+    },
     openGraph: {
       type: "article",
       locale: "tr_TR",
@@ -76,10 +82,12 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
   const photos = [listing.cover, ...galleryImages(listing)];
   const sahibinden = sahibindenLink(listing);
   const statusLabel = listing.status === "satilik" ? "Satılık" : "Kiralık";
+  const faqs = listingFaqTr(listing);
+  const region = regionOfListing(listing);
 
   return (
     <main className="ldetail">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(listingJsonLd(listing)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString([...listingJsonLd(listing), faqJsonLd(faqs)]) }} />
       {/* Üst şerit */}
       <div className="ld-top">
         <div className="wrap">
@@ -139,6 +147,16 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
           ))}
         </ul>
       </section>
+
+      <Faq items={faqs} title="Sık Sorulan Sorular" />
+
+      {region ? (
+        <section className="ld-region wrap">
+          <Link className="all-link" href={`/bolge/${region.slug}`}>
+            {region.tr.h1} — bölge rehberi →
+          </Link>
+        </section>
+      ) : null}
 
       {/* Alt CTA */}
       <section className="ld-bottom">

@@ -187,6 +187,10 @@ export default function HomeClient() {
           <a href="#hakkinda">Hakkımızda</a>
           <a href="#bolgeler">Bölgeler</a>
           <a href="#sat">Evinizi Satalım</a>
+          <Link href="/rehber">Rehber</Link>
+          <Link className="nav-lang" href="/en" hrefLang="en" lang="en" title="Switch to English">
+            EN
+          </Link>
           <a className="nav-wa" href={waLink()} target="_blank" rel="noopener">
             WhatsApp
           </a>
@@ -578,20 +582,20 @@ export default function HomeClient() {
           <div className="regions">
             {(
               [
-                ["Doğa", "Mamurbaba", "Zeytinlikler arasında, geniş arsalı müstakil villalar."],
-                ["Taş Evler", "Alaçatı", "Taş dokulu sokaklarıyla Ege'nin en çok aranan villa bölgesi."],
-                ["Huzur", "Boyalık", "Berrak koyuna yakın, sakin ve prestijli bir yaşam."],
-                ["Plaj", "Paşalimanı", "Kumsala yürüme mesafesinde, denize yakın konutlar."],
-                ["Manzara", "Çiftlikköy", "Deniz manzaralı yamaçlar, marinaya birkaç dakika."],
-                ["Köy Dokusu", "Ovacık", "Doğal dokusunu koruyan, sessiz ve huzurlu bir yerleşim."],
-                ["Site Yaşamı", "Şifne", "Sakin koylarıyla seçkin site ve villa yaşamı."],
+                ["Doğa", "Mamurbaba", "Zeytinlikler arasında, geniş arsalı müstakil villalar.", "mamurbaba"],
+                ["Taş Evler", "Alaçatı", "Taş dokulu sokaklarıyla Ege'nin en çok aranan villa bölgesi.", "alacati"],
+                ["Huzur", "Boyalık", "Berrak koyuna yakın, sakin ve prestijli bir yaşam.", "boyalik"],
+                ["Plaj", "Paşalimanı", "Kumsala yürüme mesafesinde, denize yakın konutlar.", "pasalimani"],
+                ["Manzara", "Çiftlikköy", "Deniz manzaralı yamaçlar, marinaya birkaç dakika.", "ciftlikkoy"],
+                ["Köy Dokusu", "Ovacık", "Doğal dokusunu koruyan, sessiz ve huzurlu bir yerleşim.", "ovacik"],
+                ["Site Yaşamı", "Şifne", "Sakin koylarıyla seçkin site ve villa yaşamı.", "sifne"],
               ] as const
-            ).map(([kicker, title, text]) => (
-              <a className="region" href="#portfoy" key={title}>
+            ).map(([kicker, title, text, slug]) => (
+              <Link className="region" href={`/bolge/${slug}`} key={title}>
                 <small>{kicker}</small>
                 <h3>{title}</h3>
                 <p>{text}</p>
-              </a>
+              </Link>
             ))}
           </div>
         </div>
@@ -661,6 +665,10 @@ export default function HomeClient() {
             <a href="#hakkinda">Hakkımızda</a>
             <a href="#bolgeler">Bölgeler</a>
             <a href="#sat">Evinizi Satalım</a>
+            <Link href="/rehber">Çeşme Emlak Rehberi</Link>
+            <Link href="/en" hrefLang="en" lang="en">
+              English
+            </Link>
           </div>
           <div className="foot-col">
             <h4>İletişim</h4>
