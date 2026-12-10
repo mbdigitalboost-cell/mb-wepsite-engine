@@ -235,6 +235,17 @@ export default function HomeClient() {
       </header>
 
       {/* ============ İLAN ARAMA (hero altı) ============ */}
+
+      <div className="marquee" aria-hidden="true">
+        <div className="marquee-track">
+          {[0, 1].map((k) => (
+            <span key={k}>
+              Mamurbaba <i>·</i> Alaçatı <i>·</i> Boyalık <i>·</i> Paşalimanı <i>·</i> Çiftlikköy <i>·</i> Ovacık <i>·</i> Şifne <i>·</i>&nbsp;
+            </span>
+          ))}
+        </div>
+      </div>
+
       <section className="searchband" aria-label="İlan ara">
         <div className="wrap">
           <form
@@ -293,16 +304,6 @@ export default function HomeClient() {
           </form>
         </div>
       </section>
-
-      <div className="marquee" aria-hidden="true">
-        <div className="marquee-track">
-          {[0, 1].map((k) => (
-            <span key={k}>
-              Mamurbaba <i>·</i> Alaçatı <i>·</i> Boyalık <i>·</i> Paşalimanı <i>·</i> Çiftlikköy <i>·</i> Ovacık <i>·</i> Şifne <i>·</i>&nbsp;
-            </span>
-          ))}
-        </div>
-      </div>
 
       {/* ============ HAKKIMIZDA ============ */}
       <section id="hakkinda">
