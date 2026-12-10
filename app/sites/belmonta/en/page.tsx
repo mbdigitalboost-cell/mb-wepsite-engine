@@ -56,8 +56,12 @@ export default function BelmontaEnglishHome() {
       <main className="pg" lang="en">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(websiteLd) }} />
 
-        <header className="pg-hero pg-hero-home">
-          <div className="wrap">
+        <header className="pg-hero pg-hero-home pg-hero-media">
+          <div className="hero-scene" aria-hidden="true">
+            <video autoPlay muted loop playsInline preload="auto" poster="/sites/belmonta/hero-villa-poster.jpg" src="/hero-villa.mp4" />
+          </div>
+          <div className="hero-shade" />
+          <div className="wrap pg-hero-in">
             <p className="eyebrow">Belmont Luxury Real Estate · Çeşme, Türkiye</p>
             <h1>Luxury Villas for Sale in Çeşme and Alaçatı</h1>
             <p className="pg-lead">

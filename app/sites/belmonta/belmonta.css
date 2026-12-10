@@ -2118,3 +2118,32 @@
     padding-top: 8rem;
   }
 }
+
+/* EN ana sayfa hero: TR ile aynı villa videosu */
+.bm .pg-hero-media {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 82vh;
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 5rem;
+}
+.bm .pg-hero-media .hero-scene,
+.bm .pg-hero-media .hero-shade {
+  position: absolute;
+  inset: 0;
+}
+.bm .pg-hero-media .hero-scene { z-index: -2; }
+.bm .pg-hero-media .hero-shade { z-index: -1; }
+.bm .pg-hero-media .pg-hero-in {
+  position: relative;
+  width: 100%;
+}
+@media (max-width: 900px) {
+  .bm .pg-hero-media { min-height: 88vh; padding-bottom: 3.5rem; }
+}
+.bm .pg-hero-media .hero-shade {
+  background:
+    linear-gradient(to top, rgba(26, 20, 16, 0.9) 0%, rgba(26, 20, 16, 0.55) 38%, rgba(26, 20, 16, 0.08) 70%, rgba(26, 20, 16, 0) 100%);
+}
