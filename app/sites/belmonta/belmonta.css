@@ -1678,3 +1678,44 @@
   background: var(--bm-panel);
   padding: 0.5rem 1.1rem;
 }
+
+/* ---------- arama çubuğu: geniş ekranda içerikle aynı hizada, kayan yazıya bitişik ---------- */
+.bm .sbox {
+  max-width: none;
+  border-radius: 0 0 20px 20px;
+  overflow: hidden;
+}
+@media (min-width: 761px) {
+  .bm .sbox {
+    display: grid;
+    grid-template-columns: 17rem 1fr;
+    align-items: stretch;
+  }
+  .bm .sbox-tabs {
+    grid-template-columns: 1fr;
+    border-bottom: 0;
+    border-right: 1px solid var(--bm-line-ivory);
+  }
+  .bm .sbox-tabs button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .bm .sbox-row {
+    padding: 1.6rem 1.8rem;
+    gap: 2rem;
+  }
+}
+.bm .searchband {
+  padding-bottom: 0;
+}
+.bm .searchband {
+  padding-left: 4vw;
+  padding-right: 4vw;
+}
+@media (max-width: 760px) {
+  .bm .searchband {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
