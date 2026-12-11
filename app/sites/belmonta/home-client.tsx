@@ -17,6 +17,7 @@ import {
   BELMONT_OFFICE_ADDRESS,
   BELMONT_SAHIBINDEN_STORE,
   BELMONT_YETKI_NO,
+  BELMONT_WHATSAPP,
   BELMONT_WHATSAPP_DISPLAY,
   LATIN_NAME_PARTS,
   LISTINGS,
@@ -487,7 +488,12 @@ export default function HomeClient() {
           </Link>
           <div className="hidden-cta">
             <p className="hidden-cta-note">Giriş kodunuz yok mu?</p>
-            <a className="btn btn-terra" href={waLink()} target="_blank" rel="noopener">
+            <a
+              className="btn btn-terra"
+              href={`https://wa.me/${BELMONT_WHATSAPP}?text=${encodeURIComponent("Merhaba, gizli portföy için erişim kodu almak istiyorum.")}`}
+              target="_blank"
+              rel="noopener"
+            >
               Kod Talep Edin
             </a>
           </div>
