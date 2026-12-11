@@ -603,6 +603,8 @@ export default function HomeClient() {
                 ["Manzara", "Çiftlikköy", "Deniz manzaralı yamaçlar, marinaya birkaç dakika.", "ciftlikkoy"],
                 ["Köy Dokusu", "Ovacık", "Doğal dokusunu koruyan, sessiz ve huzurlu bir yerleşim.", "ovacik"],
                 ["Site Yaşamı", "Şifne", "Sakin koylarıyla seçkin site ve villa yaşamı.", "sifne"],
+                ["Deniz Manzarası", "Dalyan", "Geniş arsalı, deniz manzaralı müstakil villalar.", "dalyan"],
+                ["Plaja Yakın", "Fenerburnu", "Plaja yakın, full deniz manzaralı geniş villalar.", "fenerburnu"],
               ] as const
             ).map(([kicker, title, text, slug]) => (
               <Link className="region" href={`/bolge/${slug}`} key={title}>

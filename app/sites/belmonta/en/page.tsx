@@ -39,6 +39,8 @@ const KICKERS: Record<string, string> = {
   ciftlikkoy: "Views and marina",
   ovacik: "Village character",
   sifne: "Community living",
+  dalyan: "Sea views and privacy",
+  fenerburnu: "Sea and views",
 };
 
 export default function BelmontaEnglishHome() {

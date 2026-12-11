@@ -555,6 +555,112 @@ export const REGIONS: readonly Region[] = [
       ],
     },
   },
+  {
+    slug: "dalyan",
+    name: "Dalyan",
+    tr: {
+      h1: "Dalyan'da Satılık Villa",
+      metaTitle: "Dalyan Satılık Villa ve Deniz Manzaralı Konut",
+      metaDescription:
+        "Çeşme Dalyan'da satılık müstakil, full deniz manzaralı ve özel havuzlu villalar. Geniş arsalı lüks konutlar için Belmont Gayrimenkul portföyü.",
+      kicker: "Deniz Manzarası ve Mahremiyet",
+      lead: "Geniş arsalı, deniz manzaralı müstakil villalarıyla Çeşme'nin seçkin köşesi: Dalyan.",
+      paragraphs: [
+        "Dalyan, Çeşme'de deniz manzarasını müstakil yaşamla buluşturan bölgelerden biri. Villalar çoğunlukla geniş parsellerde yükselir; bahçe, havuz ve teras yaşamın merkezindedir.",
+        "Portföyümüzdeki Dalyan mülkleri bu karakteri yansıtıyor: 600 ile 790 m² arasında arsalara kurulu, full deniz manzaralı veya özel havuzlu müstakil villalar. Yerden ısıtma, merkezi klima ve akıllı ev sistemleri bu yapılarda sıkça görülen donanımlardır.",
+      ],
+      highlights: [
+        "Full deniz manzaralı villalar",
+        "Geniş arsalı, müstakil yapılar",
+        "Özel havuz ve teraslı yaşam alanları",
+        "Yerden ısıtma ve akıllı ev donanımı",
+      ],
+      suitable:
+        "Deniz manzarasını, geniş bir bahçeyi ve mahremiyeti bir arada isteyen aileler ve yıl boyu yaşayacak alıcılar için uygun.",
+      faqs: [
+        { q: "Dalyan'da hangi tür konutlar var?", a: "Portföyümüzde Dalyan'da müstakil, full deniz manzaralı ve özel havuzlu villa seçenekleri bulunuyor. Aradığınız özellikleri WhatsApp'tan iletirseniz uygun seçenekleri birlikte değerlendirebiliriz." },
+        { q: "Dalyan'da gizli portföy seçenekleri var mı?", a: "Evet. Herkese açık yayınlamadığımız bazı Dalyan mülkleri de var; bunları birebir görüşmede paylaşıyoruz." },
+      ],
+    },
+    en: {
+      enSlug: "dalyan",
+      h1: "Villas for Sale in Dalyan",
+      metaTitle: "Sea-View Villas for Sale in Dalyan",
+      metaDescription:
+        "Detached sea-view villas with private pools for sale in Dalyan, Çeşme. Luxury homes on large plots from the Belmont Real Estate portfolio.",
+      kicker: "Sea Views and Privacy",
+      lead: "A distinguished corner of Çeşme with detached sea-view villas on large plots: Dalyan.",
+      paragraphs: [
+        "Dalyan is one of the areas in Çeşme that pairs sea views with detached living. Villas mostly stand on large plots, with the garden, pool and terrace at the heart of daily life.",
+        "Our Dalyan properties reflect this character: detached villas on plots of roughly 600 to 790 m², with full sea views or private pools. Underfloor heating, central air conditioning and smart-home systems are common features.",
+      ],
+      highlights: [
+        "Villas with full sea views",
+        "Detached homes on large plots",
+        "Private pools and terraced living areas",
+        "Underfloor heating and smart-home features",
+      ],
+      suitable:
+        "A good match for families who want sea views, a large garden and privacy, and for buyers planning to live here year-round.",
+      faqs: [
+        { q: "What kinds of homes are available in Dalyan?", a: "Our portfolio includes detached, full sea-view and private-pool villas in Dalyan. Send us what you are looking for on WhatsApp and we can go through suitable options together." },
+        { q: "Are there private portfolio options in Dalyan?", a: "Yes. Some Dalyan properties are not advertised publicly and are shared in a one-to-one conversation." },
+      ],
+    },
+  },
+  {
+    slug: "fenerburnu",
+    name: "Fenerburnu",
+    tr: {
+      h1: "Fenerburnu'nda Satılık Villa",
+      metaTitle: "Fenerburnu Satılık Villa ve Deniz Manzaralı Konut",
+      metaDescription:
+        "Çeşme Fenerburnu'nda satılık full deniz manzaralı villalar: plaja yakın, geniş arsalı konutlar. Belmont Gayrimenkul portföyü.",
+      kicker: "Deniz ve Manzara",
+      lead: "Plaja yakın konumu ve full deniz manzaralı villalarıyla: Fenerburnu.",
+      paragraphs: [
+        "Fenerburnu, Çeşme'de denize yakınlığı ve kesintisiz deniz manzarasıyla öne çıkan bir bölge. Villalar geniş arsalarda yükselir ve manzara evin her katına yayılır.",
+        "Portföyümüzde Fenerburnu'nda 600 m² civarı arsalarda, full deniz manzaralı villalar yer alıyor: plaja yaklaşık yüz metre mesafede eşyalı ve anahtar teslim bir 4+1 ile altı odalı geniş bir 6+1 villa. Havuz, hamam ve akıllı ev gibi donanımlar bu yapılarda bulunuyor.",
+      ],
+      highlights: [
+        "Full deniz manzaralı villalar",
+        "Plaja yakın konum",
+        "600 m² civarı geniş arsalar",
+        "Havuz, hamam ve akıllı ev donanımı",
+      ],
+      suitable:
+        "Denize yakın, manzaralı ve geniş bir yaşam alanı arayan aileler ve misafir ağırlamayı seven alıcılar için uygun.",
+      faqs: [
+        { q: "Fenerburnu'ndaki villalar denize ne kadar yakın?", a: "Portföyümüzdeki villalardan biri plaja yaklaşık yüz metre mesafededir; diğeri de full deniz manzaralıdır. Ayrıntıları ilan sayfalarında bulabilirsiniz." },
+        { q: "Eşyalı villa var mı?", a: "Evet. Fenerburnu'ndaki 4+1 villa eşyalı ve anahtar teslim olarak satılıktır." },
+      ],
+    },
+    en: {
+      enSlug: "fenerburnu",
+      h1: "Villas for Sale in Fenerburnu",
+      metaTitle: "Sea-View Villas for Sale in Fenerburnu",
+      metaDescription:
+        "Full sea-view villas for sale in Fenerburnu, Çeşme: homes on large plots close to the beach. Belmont Real Estate portfolio.",
+      kicker: "Sea and Views",
+      lead: "Close to the beach, with full sea-view villas: Fenerburnu.",
+      paragraphs: [
+        "Fenerburnu is an area of Çeşme known for its closeness to the sea and uninterrupted views. Villas stand on large plots and the view reaches every floor of the house.",
+        "Our portfolio includes full sea-view villas on plots of around 600 m² in Fenerburnu: a furnished, turnkey 4+1 about a hundred metres from the beach and a spacious six-bedroom 6+1. Features such as a pool, hammam and smart-home system are found in these homes.",
+      ],
+      highlights: [
+        "Villas with full sea views",
+        "Close to the beach",
+        "Large plots of around 600 m²",
+        "Pool, hammam and smart-home features",
+      ],
+      suitable:
+        "A good match for families who want a sea-view home close to the water with generous space, and for buyers who like to host.",
+      faqs: [
+        { q: "How close are the Fenerburnu villas to the sea?", a: "One villa in our portfolio is about a hundred metres from the beach and the other has full sea views. Details are on the listing pages." },
+        { q: "Is there a furnished villa?", a: "Yes. The 4+1 villa in Fenerburnu is sold furnished and turnkey." },
+      ],
+    },
+  },
 ];
 
 export function findRegion(slug: string): Region | undefined {
@@ -565,7 +671,7 @@ export function findRegionByEnSlug(slug: string): Region | undefined {
   return REGIONS.find((r) => r.en.enSlug === slug);
 }
 
-/** İlanın bölgesi (district başlangıcına göre); Dalyan ve "Çeşme Yarımadası" bölge sayfasına sahip değildir. */
+/** İlanın bölgesi (district başlangıcına göre); "Çeşme Yarımadası" gibi genel adlar bölge sayfasına sahip değildir. */
 export function regionOfListing(l: BelmontListing): Region | undefined {
   return REGIONS.find((r) => l.district.startsWith(r.name));
 }
