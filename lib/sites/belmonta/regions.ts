@@ -1,4 +1,4 @@
-import { LISTINGS, type BelmontListing } from "./listings";
+import { LISTINGS, type BelmontListing } from "./listings.ts";
 
 /* [belmonta] Bölge sayfaları verisi (TR + EN). Metinler özgündür; bilgiler
    yalnız ilan verisinden ve sitedeki mevcut bölge tanımlarından türetilir.

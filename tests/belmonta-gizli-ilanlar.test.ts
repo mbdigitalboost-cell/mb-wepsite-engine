@@ -39,3 +39,15 @@ test("herkese açık yeni ilanların fotoğrafları tam", () => {
     }
   }
 });
+
+test("sitemap adresleri ilanlardan türetilir: yeni ilanlar var, gizli ilan yok, tekrar yok", async () => {
+  const { belmontaSitemapPaths } = await import("../lib/sites/belmonta/sitemap-paths.ts");
+  const paths = belmontaSitemapPaths();
+  assert.equal(new Set(paths).size, paths.length);
+  for (const l of LISTINGS) {
+    assert.ok(paths.includes(`/ilan/${l.slug}`), l.slug);
+    assert.ok(paths.includes(`/en/listing/${l.slug}`), l.slug);
+  }
+  for (const l of GIZLI_LISTINGS) assert.ok(!paths.some((p) => p.includes(l.slug)), l.slug);
+  assert.ok(!paths.some((p) => p.includes("gizli")));
+});
