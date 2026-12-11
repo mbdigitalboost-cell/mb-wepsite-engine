@@ -2184,3 +2184,4 @@
 .bm a.hcard:hover .hcard-enter, .bm a.hcard:focus-visible .hcard-enter { background: var(--bm-sand); color: var(--bm-dark); }
 .bm .hidden-cta { margin-top: 2rem; gap: 0.9rem; }
 .bm .hidden-cta-note { font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--bm-ivory-dim); }
+.bm .hcard-enter, .bm .hidden-cta .btn { border-radius: 999px; }
