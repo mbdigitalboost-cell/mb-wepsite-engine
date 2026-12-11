@@ -1,7 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getCurrentSite } from "@/lib/sites/current";
 import { buildPetraSitemap } from "@/lib/sites/petra-sitemap";
-import { buildStaticSitemap } from "@/lib/sites/static-sitemap";
 import { buildStoreSitemap } from "@/lib/sites/store-sitemap";
 import { getStoreSitemapRecords } from "@/lib/commerce/public/sitemap-data";
 
@@ -12,8 +11,9 @@ import { getStoreSitemapRecords } from "@/lib/commerce/public/sitemap-data";
  *    aktif ürünler, ürünü olan markalar (lib/sites/store-sitemap.ts).
  *  - corporate (petra): bugünkü üretici aynen, canonicalOrigin ile.
  *  - panel: boş (indekslenecek sayfası yok; robots her şeyi kapatır).
- *  - saas: registry'deki staticSitemapPaths (2026-12-05, arama açıldı);
- *    uygulamanın kendi sayfaları sitemap'e girmez, noindex kalır.
+ *  - app/sites sakinleri (saas, belmonta): KENDİ sitemap.ts dosyasını sunar
+ *    (route-policy /sitemap.xml'i /sites/<key>/sitemap.xml'e yönlendirir); adresler
+ *    sitenin klasöründe durur, ortak dosyaya yeni ilan/sayfa eklenmez (2026-12-11).
  * Her istekte üretilir (önbellek yok): yeni ürün ve adres (slug) değişikliği
  * sitemap'e redeploy beklemeden girer. Panel ayrı bir Vercel projesi olduğu
  * için mağaza projesinin önbelleğini panelden temizleyemeyiz; zamana bağlı
@@ -43,12 +43,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   if (site.kind === "corporate" && site.key === "petra") return buildPetraSitemap(site.canonicalOrigin);
-
-  // Sayfaları koddan gelen siteler (saas): yollar registry'de, site adı burada
-  // geçmez. 2026-12-05'te Kârdayım'ın araması açılınca eklendi.
-  if (site.staticSitemapPaths?.length) {
-    return buildStaticSitemap(site.canonicalOrigin, site.staticSitemapPaths);
-  }
 
   return [];
 }

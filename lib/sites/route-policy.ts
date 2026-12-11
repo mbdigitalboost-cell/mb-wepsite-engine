@@ -128,6 +128,10 @@ function crossSite(origin: string, pathname: string): RouteDecision {
 }
 
 export function decideRoute({ site, pathname }: { site: SiteDefinition; pathname: string }): RouteDecision {
+  // app/sites sakinleri kendi sitemap'ini sunar: adresler sitenin klasöründe durur (2026-12-11).
+  const ownSitemapBase = sitesDirBasePath(site);
+  if (pathname === "/sitemap.xml" && ownSitemapBase) return { type: "rewrite", target: `${ownSitemapBase}/sitemap.xml` };
+
   if (isSharedPath(pathname)) return { type: "next" };
 
   if (matchesPrefix(pathname, "/api")) {

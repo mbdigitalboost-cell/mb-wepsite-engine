@@ -121,7 +121,7 @@ const MATRIX: Array<[string, string, RouteDecision]> = [
   ["karpanel", "/login", redirect(`${PANEL}/login`, 308)],
   ["karpanel", "/api/webhooks/iyzico", { type: "notFound", rewriteTo: "/sites/karpanel/__404" }],
   ["karpanel", "/robots.txt", next],
-  ["karpanel", "/sitemap.xml", next],
+  ["karpanel", "/sitemap.xml", rewrite("/sites/karpanel/sitemap.xml")],
   // belmonta (kurumsal, appHome "sites") — kök ve temiz yollar /sites/belmonta'ya
   // rewrite (2026-12-07; kök app/(public) Petra'nındır, yeni kurumsal siteler
   // kendi klasöründen sunulur).
@@ -138,7 +138,7 @@ const MATRIX: Array<[string, string, RouteDecision]> = [
   ["belmonta", "/api/forms/discovery-request", { type: "notFound", rewriteTo: "/sites/belmonta/__404" }],
   ["belmonta", "/api/revalidate", { type: "notFound", rewriteTo: "/sites/belmonta/__404" }],
   ["belmonta", "/robots.txt", next],
-  ["belmonta", "/sitemap.xml", next],
+  ["belmonta", "/sitemap.xml", rewrite("/sites/belmonta/sitemap.xml")],
 ];
 
 for (const [key, pathname, expected] of MATRIX) {
@@ -175,7 +175,7 @@ const SAAS_MATRIX: Array<[string, RouteDecision]> = [
   ["/api/webhooks/iyzico", saasNotFound],
   ["/api/bilinmeyen", saasNotFound],
   ["/robots.txt", next],
-  ["/sitemap.xml", next],
+  ["/sitemap.xml", rewrite("/sites/ornek-saas/sitemap.xml")],
   ["/_next/static/chunks/a.js", next],
 ];
 for (const [pathname, expected] of SAAS_MATRIX) {
