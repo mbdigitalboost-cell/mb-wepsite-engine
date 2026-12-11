@@ -60,9 +60,18 @@ MB Digital Boost bir ajanstır. Tek repo ve tek platform Supabase'i kullanılır
     - Sitenin sitemap'indeki bütün sayfalarda başka sitelerin adı, domaini, telefonu, e-postası geçmemeli.
     - canonical / og:url / og:image yalnız kendi domainini göstermeli.
     - HTTP durumları da denetlenir. Mağaza, kurumsal ve saas sitelerinde: robots ve sitemap 200 olmalı, sitemap boş olmamalı, sitemap'teki sayfalar 200 dönmeli ve yönlendirmesiz olmalı (sitemap güncel adresi listeler), olmayan bir sayfa gerçek 404 vermeli (yumuşak 404 hata sayılır). Panelde yalnız kök sayfa açılıyor mu diye bakılır (olmayan bir panel yolu girişe yönlendirir).
-    - **saas araması (2026-12-05):** Kârdayım tanıtım sayfasıyla birlikte aramaya açıldı; o tarihten önce saas de panel gibi tamamen kapalıydı. Bir saas sitesinde aramaya AÇIK yollar registry'deki `staticSitemapPaths`'tir (ortak `app/sitemap.ts` hiçbir site adı bilmez). Uygulamanın kendisi `robots.txt`'te disallow; giriş ve şifre sayfaları ise bilerek disallow EDİLMEZ, sayfanın kendi `noindex` etiketi konur — disallow edilen bir sayfada tarayıcı o etiketi okuyamaz ve adres yine aramada görünebilir.
+    - **saas araması (2026-12-05):** Kârdayım tanıtım sayfasıyla birlikte aramaya açıldı; o tarihten önce saas de panel gibi tamamen kapalıydı. Bir saas sitesinde aramaya AÇIK yollar sitenin kendi `app/sites/<key>/sitemap.ts` dosyasındadır (2026-12-11'den beri; önce registry'deki `staticSitemapPaths`'teydi, §2.11). Ortak `app/sitemap.ts` hiçbir site adı bilmez. Uygulamanın kendisi `robots.txt`'te disallow; giriş ve şifre sayfaları ise bilerek disallow EDİLMEZ, sayfanın kendi `noindex` etiketi konur — disallow edilen bir sayfada tarayıcı o etiketi okuyamaz ve adres yine aramada görünebilir.
     - **Panel ve mağaza production yayınlarından sonra bu kontrol otomatik çalışır** (`.github/workflows/check-live.yml`: Vercel başarılı bir `Production – <proje>` dağıtımı bildirince; canlının yeni sürümü sunması için 45 sn bekler, en çok 3 deneme yapar, üçü de başarısızsa iş akışı kırmızı olur). Kırmızıda iş akışı GitHub'da bir issue açar ve repo sahibine (ve yayınlanan commit'in yazarına) atar; aynı başlıkta açık issue varsa yenisini açmaz, yorum ekler. Production olduğu halde site kaydında (`vercelProject`) bulunmayan bir proje de kırmızıdır. Kırmızı sonuç elle incelenir.
     - **Petra'da otomatik çalışmaz** (`petra-production` dalında iş akışı dosyası yok; oraya eklenmez). Her Petra yayınından sonra `main`'den elle çalıştırılır: `npm run check:live -- petra`.
+11. **Ortak dosyalar site içeriği taşımaz.**
+    - Bir siteye özel her şey o sitenin klasöründe durur: ilan, ürün ve bölge listeleri, sitemap adresleri, metinler, görsel listeleri, ayarlar (`app/sites/<key>/**`, `lib/sites/<key>/**`, `public/sites/<key>/**`).
+    - Ortak dosyalara (`lib/sites/registry.ts`, `ownership.ts`, `route-policy.ts`, `build-scope.ts` ve sahiplik haritasında ortak olan her dosya) yalnız şu iki durumda dokunulur:
+      - (a) yeni site eklerken,
+      - (b) tüm siteleri ilgilendiren bir kural ya da motor değişikliğinde.
+    - Bu değişiklik her zaman ayrı bir `[shared]` commit'tir ve yayını main'den yayınlanan bütün projeleri birden derletir.
+    - Neden: ortak dosya değişince main'den yayınlanan her site yeniden derlenir, Vercel depolaması dolar. (Kullanıcı kuralı, 2026-12-11: "Her seferinde ben söyleyemem; kural dosyasına yazalım, çalışan her oturum okuyup kendisi uygulasın.")
+    - Bir sitede çalışırken ortak bir dosyayı değiştirmen gerekiyorsa dur, kullanıcıya sor ve `[shared]` değişikliği ayrı öner.
+    - Push kancası bunu zorlar: tek bir sitenin etiketiyle (`[belmonta]`, `[panel]` …) başlayan commit ortak dosyaya dokunursa push durur. Derlemeyi etkilemeyen dosyalar (`docs/**`, kökteki `*.md`, `tests/**`, `.github/**`, `.githooks/**`, `supabase/**`) bundan muaftır. Petra'nın ayrı dalında Petra'nın kendi kuralı (§2.3) geçerlidir.
 
 ## 3. Otomatik korumalar (kodda — kaldırılmaz, zayıflatılmaz)
 
@@ -71,7 +80,7 @@ MB Digital Boost bir ajanstır. Tek repo ve tek platform Supabase'i kullanılır
 | `scripts/check-site-env.mjs` (prebuild) | SITE_KEY yoksa ya da adres yanlışsa build'i durdurur | Faz 28 |
 | `lib/sites/route-policy.ts` + testler | Bir sitenin domaininde başka sitenin yolu 404 olur | Faz 28 |
 | `scripts/check-isolation.mjs` (prebuild + test) | Site-özel dosyada başka sitenin adı/domaini/telefonu ya da başka site klasöründen import varsa build ve test kırılır. Ortak motorda yeni sabit marka adı da yasak | Faz 38 |
-| `.githooks/pre-push` | Push ettirmez: iki sitenin dosyasına dokunan commit; `main` soyunda Petra'ya ait dosya; `petra-*` / `petra-production` dalında başka sitenin (panel dahil) dosyası, Petra tabanında olmayan yeni ortak dosya ya da `main` soyundan gelen commit. Petra dalında serbest olanlar: Petra dosyaları, `CLAUDE.md` + `SITE_IZOLASYON.md`, Petra tabanında zaten var olan ortak dosyalar. Kurulum her bilgisayarda bir kez: `npm run setup:hooks` | Faz 38 |
+| `.githooks/pre-push` | Push ettirmez: iki sitenin dosyasına dokunan commit; `main` soyunda Petra'ya ait dosya; tek bir sitenin etiketiyle (`[belmonta]` …) başlayıp ortak dosyaya dokunan commit (derlemeyi etkilemeyen docs/tests hariç, §2.11); `petra-*` / `petra-production` dalında başka sitenin (panel dahil) dosyası, Petra tabanında olmayan yeni ortak dosya ya da `main` soyundan gelen commit. Petra dalında serbest olanlar: Petra dosyaları, `CLAUDE.md` + `SITE_IZOLASYON.md`, Petra tabanında zaten var olan ortak dosyalar. Kurulum her bilgisayarda bir kez: `npm run setup:hooks` | Faz 38 |
 | `scripts/check-live-leaks.mjs` | Canlı sitede sızıntı taraması + HTTP durum denetimi (robots/sitemap 200, sayfalar 200, yumuşak 404 yok) | Faz 38 + Sağlamlık 3 |
 | `.github/workflows/check-live.yml` | Panel ve mağaza production yayınından sonra `check:live`'ı otomatik çalıştırır (Vercel `deployment_status` → site `lib/sites/deployment-site.ts` ile bulunur). Petra'da çalışmaz, elle yapılır | Sağlamlık 3 |
 | Vercel Ignored Build Step | Her proje yalnız kendi dalını build eder (Petra: `petra-production`; diğerleri: `main`). `main`'de ayrıca değişen dosyalar bu siteyi etkilemiyorsa (sahiplik haritası + registry `sharedBuildInputs`) projeyi atlar. Atlama kararında önceki başarılı yayının commit'i 20 saatten eskiyse yine derler (günlük güvenlik derlemesi). | Faz 11 + Faz 38 |
@@ -89,6 +98,7 @@ Bir koruma yanlış alarm veriyorsa koruma gevşetilmez. Ya kod düzeltilir ya d
   - `git diff --stat <taban>..HEAD`
   - sahiplik özeti (hangi dosya hangi siteye ait)
   - `npm run check:isolation` sonucu
+  - Bir site görevinde değişen dosyalar arasında ortak dosya varsa bunu raporda açıkça yaz (§2.11).
 - Migration, production yazma, env değişikliği ve yayın açık onay olmadan yapılmaz.
 
 ## 5. Cowork için çalışma kuralları
