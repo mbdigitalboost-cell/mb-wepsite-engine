@@ -226,4 +226,36 @@ export const LISTINGS_EN: Readonly<Record<string, ListingEn>> = {
       "A single detached 4+1 stone villa on a 280 m² plot in Alaçatı Hacımemiş, with 130 m² net. A garden with a pool, a timber pergola and stone-wall textures carry the classic Alaçatı look. The bedrooms are en-suite and the living room has exposed timber beams.",
     highlights: ["Single detached", "Stone architecture", "Private pool", "4+1 rooms", "En-suite bathrooms", "Garden pergola"],
   },
+  "alacati-ozel-tasarim-esyali-villa": {
+    title: "Custom-Designed Furnished Ultra-Luxury Villa",
+    tag: "Furnished",
+    specs: ["3+1", "370 m² living area", "Heated pool", "Fully furnished", "3 fireplaces"],
+    intro:
+      "A custom-designed 3+1 villa in a sought-after part of Alaçatı, just 500 metres from the town centre, with 370 m² of living space, sold fully furnished. It has three fireplaces, two fully equipped kitchens and a separate laundry room. The heat-pump pool can be warmed up to 40°C, and the garden adds a fire pit, a four-season winter garden, an integrated sound system, an EV charging point, a coded entrance and a camera and security system.",
+    highlights: ["500 m to the town centre", "Sold fully furnished", "Heat-pump pool", "Three fireplaces", "Four-season winter garden", "Fire pit", "EV charging", "Coded entrance and security"],
+  },
+  "mamurbaba-duz-ayak-mustakil-malikane": {
+    title: "Single-Storey Detached Mansion",
+    tag: "Mansion",
+    specs: ["4+1 single storey", "850 m² plot", "400 m² net", "Private pool", "Smart home"],
+    intro:
+      "A fully detached single-storey 4+1 mansion in Mamurbaba with 400 m² net on an 850 m² plot. It offers a spacious high-volume living room, a private pool and a landscaped garden. Every room is air-conditioned, there are four bathrooms and a dressing room in the master suite, plus smart-home automation, cameras, Linea Rossa aluminium joinery, automatic shutters and strong thermal and sound insulation.",
+    highlights: ["Fully detached", "Single storey", "Private pool", "Four bathrooms", "Dressing room", "Smart home", "Linea Rossa joinery", "Automatic shutters"],
+  },
+  "ilica-yuksek-tavanli-mustakil-villa": {
+    title: "7+1 Ultra-Luxury Villa with Soaring Ceilings",
+    tag: "Ultra Luxury",
+    specs: ["7+1", "800 m² plot share", "450 m² net", "Private pool", "6.5 m ceilings"],
+    intro:
+      "A fully detached villa in Ilıca with roughly 450 m² net and an 800 m² plot share, close to Ilıca beach and Alaçatı. It has seven rooms and seven bathrooms. The living and dining area rises to 6.5 metres with a suspended ceiling and an architectural fireplace, and the wide terrace flows into the pool. Smart-home automation, Samsung VRF air conditioning, Rehau underfloor heating, a Dekton kitchen surface, Siemens built-in appliances, Grohe fittings and cameras throughout complete the specification.",
+    highlights: ["Fully detached", "Private pool", "Seven rooms, seven bathrooms", "6.5 m ceiling height", "Smart home", "Samsung VRF", "Rehau underfloor heating", "Two-car parking"],
+  },
+  "ciftlikkoy-full-deniz-manzarali-malikane": {
+    title: "Ultra-Luxury Mansion with Full Sea Views",
+    tag: "Mansion",
+    specs: ["4+1", "3,640 m² plot", "800 m² net", "90 m² pool", "200 m² gym"],
+    intro:
+      "A fully detached mansion in Çiftlikköy with uninterrupted sea views, 800 m² net on a 3,640 m² plot, sold fully furnished. It includes a 200 m² winter garden, a 100 m² annex (2+1), a 100 m² closed garage for two cars, a 200 m² Technogym gym, a 90 m² pool and a jacuzzi. Every bedroom is en-suite, with premium fittings, a BTicino smart-home system, 28 security cameras and a backup power setup of generator, regulator and UPS. The listing is held exclusively by our firm.",
+    highlights: ["Full sea view", "Fully detached", "Sold fully furnished", "200 m² winter garden", "90 m² pool", "200 m² gym", "2+1 annex", "Exclusive listing"],
+  },
 };

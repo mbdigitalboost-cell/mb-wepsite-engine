@@ -8,6 +8,7 @@ import type { FaqItem } from "@/lib/sites/belmonta/faq";
 /* [belmonta] Bölge, rehber ve İngilizce sayfalarının ortak parçaları (sunucu bileşenleri). */
 
 export function listingHref(l: BelmontListing, lang: Lang): string {
+  if (l.tag === "Gizli Portföy") return `/gizli-portfoy/${l.slug}`;
   return lang === "tr" ? `/ilan/${l.slug}` : `/en/listing/${l.slug}`;
 }
 
