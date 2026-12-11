@@ -1,3 +1,4 @@
+import { NON_BUILD_PATTERNS, matchesRepoPattern } from "./build-scope.ts";
 import { ALWAYS_ALLOWED_DOC_FILES, SHARED_OWNER, normalizeRepoPath, ownerOf } from "./ownership.ts";
 import { SHARED_BRANCH, SITES, type SiteDefinition } from "./registry.ts";
 
@@ -17,7 +18,29 @@ import { SHARED_BRANCH, SITES, type SiteDefinition } from "./registry.ts";
  *     (Petra) dosyası değişemez. Bilinçli geçiş: commit mesajında
  *     `[petra-main]` etiketi → hata yerine uyarı.
  *  4. Commit başlığı `[site]` / `[shared]` etiketiyle başlamıyorsa uyarı.
+ *  5. Ortak dallarda (Petra dışı): tek bir sitenin etiketiyle (`[belmonta]`,
+ *     `[panel]` …) başlayan commit ORTAK dosyaya dokunamaz — derlemeyi
+ *     etkilemeyenler (docs/**, kök *.md, tests/** … NON_BUILD_PATTERNS) hariç.
+ *     Ortak değişiklik ayrı bir `[shared]` commit'idir; yeni site eklemek de
+ *     `[shared]` ile yapılır. Neden: ortak dosya main'den yayınlanan her projeyi
+ *     derletir. SITE_IZOLASYON.md §2.11 (kullanıcı kuralı, 2026-12-11).
  */
+
+/** SITE_IZOLASYON.md'de "Ortak dosyalar site içeriği taşımaz" maddesi. */
+export const SHARED_FILE_RULE_REF = "SITE_IZOLASYON.md §2.11";
+
+/** Başlık tek bir sitenin etiketiyle mi başlıyor? `[belmonta] …` → belmonta; `[shared]`, `[petra-main]` → null. */
+export function siteTagOf(subject: string, sites: readonly SiteDefinition[] = SITES): string | null {
+  const match = /^\[([a-z0-9][a-z0-9-]*)\]/i.exec(subject.trim());
+  if (!match) return null;
+  const tag = match[1].toLowerCase();
+  return sites.some((site) => site.key === tag) ? tag : null;
+}
+
+/** Derlemeyi etkilemeyen dosya mı (docs, tests, .github …)? Site etiketli commit bunlara dokunabilir. */
+function isNonBuildFile(file: string): boolean {
+  return NON_BUILD_PATTERNS.some((pattern) => matchesRepoPattern(file, pattern));
+}
 
 export interface CommitInfo {
   sha: string;
@@ -125,6 +148,19 @@ export function evaluateCommit(branch: string, commit: CommitInfo, sites: readon
       } else {
         errors.push(
           `${label}: "${branch}" dalında ${site.key} dosyası değişemez (${sample(files)}). ${site.key} işi "${site.deployBranch}"den açılan bir ${site.key}-* dalında yapılır. Bilinçli bir istisnaysa commit mesajına ${tag} yazın.`,
+        );
+      }
+    }
+  }
+
+  // 5 — site etiketli commit ortak dosyaya dokunamaz (ayrı soy dalları hariç).
+  if (!isolated) {
+    const siteTag = siteTagOf(commit.subject, sites);
+    if (siteTag) {
+      const sharedFiles = commit.files.map(normalizeRepoPath).filter((file) => ownerOf(file) === SHARED_OWNER && !isNonBuildFile(file));
+      if (sharedFiles.length > 0) {
+        errors.push(
+          `${label}: [${siteTag}] etiketli commit ortak dosyaya dokunamaz (${sample(sharedFiles)}). Ortak değişikliği ayrı bir [shared] commit yap ya da site içeriğini site klasörüne taşı (app/sites/${siteTag}/**, lib/sites/${siteTag}/**, public/sites/${siteTag}/**). Kural: ${SHARED_FILE_RULE_REF}.`,
         );
       }
     }

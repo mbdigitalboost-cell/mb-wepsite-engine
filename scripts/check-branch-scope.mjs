@@ -9,7 +9,8 @@
 //    Sahiplik özetini yazar ve aynı kuralları uygular.
 //
 // Kurallar: lib/sites/branch-scope.ts (bir commit iki siteye dokunamaz; Petra
-// dalına yalnız Petra dosyası; main soyuna Petra dosyası giremez). İhlalde
+// dalına yalnız Petra dosyası; main soyuna Petra dosyası giremez; site etiketli
+// commit ortak dosyaya dokunamaz, §2.11). İhlalde
 // çıkış 1 → push durur. Kancayı `--no-verify` ile atlamak kullanıcı açıkça
 // istemedikçe YASAKTIR.
 //

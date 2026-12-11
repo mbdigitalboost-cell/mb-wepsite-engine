@@ -5,7 +5,9 @@
 # Ne yapar: push edilen her commit'i lib/sites/ownership.ts ile eşler ve
 #   - iki sitenin dosyasına dokunan commit'i,
 #   - Petra dalına (petra-production, petra-*) Petra dışı dosyayı ya da main commit'ini,
-#   - main soyundaki dallara Petra dosyasını
+#   - main soyundaki dallara Petra dosyasını,
+#   - tek bir sitenin etiketiyle ([belmonta] …) başlayıp ortak dosyaya dokunan
+#     commit'i (docs/tests gibi derlemeyi etkilemeyenler hariç; SITE_IZOLASYON.md §2.11)
 # push ettirmez. Mantık: scripts/check-branch-scope.mjs.
 #
 # `git push --no-verify` bu kancayı atlar; kullanıcı AÇIKÇA istemedikçe kullanılmaz.

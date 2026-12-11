@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { evaluateCommit, hasScopeTag, isolatedSiteForBranch, ownershipSummary } from "../lib/sites/branch-scope.ts";
+import { evaluateCommit, hasScopeTag, isolatedSiteForBranch, ownershipSummary, siteTagOf } from "../lib/sites/branch-scope.ts";
 
 /** Faz 38 — push koruması: bir commit iki siteye dokunamaz; Petra dalı ve main soyu birbirine karışmaz. */
 
@@ -32,10 +32,11 @@ test("kural 1 — iki sitenin dosyası aynı commit'te reddedilir; ortak + tek s
   assert.equal(twoSites.errors.length, 1);
   assert.match(twoSites.errors[0], /iki sitenin dosyasına dokunamaz/);
 
-  const sharedPlusOne = evaluateCommit("main", commit("[taktikalp46] ana sayfa", ["components/commerce/public/taktikalp46-homepage-sections.tsx", "lib/commerce/pricing.ts", "app/store/[storeSlug]/page.tsx"]));
+  // Ortak + tek site kural 1'e takılmaz; [shared] etiketiyle temiz (site etiketiyle kural 5'e takılır, aşağıda).
+  const sharedPlusOne = evaluateCommit("main", commit("[shared] ana sayfa", ["components/commerce/public/taktikalp46-homepage-sections.tsx", "lib/commerce/pricing.ts", "app/store/[storeSlug]/page.tsx"]));
   assert.deepEqual(sharedPlusOne, { errors: [], warnings: [] });
 
-  const panelPlusShared = evaluateCommit("faz-39", commit("[panel] sipariş listesi", ["app/dashboard/orders/page.tsx", "lib/commerce/orders.ts"]));
+  const panelPlusShared = evaluateCommit("faz-39", commit("[shared] sipariş listesi", ["app/dashboard/orders/page.tsx", "lib/commerce/orders.ts"]));
   assert.deepEqual(panelPlusShared, { errors: [], warnings: [] });
 });
 
@@ -125,13 +126,19 @@ test("betik gerçek bir git deposunda: iki site, main'de Petra, Petra dalında T
     git("init", "-q", "-b", "main");
     const base = commitFiles("[shared] başlangıç", ["README.md"]);
 
-    const clean = commitFiles("[taktikalp46] ana sayfa", ["lib/commerce/pricing.ts", "components/commerce/public/taktikalp46-x.tsx"]);
+    const clean = commitFiles("[shared] ana sayfa", ["lib/commerce/pricing.ts", "components/commerce/public/taktikalp46-x.tsx"]);
     const cleanRun = check("main", `${base}..${clean}`);
     assert.equal(cleanRun.status, 0, cleanRun.stderr);
     assert.match(cleanRun.stdout, /taktikalp46: 1 dosya/);
 
+    // Kural 5: site etiketli commit ortak dosyaya dokunursa push durur (SITE_IZOLASYON.md §2.11).
+    const siteTagShared = commitFiles("[taktikalp46] fiyat", ["lib/commerce/pricing.ts"]);
+    const siteTagSharedRun = check("main", `${clean}..${siteTagShared}`);
+    assert.equal(siteTagSharedRun.status, 1);
+    assert.match(siteTagSharedRun.stderr, /\[taktikalp46\] etiketli commit ortak dosyaya dokunamaz \(lib\/commerce\/pricing\.ts\)/);
+
     const twoSites = commitFiles("[shared] karışık", ["app/dashboard/a.tsx", "components/commerce/public/taktikalp46-y.tsx"]);
-    const twoSitesRun = check("main", `${clean}..${twoSites}`);
+    const twoSitesRun = check("main", `${siteTagShared}..${twoSites}`);
     assert.equal(twoSitesRun.status, 1);
     assert.match(twoSitesRun.stderr, /iki sitenin dosyasına dokunamaz/);
 
@@ -167,4 +174,31 @@ test("betik gerçek bir git deposunda: iki site, main'de Petra, Petra dalında T
   } finally {
     rmSync(repo, { recursive: true, force: true });
   }
+});
+
+test("kural 5 — site etiketli commit ortak dosyaya dokunamaz; [shared] dokunabilir; docs/tests serbest (SITE_IZOLASYON.md §2.11)", () => {
+  assert.equal(siteTagOf("[belmonta] yeni ilan"), "belmonta");
+  assert.equal(siteTagOf("[shared] motor"), null);
+  assert.equal(siteTagOf("[petra-main] istisna"), null);
+  assert.equal(siteTagOf("etiketsiz"), null);
+
+  const refused = evaluateCommit("main", commit("[belmonta] yeni ilan", ["lib/sites/belmonta/listings.ts", "lib/sites/registry.ts"]));
+  assert.equal(refused.errors.length, 1);
+  assert.match(refused.errors[0], /lib\/sites\/registry\.ts/);
+  assert.match(refused.errors[0], /ayrı bir \[shared\] commit/);
+  assert.match(refused.errors[0], /site klasörüne taşı/);
+  assert.match(refused.errors[0], /SITE_IZOLASYON\.md §2\.11/);
+
+  assert.deepEqual(evaluateCommit("main", commit("[shared] yeni site kaydı", ["lib/sites/registry.ts", "lib/sites/ownership.ts"])), { errors: [], warnings: [] });
+  assert.deepEqual(evaluateCommit("main", commit("[belmonta] yeni ilan", ["lib/sites/belmonta/listings.ts", "app/sites/belmonta/page.tsx", "public/sites/belmonta/ilan/x/01.jpg"])), { errors: [], warnings: [] });
+  assert.deepEqual(evaluateCommit("main", commit("[belmonta] not + test", ["lib/sites/belmonta/listings.ts", "docs/belmonta-notlar.md", "tests/belmonta-gizli-ilanlar.test.ts"])), { errors: [], warnings: [] });
+
+  // Diğer site etiketleri ve ortak dallar (faz-*, shared-*, site önizleme dalı) da aynı kurala tabi.
+  for (const [branch, tag] of [["shared-x", "panel"], ["karpanel-y", "karpanel"], ["taktikalp46-z", "taktikalp46"]]) {
+    const result = evaluateCommit(branch, commit(`[${tag}] iş`, ["lib/commerce/pricing.ts"]));
+    assert.equal(result.errors.length, 1, `${branch} [${tag}]`);
+  }
+
+  // Petra (ayrı soy) dalında kural 5 uygulanmaz; Petra'nın kendi kuralı geçerli.
+  assert.deepEqual(evaluateCommit("petra-x", { ...commit("[petra] ayar", ["next.config.ts"]), existingOnBase: ["next.config.ts"] }), { errors: [], warnings: [] });
 });
