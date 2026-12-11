@@ -32,6 +32,7 @@ export const metadata: Metadata = {
 
 const KICKERS: Record<string, string> = {
   mamurbaba: "Nature and large plots",
+  ilica: "Coast and prestige",
   alacati: "Stone houses and old town",
   boyalik: "Tranquillity",
   pasalimani: "Beach and sunsets",

@@ -360,7 +360,7 @@ export const LISTINGS: readonly BelmontListing[] = [
     portfolioNo: "BLM-010",
     slug: "mamurbaba-luks-villa-projesi",
     title: "Mamurbaba Ultra Lüks Villa",
-    district: "Mamurbaba · Ilıca",
+    district: "Mamurbaba · Çeşme",
     status: "satilik",
     tag: "Proje",
     specs: ["4+1 / 5+1", "Villa Başına 1000 m² Arsa", "Çatı Terası", "Cam Asansör", "Scavolini Mutfak"],
@@ -369,7 +369,6 @@ export const LISTINGS: readonly BelmontListing[] = [
     description: [
       "Çeşme Mamurbaba'da, her biri kendi 1000 m² arsası üzerinde konumlanan müstakil lüks villa projesi. 4+1 ve 5+1 seçenekleri.",
       "Özel havuz, çatı terası, panoramik cam cephe ve deniz manzarası; cam asansör, Gaggenau ankastre, Scavolini mutfak, şarap dolabı ve Villeroy & Boch banyo donanımları. Peyzaj ve cephe aydınlatmasıyla teslim.",
-      "Mamurbaba ile Ilıca arasındaki bu hat, Çeşme'nin en seçkin ve prestijli adreslerinden biridir. Deniz manzarası, geniş arsalar ve sakin, elit çevre; hem huzurlu bir yaşam hem de güçlü bir ayrıcalık arayanlar için.",
     ],
     features: ["Özel havuz", "Çatı terası", "Panoramik cam cephe", "Deniz manzarası", "Cam asansör", "Gaggenau ankastre", "Scavolini mutfak", "Şarap dolabı", "Villeroy & Boch banyo"],
     galleryCount: 34,

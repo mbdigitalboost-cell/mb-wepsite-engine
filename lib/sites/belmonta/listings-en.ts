@@ -135,7 +135,7 @@ export const LISTINGS_EN: Readonly<Record<string, ListingEn>> = {
     tag: "Project",
     specs: ["4+1 / 5+1", "1,000 m² plot per villa", "Roof terrace", "Glass lift", "Scavolini kitchen"],
     intro:
-      "A detached luxury villa project in Çeşme Mamurbaba where each villa stands on its own 1,000 m² plot, in 4+1 and 5+1 options. Private pool, roof terrace, panoramic glass facade and sea views; glass lift, Gaggenau appliances, Scavolini kitchen, wine cabinet and Villeroy & Boch bathroom fittings, delivered with landscaping and facade lighting. The stretch between Mamurbaba and Ilıca is one of Çeşme's most distinguished and prestigious addresses, with sea views, generous plots and a calm, elite setting.",
+      "A detached luxury villa project in Çeşme Mamurbaba where each villa stands on its own 1,000 m² plot, in 4+1 and 5+1 options. Private pool, roof terrace, panoramic glass facade and sea views; glass lift, Gaggenau appliances, Scavolini kitchen, wine cabinet and Villeroy & Boch bathroom fittings, delivered with landscaping and facade lighting.",
     highlights: ["Private pool", "Roof terrace", "Panoramic glass facade", "Glass lift", "Gaggenau appliances", "Wine cabinet"],
   },
   "jardin-eden-sifne-3-1-villa": {

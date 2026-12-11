@@ -582,7 +582,8 @@ export default function HomeClient() {
           <div className="regions">
             {(
               [
-                ["Doğa", "Mamurbaba · Ilıca", "Deniz manzaralı, elit ve prestijli bir adres; geniş arsalı müstakil malikaneler.", "mamurbaba"],
+                ["Doğa", "Mamurbaba", "Zeytinlikler arasında, geniş arsalı müstakil malikaneler.", "mamurbaba"],
+                ["Sahil", "Ilıca", "Deniz manzaralı, elit ve prestijli bir adres; sahile yakın seçkin konutlar.", "ilica"],
                 ["Taş Evler", "Alaçatı", "Taş dokulu sokaklarıyla Ege'nin en çok aranan villa bölgesi.", "alacati"],
                 ["Huzur", "Boyalık", "Berrak koyuna yakın, sakin ve prestijli bir yaşam.", "boyalik"],
                 ["Plaj", "Paşalimanı", "Kumsala yürüme mesafesinde, full deniz manzaralı konutlar.", "pasalimani"],

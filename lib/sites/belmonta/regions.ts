@@ -27,6 +27,8 @@ export interface Region {
   slug: string;
   /** İlan district'inin başında aranan bölge adı. */
   name: string;
+  /** Verilirse ilanlar district'inin başı yerine bu ifadeyi İÇERMESİYLE eşleşir (ör. "Alaçatı · Ilıca"). */
+  match?: string;
   tr: RegionLang;
   en: RegionLang & { enSlug: string };
 }
@@ -93,6 +95,72 @@ export const REGIONS: readonly Region[] = [
         {
           q: "Is Mamurbaba suitable for year-round living?",
           a: "Yes, many houses are built for it. Underfloor heating, central air conditioning and smart-home systems make winter use comfortable. Each listing page states what the property includes.",
+        },
+      ],
+    },
+  },
+  {
+    slug: "ilica",
+    name: "Ilıca",
+    match: "Ilıca",
+    tr: {
+      h1: "Ilıca'da Satılık Villa",
+      metaTitle: "Ilıca Satılık Villa ve Deniz Manzaralı Konut",
+      metaDescription:
+        "Ilıca ve çevresinde satılık deniz manzaralı villa seçenekleri: elit, prestijli ve sahile yakın bir adres. Belmont Gayrimenkul ile gizli portföy görüşmesi.",
+      kicker: "Sahil ve Prestij",
+      lead: "Deniz manzaralı, elit ve prestijli bir adres: Ilıca.",
+      paragraphs: [
+        "Ilıca, Çeşme'nin uzun kumsalı ve termal suyuyla bilinen sahil bölgesi. Deniz manzarası, sahile yakınlık ve seçkin çevresiyle yarımadanın en prestijli adreslerinden biri sayılır; Çeşme merkezi ve Alaçatı'ya kısa bir mesafede olması da bölgeyi hem yazlık hem yıl boyu yaşam için cazip kılar.",
+        "Portföyümüzde Ilıca ve yakın çevresinde deniz manzaralı, eşyalı ve ikiz villa seçenekleri yer alıyor. Bu bölgedeki mülklerin önemli bir kısmı vitrine hiç çıkmadan el değiştirdiği için, gizli portföyümüzdeki seçenekleri birebir görüşmede paylaşıyoruz.",
+      ],
+      highlights: [
+        "Deniz manzaralı, sahile yakın konum",
+        "Elit ve prestijli çevre",
+        "Çeşme merkezi ve Alaçatı'ya kısa mesafe",
+        "Gizli portföy üzerinden erişilen seçenekler",
+      ],
+      suitable:
+        "Deniz manzarasını, prestijli bir adresi ve sosyal hayata yakınlığı bir arada isteyen alıcılar için uygun.",
+      faqs: [
+        {
+          q: "Ilıca'da hangi tür konutlar var?",
+          a: "Portföyümüzde Ilıca ve yakın çevresinde deniz manzaralı eşyalı villa ve ikiz villa seçenekleri bulunuyor. Aradığınız özellikleri WhatsApp'tan iletirseniz uygun seçenekleri birlikte değerlendirebiliriz.",
+        },
+        {
+          q: "Gizli portföy ne demek?",
+          a: "Herkese açık yayınlanmayan, yalnızca birebir görüşmeyle paylaşılan mülklerdir. Mal sahibinin gizliliğini korumak için bu şekilde çalışıyoruz.",
+        },
+      ],
+    },
+    en: {
+      enSlug: "ilica",
+      h1: "Villas for Sale in Ilıca",
+      metaTitle: "Sea-View Villas for Sale in Ilıca",
+      metaDescription:
+        "Sea-view villas for sale in and around Ilıca: an elite, prestigious address close to the shore. Private portfolio viewings with Belmont Real Estate.",
+      kicker: "Coast and Prestige",
+      lead: "A sea-view address with an elite, prestigious character: Ilıca.",
+      paragraphs: [
+        "Ilıca is the coastal area of Çeşme known for its long beach and thermal water. With sea views, closeness to the shore and a distinguished setting, it is regarded as one of the peninsula's most prestigious addresses; being a short distance from Çeşme town centre and Alaçatı makes it appealing for both summer and year-round living.",
+        "Our portfolio includes sea-view, furnished and twin villas in and around Ilıca. Because many properties here change hands without ever being advertised, we share the options in our private portfolio in a one-to-one conversation.",
+      ],
+      highlights: [
+        "Sea views and closeness to the shore",
+        "An elite, prestigious setting",
+        "Short distance to Çeşme town centre and Alaçatı",
+        "Options available through the private portfolio",
+      ],
+      suitable:
+        "Ideal for buyers who want sea views, a prestigious address and easy access to social life in one place.",
+      faqs: [
+        {
+          q: "What kinds of homes are available in Ilıca?",
+          a: "Our portfolio includes sea-view furnished villas and twin villas in and around Ilıca. Send us what you are looking for on WhatsApp and we can go through suitable options together.",
+        },
+        {
+          q: "What is a private portfolio?",
+          a: "Properties that are not advertised publicly and are shared only in a one-to-one conversation. We work this way to protect the owner's privacy.",
         },
       ],
     },
@@ -503,5 +571,5 @@ export function regionOfListing(l: BelmontListing): Region | undefined {
 }
 
 export function listingsOfRegion(region: Region): BelmontListing[] {
-  return LISTINGS.filter((l) => l.district.startsWith(region.name));
+  return LISTINGS.filter((l) => (region.match ? l.district.includes(region.match) : l.district.startsWith(region.name)));
 }
