@@ -456,7 +456,7 @@ export default function HomeClient() {
             </p>
           </div>
           {/* Kullanıcı (2026-12-08 19:53): tek kutu, içinde bölgeler. */}
-          <div className="hcard hcard-single">
+          <Link className="hcard hcard-single" href="/gizli-portfoy" aria-label="Gizli Portföy: erişim kodu ile giriş" prefetch={false}>
             <svg viewBox="0 0 1200 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
               <rect width={1200} height={400} fill="#2A1C12" />
               <rect y={230} width={1200} height={170} fill="#14100C" />
@@ -478,7 +478,7 @@ export default function HomeClient() {
               <p>Mamurbaba · Alaçatı · Boyalık · Paşalimanı · Çiftlikköy · Ovacık · Şifne</p>
               <small>Yalnızca Davetle</small>
             </div>
-          </div>
+          </Link>
           <div className="hidden-cta">
             <a className="btn btn-terra" href={waLink()} target="_blank" rel="noopener">
               Gizli Portföy İçin Görüşme Talep Edin

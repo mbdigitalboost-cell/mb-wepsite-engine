@@ -2156,3 +2156,19 @@
     background-color: var(--bm-dark);
   }
 }
+
+/* [belmonta] Gizli portföy — kod sayfası ve tıklanır kilitli kutu */
+.bm a.hcard { display: block; color: inherit; text-decoration: none; cursor: pointer; }
+.bm .gp-box { max-width: 28rem; margin: 0 auto; text-align: center; }
+.bm .gp-form { display: grid; gap: 0.9rem; text-align: left; }
+.bm .gp-form label { font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.75; }
+.bm .gp-form input {
+  width: 100%; padding: 0.95rem 1rem; font: inherit; font-size: 1.15rem; letter-spacing: 0.18em;
+  text-transform: uppercase; text-align: center; background: transparent; color: inherit;
+  border: 1px solid currentColor; border-radius: 2px;
+}
+.bm .gp-form input:focus-visible { outline: 2px solid var(--terra, #c8794a); outline-offset: 2px; }
+.bm .gp-error { margin: 0; font-size: 0.9rem; color: #c0553a; }
+.bm .gp-help { margin-top: 1.1rem; font-size: 0.9rem; opacity: 0.8; }
+.bm .gp-lock { margin-top: 2rem; text-align: center; }
+.bm .gp-lock button { background: none; border: 0; cursor: pointer; font: inherit; }
