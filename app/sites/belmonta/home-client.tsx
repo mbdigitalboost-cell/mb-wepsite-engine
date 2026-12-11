@@ -477,11 +477,18 @@ export default function HomeClient() {
               </span>
               <p>Mamurbaba · Alaçatı · Boyalık · Paşalimanı · Çiftlikköy · Ovacık · Şifne</p>
               <small>Yalnızca Davetle</small>
+              <span className="hcard-enter">
+                Gizli Portföy Girişi
+                <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden="true">
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </span>
             </div>
           </Link>
           <div className="hidden-cta">
+            <p className="hidden-cta-note">Giriş kodunuz yok mu?</p>
             <a className="btn btn-terra" href={waLink()} target="_blank" rel="noopener">
-              Gizli Portföy İçin Görüşme Talep Edin
+              Kod Talep Edin
             </a>
           </div>
         </div>
