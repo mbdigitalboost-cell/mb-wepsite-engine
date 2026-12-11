@@ -258,4 +258,36 @@ export const LISTINGS_EN: Readonly<Record<string, ListingEn>> = {
       "A fully detached mansion in Çiftlikköy with uninterrupted sea views, 800 m² net on a 3,640 m² plot, sold fully furnished. It includes a 200 m² winter garden, a 100 m² annex (2+1), a 100 m² closed garage for two cars, a 200 m² Technogym gym, a 90 m² pool and a jacuzzi. Every bedroom is en-suite, with premium fittings, a BTicino smart-home system, 28 security cameras and a backup power setup of generator, regulator and UPS. The listing is held exclusively by our firm.",
     highlights: ["Full sea view", "Fully detached", "Sold fully furnished", "200 m² winter garden", "90 m² pool", "200 m² gym", "2+1 annex", "Exclusive listing"],
   },
+  "ilica-invictus-sunset-deniz-manzarali-villa": {
+    title: "Site Villa with Full Sea Views",
+    tag: "Villa",
+    specs: ["4+1", "400 m² plot", "185 m² net", "Private pool", "Full sea view"],
+    intro:
+      "A 4+1 villa of 185 m² net on a 400 m² plot inside the İnvictus Sunset complex in Ilıca, with uninterrupted sea views from every living area. It has a Siemens built-in kitchen, VRF air conditioning, open and covered parking and its own pool, while the complex adds a shared pool, social facilities and round-the-clock security.",
+    highlights: ["Full sea view", "Inside a complex", "Private pool", "Shared pool and facilities", "VRF air conditioning", "Open and covered parking", "24/7 security"],
+  },
+  "fenerburnu-full-deniz-manzarali-esyali-villa": {
+    title: "Furnished Turnkey Villa with Sea Views",
+    tag: "Villa",
+    specs: ["4+1", "610 m² plot", "260 m² net", "35 m² pool", "100 m to the beach"],
+    intro:
+      "A 4+1 villa of 260 m² net on a 610 m² plot in Fenerburnu, about 100 metres from the beach, with full sea views. Sold furnished and turnkey, it offers a 35 m² pool, hammam, sauna and jacuzzi, a Franke kitchen, VRF air conditioning, underfloor heating, a smart-home system and parking for four cars.",
+    highlights: ["Full sea view", "Furnished and turnkey", "100 m to the beach", "35 m² pool", "Hammam, sauna, jacuzzi", "Underfloor heating", "Smart home", "Parking for four"],
+  },
+  "fenerburnu-6-1-deniz-manzarali-villa": {
+    title: "6+1 Villa with Full Sea Views",
+    tag: "Villa",
+    specs: ["6+1", "600 m² plot", "Full sea view"],
+    intro:
+      "A spacious 6+1 villa on a 600 m² plot in Fenerburnu with full sea views. Tall glazing and wide terraces bring the view indoors, and the generous layout suits large families and anyone who likes to host. Contact us for details and a viewing.",
+    highlights: ["Full sea view", "600 m² plot", "6+1 layout", "Wide terraces", "Floor-to-ceiling glazing"],
+  },
+  "dalyan-ozel-havuzlu-mustakil-villa": {
+    title: "Detached Villa with Private Pool",
+    tag: "Villa",
+    specs: ["4 bedrooms", "650 m² plot", "Private pool", "Underfloor heating", "Smart home"],
+    intro:
+      "A fully detached villa on a 650 m² plot in Dalyan with a private pool. One bedroom sits on the ground floor and three en-suite bedrooms upstairs, while the large living and dining area opens to the garden and pool. Underfloor heating, a smart-home system, landscaped gardens and a pergola complete it.",
+    highlights: ["Fully detached", "650 m² plot", "Private pool", "Three en-suite bedrooms upstairs", "Underfloor heating", "Smart home", "Landscaped garden", "Pergola"],
+  },
 };
