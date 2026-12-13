@@ -26,7 +26,7 @@ export async function ShippingFeeCard({
 
   return (
     <section id="kargo-ucreti" className="mt-8 rounded-lg border border-black/10 p-4">
-      <h2 className="text-sm font-semibold tracking-tight">Kargo ücreti</h2>
+      <h2 className="text-sm font-semibold tracking-tight">Kargo ücreti ve ödeme yöntemi ücret/indirimi</h2>
       <p className="mt-1 max-w-2xl text-xs text-foreground/60">
         Sepette, ödeme ekranında ve siparişte kullanılır; tutar sipariş anında sunucuda hesaplanıp siparişe kaydedilir (geçmiş siparişler
         değişmez). Duyuru şeridi ve ürün sayfasındaki &quot;ücretsiz kargo&quot; metni de buradan gelir.
@@ -61,6 +61,19 @@ export async function ShippingFeeCard({
           Kapıda ödeme ek ücreti (TL)
           <input name="codFee" inputMode="decimal" defaultValue={data ? String(data.cod_fee) : "0"} className={inputClasses} />
           <span className="mt-1 block text-xs text-foreground/50">0 ise müşteriye satır gösterilmez.</span>
+        </label>
+        <label className="text-sm">
+          Havale/EFT indirimi (%)
+          <input
+            name="bankTransferDiscountPercent"
+            inputMode="decimal"
+            defaultValue={data ? String(data.bank_transfer_discount_percent ?? 0) : "0"}
+            className={inputClasses}
+          />
+          <span className="mt-1 block text-xs text-foreground/50">
+            0 = kapalı (en fazla 50). Yalnız ürün tutarına uygulanır (üyelik/kod indirimi sonrası, kargo hariç). Mağaza → Ödeme&apos;de
+            Havale/EFT bilgisi (IBAN) yoksa vitrinde gösterilmez ve uygulanmaz.
+          </span>
         </label>
         <div className="flex items-end sm:col-span-2">
           <ConfirmSubmitButton

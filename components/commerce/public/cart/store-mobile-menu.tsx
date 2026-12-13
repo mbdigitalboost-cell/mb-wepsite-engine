@@ -39,10 +39,13 @@ export function StoreMobileMenu({
   storeSlug,
   categories,
   isLoggedIn,
+  welcomeDiscountPercent = 0,
 }: {
   storeSlug: string;
   categories: PublicCategory[];
   isLoggedIn: boolean;
+  /** Vitrin V2 — "Üye Ol" satırındaki "İlk siparişe %X"; 0 ise gösterilmez. */
+  welcomeDiscountPercent?: number;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -70,7 +73,7 @@ export function StoreMobileMenu({
         onClick={() => setOpen(true)}
         aria-label="Menüyü aç"
         aria-expanded={open}
-        className="inline-flex items-center justify-center rounded-md p-1.5 text-[#F5F5F5] hover:text-[#D95F00]"
+        className="inline-flex items-center justify-center rounded-md p-1.5 text-[#F5F5F5] hover:text-(--store-accent-text)"
       >
         <Menu size={20} aria-hidden="true" />
       </button>
@@ -98,21 +101,38 @@ export function StoreMobileMenu({
             </div>
 
             {/* Hesap/giriş — en üstte, belirgin (kanvasın kendi önceliği: önce kimlik, sonra gezinme). */}
-            <Link
-              href={isLoggedIn ? `${storeBase(storeSlug)}/hesap` : `${storeBase(storeSlug)}/hesap/giris`}
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 border-b border-[#292929] p-5"
-            >
-              <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#3A3A3A]">
-                <User size={18} className="text-[#F5F5F5]" aria-hidden="true" />
-              </span>
-              <span>
-                <span className="block text-sm font-semibold text-[#F5F5F5]">{isLoggedIn ? "Hesabım" : "Giriş Yap / Üye Ol"}</span>
-                <span className={`${storefrontMonoClasses} mt-0.5 block text-[11px] text-[#6B6B6B]`}>
-                  {isLoggedIn ? "Siparişlerini ve adreslerini yönet" : "Siparişlerini kaydet, hızlı sipariş ver"}
+            {isLoggedIn ? (
+              <Link href={`${storeBase(storeSlug)}/hesap`} onClick={() => setOpen(false)} className="flex items-center gap-3 border-b border-[#292929] p-5">
+                <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#3A3A3A]">
+                  <User size={18} className="text-[#F5F5F5]" aria-hidden="true" />
                 </span>
-              </span>
-            </Link>
+                <span>
+                  <span className="block text-sm font-semibold text-[#F5F5F5]">Hesabım</span>
+                  <span className={`${storefrontMonoClasses} mt-0.5 block text-[11px] text-[#6B6B6B]`}>Siparişlerini ve adreslerini yönet</span>
+                </span>
+              </Link>
+            ) : (
+              <div className="flex flex-col gap-2 border-b border-[#292929] p-5">
+                <Link
+                  href={`${storeBase(storeSlug)}/hesap/kayit`}
+                  onClick={() => setOpen(false)}
+                  className="flex flex-col items-center rounded-full bg-(--store-accent) px-4 py-2 text-(--store-accent-ink) transition-colors hover:bg-(--store-accent-hover)"
+                >
+                  <span className="text-sm font-semibold">Üye Ol</span>
+                  {welcomeDiscountPercent > 0 ? (
+                    <span className={`${storefrontMonoClasses} text-[11px] opacity-90`}>İlk siparişe %{welcomeDiscountPercent.toLocaleString("tr-TR")} indirim</span>
+                  ) : null}
+                </Link>
+                <Link
+                  href={`${storeBase(storeSlug)}/hesap/giris`}
+                  onClick={() => setOpen(false)}
+                  className="flex items-center justify-center gap-2 rounded-full border-[1.5px] border-[#3A3A3A] px-4 py-2 text-sm font-semibold text-[#F5F5F5] transition-colors hover:border-(--store-accent-text)"
+                >
+                  <User size={16} aria-hidden="true" />
+                  Giriş Yap
+                </Link>
+              </div>
+            )}
 
             <nav className="flex flex-1 flex-col overflow-auto">
               <Link
@@ -127,10 +147,10 @@ export function StoreMobileMenu({
               <Link
                 href={`${storeBase(storeSlug)}/silahini-sec`}
                 onClick={() => setOpen(false)}
-                className={`${storefrontDisplayClasses} flex items-center justify-between border-b border-[#292929] px-5 py-4 text-sm font-semibold text-[#D95F00]`}
+                className={`${storefrontDisplayClasses} flex items-center justify-between border-b border-[#292929] px-5 py-4 text-sm font-semibold text-(--store-accent-text)`}
               >
                 Silahını Seç
-                <ChevronRight size={14} className="text-[#D95F00]/70" aria-hidden="true" />
+                <ChevronRight size={14} className="text-(--store-accent-text)/70" aria-hidden="true" />
               </Link>
 
               {categories.length > 0 ? (
@@ -167,11 +187,11 @@ export function StoreMobileMenu({
                 href={`${storeBase(storeSlug)}/siparislerim`}
                 onClick={() => setOpen(false)}
                 className="flex items-center justify-between border-b border-[#292929] px-5 py-4"
-                style={{ background: "rgba(217,95,0,0.07)" }}
+                style={{ background: "var(--store-accent-soft)" }}
               >
                 <span>
-                  <span className={`${storefrontDisplayClasses} block text-sm font-semibold text-[#D95F00]`}>Siparişlerim</span>
-                  <span className={`${storefrontMonoClasses} mt-0.5 block text-[11px] text-[#D95F00]/70`}>
+                  <span className={`${storefrontDisplayClasses} block text-sm font-semibold text-(--store-accent-text)`}>Siparişlerim</span>
+                  <span className={`${storefrontMonoClasses} mt-0.5 block text-[11px] text-(--store-accent-text)/70`}>
                     Üye olmadan da sipariş kodunla takip edebilirsin
                   </span>
                 </span>

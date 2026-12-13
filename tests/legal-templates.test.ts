@@ -8,7 +8,7 @@ import { computeShippingCharges, type ShippingFeeSettings } from "../lib/commerc
 
 /** Faz 33 Kısım B — şablon motoru, değerler ve varsayılan metinler. */
 
-const T46_SHIPPING: ShippingFeeSettings = { shippingFee: 250, freeShippingThreshold: 2000, thresholdBasis: "before_discount", codFee: 0 };
+const T46_SHIPPING: ShippingFeeSettings = { shippingFee: 250, freeShippingThreshold: 2000, thresholdBasis: "before_discount", codFee: 0, bankTransferDiscountPercent: 0 };
 
 const T46_STORE: LegalStoreContext = {
   storeName: "Taktikalp46",

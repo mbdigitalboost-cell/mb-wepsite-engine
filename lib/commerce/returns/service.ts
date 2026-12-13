@@ -111,6 +111,8 @@ export interface ReturnOrderContext {
     /** Faz 31 */
     shippingFee: number;
     codFee: number;
+    /** Vitrin V2 */
+    paymentDiscount: number;
     trackingNumber: string | null;
     carrier: string | null;
     shippingProviderOrderId: string | null;
@@ -131,7 +133,7 @@ export async function loadReturnOrderContext(storeId: string, orderId: string): 
     admin
       .from("orders")
       .select(
-        "id, order_number, status, payment_status, payment_method, payment_provider_payment_id, customer_user_id, customer_name, customer_email, customer_phone, subtotal, discount_amount, shipping_fee, cod_fee, tracking_number, carrier, shipping_provider_order_id, created_at, shipped_at, delivered_at",
+        "id, order_number, status, payment_status, payment_method, payment_provider_payment_id, customer_user_id, customer_name, customer_email, customer_phone, subtotal, discount_amount, shipping_fee, cod_fee, payment_discount_amount, tracking_number, carrier, shipping_provider_order_id, created_at, shipped_at, delivered_at",
       )
       .eq("id", orderId)
       .eq("store_id", storeId)
@@ -246,6 +248,7 @@ export async function loadReturnOrderContext(storeId: string, orderId: string): 
       discountAmount: Number(order.discount_amount ?? 0),
       shippingFee: Number(order.shipping_fee ?? 0),
       codFee: Number(order.cod_fee ?? 0),
+      paymentDiscount: Number(order.payment_discount_amount ?? 0),
       trackingNumber: order.tracking_number,
       carrier: order.carrier,
       shippingProviderOrderId: order.shipping_provider_order_id,
@@ -339,6 +342,7 @@ export async function createReturnRequest(input: CreateReturnInput): Promise<Cre
       alreadyRefunded: context.alreadyRefunded,
       shippingFee: context.order.shippingFee,
       codFee: context.order.codFee,
+      paymentDiscount: context.order.paymentDiscount,
     },
     selected,
     allCovered,

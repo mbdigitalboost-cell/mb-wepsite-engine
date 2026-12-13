@@ -118,7 +118,7 @@ export default async function StoreHomePage({ params }: { params: Promise<{ stor
         <StoreContainer className="py-6">
           <nav className="flex flex-wrap gap-4 text-sm">
             {mainNav.map((item) => (
-              <a key={item.id} href={item.url} className="text-foreground/70 hover:text-foreground hover:underline">
+              <a key={item.id} href={item.url} className="text-[#A3A3A3] hover:text-[#F5F5F5] hover:underline">
                 {item.label}
               </a>
             ))}

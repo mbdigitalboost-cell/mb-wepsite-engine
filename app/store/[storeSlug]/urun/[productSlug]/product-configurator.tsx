@@ -169,7 +169,7 @@ export function ProductConfigurator({
           <span className={`${storefrontMonoClasses} text-base text-[#A3A3A3] line-through`}>{formatPrice(priced.baseCompareAtPrice)}</span>
         ) : null}
         {discountPercent !== null ? (
-          <span className={`${storefrontDisplayClasses} rounded-full bg-[#D95F00]/15 px-2.5 py-1 text-xs font-bold text-[#D95F00]`}>
+          <span className={`${storefrontDisplayClasses} rounded-full bg-(--store-accent-soft) px-2.5 py-1 text-xs font-bold text-(--store-accent-text)`}>
             %{discountPercent} İndirim
           </span>
         ) : null}
@@ -196,11 +196,11 @@ export function ProductConfigurator({
                   role="radio"
                   aria-checked={isSelected}
                   onClick={() => toggleOptionValue(group.id, value.id)}
-                  style={isSelected ? { boxShadow: "0 0 0 2px rgba(217,95,0,0.25)" } : undefined}
+                  style={isSelected ? { boxShadow: "0 0 0 2px var(--store-accent-soft)" } : undefined}
                   className={`inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-2 rounded-[10px] border-[1.5px] px-3 text-sm font-medium transition-colors ${
                     isSelected
-                      ? "border-[#D95F00] bg-[#171717] text-[#F5F5F5]"
-                      : "border-[#3A3A3A] bg-[#171717] text-[#A3A3A3] hover:border-[#D95F00] hover:text-[#F5F5F5]"
+                      ? "border-(--store-accent-text) bg-[#171717] text-[#F5F5F5]"
+                      : "border-[#3A3A3A] bg-[#171717] text-[#A3A3A3] hover:border-(--store-accent-text) hover:text-[#F5F5F5]"
                   }`}
                 >
                   {swatch ? (
@@ -231,8 +231,8 @@ export function ProductConfigurator({
                   <label
                     htmlFor={`addon-${addon.id}`}
                     className={`flex items-center gap-3 rounded-[14px] border p-3 text-sm transition-colors ${
-                      isChecked ? "border-[#D95F00] bg-[#D95F00]/10" : "border-[#292929] bg-[#171717]"
-                    } ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:border-[#D95F00]"}`}
+                      isChecked ? "border-(--store-accent) bg-(--store-accent)/10" : "border-[#292929] bg-[#171717]"
+                    } ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:border-(--store-accent-text)"}`}
                   >
                     <input
                       id={`addon-${addon.id}`}

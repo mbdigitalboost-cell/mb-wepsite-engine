@@ -166,7 +166,7 @@ export function CartList({
       {items.length === 0 ? (
         <div>
           <p className="text-sm text-[#A3A3A3]">Sepetiniz boş.</p>
-          <Link href={storeHref(storeSlug)} className="mt-3 inline-block text-sm text-[#D95F00] underline-offset-2 hover:text-[#F26A00] hover:underline">
+          <Link href={storeHref(storeSlug)} className="mt-3 inline-block text-sm text-(--store-accent-text) underline-offset-2 hover:text-(--store-accent-text-hover) hover:underline">
             ← Alışverişe devam et
           </Link>
         </div>
@@ -278,7 +278,7 @@ export function CartList({
             <hr className="my-4 border-[#292929]" />
             <div className="flex items-center justify-between">
               <span className={`${storefrontMonoClasses} text-sm font-semibold text-[#F5F5F5]`}>Genel Toplam</span>
-              <span className={`${storefrontMonoClasses} text-xl font-semibold text-[#D95F00]`}>{formatPrice(charges.grandTotal)}</span>
+              <span className={`${storefrontMonoClasses} text-xl font-semibold text-(--store-accent-text)`}>{formatPrice(charges.grandTotal)}</span>
             </div>
             {/* Faz 32 — kod/hesaba tanımlı indirim ödeme adımında sunucuda doğrulanıp özette gösterilir. */}
             <p className="mt-3 text-xs text-[#737373]">İndirim kodunuzu ödeme adımında uygulayabilirsiniz.</p>

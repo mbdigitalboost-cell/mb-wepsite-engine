@@ -82,7 +82,7 @@ export default async function StoreAccountPage({ params }: { params: Promise<{ s
           <h2 className="text-sm font-semibold text-[#A3A3A3]">Siparişlerim</h2>
           <Link
             href={`${storeBase(storeSlug)}/siparislerim`}
-            className="text-xs font-medium text-[#D95F00] underline-offset-2 hover:text-[#F26A00] hover:underline"
+            className="text-xs font-medium text-(--store-accent-text) underline-offset-2 hover:text-(--store-accent-text-hover) hover:underline"
           >
             Tüm Sipariş Detaylarını Gör →
           </Link>

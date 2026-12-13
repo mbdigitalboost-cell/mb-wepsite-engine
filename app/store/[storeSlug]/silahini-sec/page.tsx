@@ -66,15 +66,15 @@ export default async function StoreChooseWeaponPage({ params }: { params: Promis
                 {brand.productCount > 0 ? (
                   <Link
                     href={`${storeBase(storeSlug)}/silahini-sec/${brand.slug}`}
-                    className="group relative flex aspect-square flex-col items-center justify-center gap-3 overflow-hidden rounded-[14px] border border-[#D95F00]/50 bg-[#171717] p-5 text-center transition-transform duration-200 hover:-translate-y-0.5 hover:border-[#D95F00]"
+                    className="group relative flex aspect-square flex-col items-center justify-center gap-3 overflow-hidden rounded-[14px] border border-(--store-accent-text)/50 bg-[#171717] p-5 text-center transition-transform duration-200 hover:-translate-y-0.5 hover:border-(--store-accent-text)"
                   >
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-0"
-                      style={{ background: "radial-gradient(220px 160px at 50% 20%, rgba(217,95,0,.1), transparent 70%)" }}
+                      style={{ background: "radial-gradient(220px 160px at 50% 20%, var(--store-accent-soft), transparent 70%)" }}
                     />
                     <span
-                      className={`${storefrontMonoClasses} absolute right-3 top-3 rounded-full bg-[#D95F00] px-2 py-0.5 text-[9px] font-bold text-[#1A0D00]`}
+                      className={`${storefrontMonoClasses} absolute right-3 top-3 rounded-full bg-(--store-accent) px-2 py-0.5 text-[9px] font-bold text-(--store-accent-ink)`}
                     >
                       AKTİF KATALOG
                     </span>
@@ -99,7 +99,7 @@ export default async function StoreChooseWeaponPage({ params }: { params: Promis
         {/* Devir metni v2 — kanvasta (SilahiniSec.dc.html) grid'in altında bu alt metin/link var, canlıda yoktu. */}
         <p className="mt-7 text-[12.5px] text-[#6B6B6B]">
           Markanı bulamadın mı?{" "}
-          <Link href={`${storeBase(storeSlug)}/kategoriler`} className="text-[#D95F00] underline-offset-2 hover:underline">
+          <Link href={`${storeBase(storeSlug)}/kategoriler`} className="text-(--store-accent-text) underline-offset-2 hover:underline">
             Tüm kategorilere
           </Link>{" "}
           göz atabilirsin.

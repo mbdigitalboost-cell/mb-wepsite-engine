@@ -32,7 +32,7 @@ const STORE: LegalStoreContext = {
     etbisInfo: null,
     etbisUrl: null,
   },
-  shipping: { shippingFee: 250, freeShippingThreshold: 2000, thresholdBasis: "before_discount", codFee: 0 },
+  shipping: { shippingFee: 250, freeShippingThreshold: 2000, thresholdBasis: "before_discount", codFee: 0, bankTransferDiscountPercent: 0 },
   returns: { enabled: true, windowDays: 14, carrierName: null, code: null, instructions: null, address: null },
   paymentMethods: ["Kapıda Nakit", "Kapıda Kart", "Havale-EFT"],
   cardPaymentEnabled: false,
@@ -52,6 +52,8 @@ const CHECKOUT: CheckoutLegalInput = {
   discountCode: null,
   shippingFee: 0,
   codFee: 0,
+  paymentDiscount: 0,
+  paymentDiscountPercent: null,
   total: 2150,
   paymentMethod: "Kapıda Nakit",
 };

@@ -60,7 +60,7 @@ export default async function StoreContactPage({ params }: { params: Promise<{ s
                 <dt className="w-48 shrink-0 text-[#A3A3A3]">{label}</dt>
                 <dd className="text-[#F5F5F5]">
                   {href ? (
-                    <a href={href} className="text-[#D95F00] underline-offset-2 hover:underline" rel="noopener noreferrer">
+                    <a href={href} className="text-(--store-accent-text) underline-offset-2 hover:underline" rel="noopener noreferrer">
                       {value}
                     </a>
                   ) : (
@@ -77,7 +77,7 @@ export default async function StoreContactPage({ params }: { params: Promise<{ s
             <ul className="mt-3 space-y-1.5 text-sm">
               {legalLinks.map((link) => (
                 <li key={link.path}>
-                  <Link href={`${storeBase(storeSlug)}${link.path}`} className="text-[#D95F00] underline-offset-2 hover:underline">
+                  <Link href={`${storeBase(storeSlug)}${link.path}`} className="text-(--store-accent-text) underline-offset-2 hover:underline">
                     {link.label}
                   </Link>
                 </li>

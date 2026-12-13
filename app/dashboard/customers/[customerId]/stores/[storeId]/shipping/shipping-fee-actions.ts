@@ -19,6 +19,8 @@ const schema = z.object({
   freeShippingThreshold: z.union([z.literal(""), money]),
   thresholdBasis: z.enum(["before_discount", "after_discount"]),
   codFee: money,
+  /** Vitrin V2 — Havale/EFT indirimi yüzdesi (0 = kapalı; DB CHECK 0–50). */
+  bankTransferDiscountPercent: z.coerce.number().min(0, "Yüzde negatif olamaz.").max(50, "En fazla %50."),
 });
 
 export async function updateShippingFeeSettingsAction(customerId: string, storeId: string, formData: FormData): Promise<void> {
@@ -30,6 +32,7 @@ export async function updateShippingFeeSettingsAction(customerId: string, storeI
     freeShippingThreshold: String(formData.get("freeShippingThreshold") ?? "").trim().replace(",", "."),
     thresholdBasis: formData.get("thresholdBasis"),
     codFee: String(formData.get("codFee") ?? "0").replace(",", ".") || "0",
+    bankTransferDiscountPercent: String(formData.get("bankTransferDiscountPercent") ?? "0").replace(",", ".").trim() || "0",
   });
   if (!parsed.success) redirect(`${base}?ucret=hata#kargo-ucreti`);
 
@@ -44,6 +47,7 @@ export async function updateShippingFeeSettingsAction(customerId: string, storeI
       free_shipping_threshold: threshold,
       threshold_basis: parsed.data.thresholdBasis,
       cod_fee: round(parsed.data.codFee),
+      bank_transfer_discount_percent: round(parsed.data.bankTransferDiscountPercent),
     },
     { onConflict: "store_id" },
   );
@@ -63,6 +67,7 @@ export async function updateShippingFeeSettingsAction(customerId: string, storeI
       freeShippingThreshold: threshold,
       thresholdBasis: parsed.data.thresholdBasis,
       codFee: round(parsed.data.codFee),
+      bankTransferDiscountPercent: round(parsed.data.bankTransferDiscountPercent),
     },
   });
 

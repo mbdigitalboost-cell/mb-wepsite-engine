@@ -45,7 +45,7 @@ export function ProductInfoAccordion({ items }: { items: AccordionItem[] }) {
               </span>
               <ChevronDown
                 size={15}
-                className={`shrink-0 transition-transform ${isOpen ? "rotate-180 text-[#D95F00]" : "text-[#6B6B6B]"}`}
+                className={`shrink-0 transition-transform ${isOpen ? "rotate-180 text-(--store-accent-text)" : "text-[#6B6B6B]"}`}
                 aria-hidden="true"
               />
             </button>

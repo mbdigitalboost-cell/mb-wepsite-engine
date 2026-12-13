@@ -80,7 +80,7 @@ export default async function StoreChooseWeaponBrandPage({
               </Link>
               <Link
                 href={`${storeBase(storeSlug)}/kategoriler`}
-                className="text-sm font-medium text-[#D95F00] hover:text-[#F26A00]"
+                className="text-sm font-medium text-(--store-accent-text) hover:text-(--store-accent-text-hover)"
               >
                 Tüm Kategoriler&apos;e Göz At
               </Link>
@@ -91,7 +91,7 @@ export default async function StoreChooseWeaponBrandPage({
             <p className="text-sm text-[#A3A3A3]">Bu markada henüz model girilmemiş.</p>
             <Link
               href={`${storeBase(storeSlug)}/silahini-sec/${brandSlug}/sonuclar`}
-              className="mt-3 inline-block text-sm font-medium text-[#D95F00] underline-offset-2 hover:text-[#F26A00] hover:underline"
+              className="mt-3 inline-block text-sm font-medium text-(--store-accent-text) underline-offset-2 hover:text-(--store-accent-text-hover) hover:underline"
             >
               Tüm {brand.name} Ürünlerini Gör →
             </Link>
@@ -104,7 +104,7 @@ export default async function StoreChooseWeaponBrandPage({
                 <li key={model}>
                   <Link
                     href={`${storeBase(storeSlug)}/silahini-sec/${brandSlug}/sonuclar?model=${encodeURIComponent(model)}`}
-                    className={`${storefrontDisplayClasses} flex h-20 items-center justify-center rounded-[14px] border border-[#292929] bg-[#171717] p-4 text-center text-sm font-semibold text-[#F5F5F5] transition-colors hover:border-[#D95F00]`}
+                    className={`${storefrontDisplayClasses} flex h-20 items-center justify-center rounded-[14px] border border-[#292929] bg-[#171717] p-4 text-center text-sm font-semibold text-[#F5F5F5] transition-colors hover:border-(--store-accent-text)`}
                   >
                     {model}
                   </Link>

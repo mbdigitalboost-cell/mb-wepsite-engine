@@ -51,7 +51,7 @@ export function ProductCard({
   return (
     <Link
       href={`${storeBase(storeSlug)}/urun/${product.slug}`}
-      className="group flex h-full flex-col overflow-hidden rounded-[14px] border border-[#292929] bg-[#171717] transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[#D95F00] focus-visible:border-[#D95F00] focus-visible:outline-none"
+      className="group flex h-full flex-col overflow-hidden rounded-[14px] border border-[#292929] bg-[#171717] transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-(--store-accent-text) focus-visible:border-(--store-accent-text) focus-visible:outline-none"
     >
       <div className={`relative aspect-square w-full overflow-hidden bg-[#1D1D1B] ${soldOut ? "opacity-60" : ""}`}>
         {product.imageUrl ? (
@@ -102,7 +102,7 @@ export function ProductCard({
             {display.from ? "Başlangıç" : "\u00a0"}
           </p>
           <div className="flex flex-wrap items-baseline gap-x-2">
-            <span className={`${storefrontMonoClasses} text-[15px] font-bold text-[#D95F00] sm:text-base`}>{formatPrice(display.price)}</span>
+            <span className={`${storefrontMonoClasses} text-[15px] font-bold text-(--store-accent-text) sm:text-base`}>{formatPrice(display.price)}</span>
             {discountPercent !== null && display.compareAtPrice !== null ? (
               <span className={`${storefrontMonoClasses} text-xs text-[#6B6B6B] line-through`}>{formatPrice(display.compareAtPrice)}</span>
             ) : null}
@@ -116,7 +116,7 @@ export function ProductCard({
 function Badge({ tone, children }: { tone: "accent" | "muted" | "outline"; children: ReactNode }) {
   const toneClass =
     tone === "accent"
-      ? "bg-[#D95F00] text-[#1A0D00]"
+      ? "bg-(--store-accent) text-(--store-accent-ink)"
       : tone === "muted"
         ? "bg-[#0A0A0A]/85 text-[#F5F5F5] border border-[#3A3A3A]"
         : "bg-[#0A0A0A]/75 text-[#F5F5F5] border border-[#F5F5F5]/30";

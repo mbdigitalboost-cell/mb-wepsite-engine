@@ -191,7 +191,7 @@ export default async function StoreCategoryPage({
               <li key={subcategory.id}>
                 <Link
                   href={`${storeBase(storeSlug)}/kategori/${subcategory.slug}`}
-                  className="block rounded-full border border-[#292929] bg-[#171717] px-3 py-1.5 text-sm text-[#A3A3A3] transition-colors hover:border-[#D95F00] hover:text-[#F5F5F5]"
+                  className="block rounded-full border border-[#292929] bg-[#171717] px-3 py-1.5 text-sm text-[#A3A3A3] transition-colors hover:border-(--store-accent-text) hover:text-[#F5F5F5]"
                 >
                   {subcategory.name}
                 </Link>
@@ -219,14 +219,14 @@ export default async function StoreCategoryPage({
             {hasActiveFilter ? (
               <Link
                 href={`${storeBase(storeSlug)}/kategori/${categorySlug}`}
-                className="text-sm font-medium text-[#D95F00] hover:text-[#F26A00]"
+                className="text-sm font-medium text-(--store-accent-text) hover:text-(--store-accent-text-hover)"
               >
                 Filtreleri Temizle
               </Link>
             ) : (
               <Link
                 href={`${storeBase(storeSlug)}/kategoriler`}
-                className={`${storefrontDisplayClasses} rounded-full bg-[#D95F00] px-6 py-3 text-sm font-semibold text-[#1A0D00] transition-colors hover:bg-[#F26A00]`}
+                className={`${storefrontDisplayClasses} rounded-full bg-(--store-accent) px-6 py-3 text-sm font-semibold text-(--store-accent-ink) transition-colors hover:bg-(--store-accent-hover)`}
               >
                 Tüm Kategorileri Gör
               </Link>

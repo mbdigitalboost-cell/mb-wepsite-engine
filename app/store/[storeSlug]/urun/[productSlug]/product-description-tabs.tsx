@@ -44,7 +44,7 @@ export function ProductDescriptionTabs({ tabs }: { tabs: Array<{ id: string; lab
               onClick={() => setActive(tab.id)}
               onKeyDown={(event) => onKeyDown(event, index)}
               className={`${storefrontDisplayClasses} shrink-0 border-b-2 px-3 py-3.5 text-sm font-semibold transition-colors sm:px-4 ${
-                selected ? "border-[#D95F00] text-[#F5F5F5]" : "border-transparent text-[#A3A3A3] hover:text-[#F5F5F5]"
+                selected ? "border-(--store-accent-text) text-[#F5F5F5]" : "border-transparent text-[#A3A3A3] hover:text-[#F5F5F5]"
               }`}
             >
               {tab.label}

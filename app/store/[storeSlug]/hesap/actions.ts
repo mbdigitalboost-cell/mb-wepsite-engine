@@ -6,6 +6,7 @@ import { headers } from "next/headers";
 import type { AuthError, User } from "@supabase/supabase-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getStoreBySlug } from "@/lib/commerce/public/store";
+import { grantWelcomeDiscountIfNew } from "@/lib/commerce/welcome-discount";
 import { createSupabaseStorefrontServerClient } from "@/lib/supabase/storefront-server";
 import type { Database } from "@/lib/supabase/types";
 import { getClientIp, rateLimit } from "@/lib/security/rate-limit";
@@ -102,6 +103,14 @@ export async function ensureStoreCustomerLink(
   email: string,
   profile?: StoreCustomerProfileFields,
 ): Promise<string | null> {
+  // Vitrin V2 — hoş geldin indirimi yalnız satır İLK KEZ oluştuğunda verilir
+  // (her girişte çağrıldığı için önce var mı diye bakılır).
+  const { data: existingLink } = await supabase
+    .from("store_customers")
+    .select("id")
+    .eq("store_id", storeId)
+    .eq("user_id", userId)
+    .maybeSingle();
   const { data, error } = await supabase
     .from("store_customers")
     .upsert(
@@ -124,6 +133,8 @@ export async function ensureStoreCustomerLink(
     console.error("[store/hesap] failed to link store_customers row:", error.message);
     return null;
   }
+
+  await grantWelcomeDiscountIfNew({ storeId, storeCustomerId: data.id, userId, isNewCustomer: !existingLink });
 
   return data.id;
 }

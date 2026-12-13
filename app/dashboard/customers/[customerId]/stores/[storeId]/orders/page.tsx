@@ -113,7 +113,7 @@ async function loadShipmentHandlers(storeId: string): Promise<ShipmentPicker> {
 const PAGE_SIZE = 20;
 
 const ORDER_COLUMNS =
-  "id, order_number, status, payment_status, customer_name, customer_phone, subtotal, discount_amount, shipping_fee, cod_fee, created_at, tracking_number, shipping_sync_status, shipping_sync_error, payment_method, is_test";
+  "id, order_number, status, payment_status, customer_name, customer_phone, subtotal, discount_amount, shipping_fee, cod_fee, payment_discount_amount, created_at, tracking_number, shipping_sync_status, shipping_sync_error, payment_method, is_test";
 
 function formatOrderDate(iso: string): string {
   return new Date(iso).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });

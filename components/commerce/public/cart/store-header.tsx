@@ -20,7 +20,8 @@ const LG_VISIBLE_CATEGORIES = 3;
  *
  * Masaüstü (lg+): logo · yatay kategori menüsü (yalnız aktif ürünü olan üst
  * kategoriler — layout'ta süzülür) · vurgulu "Silahını Seç" · arama ·
- * Hesabım · Sepetim (adet). Mobil: hamburger (StoreMobileMenu) korunur,
+ * Giriş Yap + vurgulu Üye Ol ("İlk siparişe %X") ya da girişliyse Hesabım ·
+ * Sepetim (adet). Mobilde hesap için kişi ikonu. Mobil: hamburger (StoreMobileMenu) korunur,
  * aramaya ikonla ulaşılır.
  *
  * Arama: ikon bir panel açar; form düz GET ile /ara?q=… sayfasına gider
@@ -34,6 +35,7 @@ export function StoreHeader({
   logoUrl,
   isLoggedIn,
   categories,
+  welcomeDiscountPercent = 0,
 }: {
   storeSlug: string;
   storeName: string;
@@ -43,6 +45,8 @@ export function StoreHeader({
   isLoggedIn: boolean;
   /** Üst kategoriler (parentId === null), yalnız aktif ürünü olanlar — layout.tsx'te süzülür. */
   categories: PublicCategory[];
+  /** Vitrin V2 — hoş geldin indirimi (%); 0 ise "Üye Ol" altındaki "İlk siparişe %X" çıkmaz. */
+  welcomeDiscountPercent?: number;
 }) {
   const { itemCount } = useCart();
   const pathname = usePathname();
@@ -71,14 +75,14 @@ export function StoreHeader({
       <div className={`mx-auto flex w-full items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:gap-6 lg:px-8 ${STORE_CONTENT_WIDTH}`}>
         <div className="flex min-w-0 items-center gap-2 lg:gap-6">
           <div className="lg:hidden">
-            <StoreMobileMenu storeSlug={storeSlug} categories={categories} isLoggedIn={isLoggedIn} />
+            <StoreMobileMenu storeSlug={storeSlug} categories={categories} isLoggedIn={isLoggedIn} welcomeDiscountPercent={welcomeDiscountPercent} />
           </div>
           <Link href={storeHref(storeSlug)} className="flex shrink-0 items-center">
             {logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- store-provided public Storage URL, arbitrary per tenant; not worth a next.config.ts remotePatterns entry for a small header logo.
               <img src={logoUrl} alt={storeName} className="h-7 w-auto max-w-[120px] object-contain sm:h-8" />
             ) : (
-              <span className={`${storefrontDisplayClasses} text-sm font-bold text-[#F5F5F5] hover:text-[#D95F00]`}>{storeName}</span>
+              <span className={`${storefrontDisplayClasses} text-sm font-bold text-[#F5F5F5] hover:text-(--store-accent-text)`}>{storeName}</span>
             )}
           </Link>
 
@@ -110,7 +114,7 @@ export function StoreHeader({
             <Link
               href={silahiniSecHref}
               aria-current={isActive(silahiniSecHref) ? "page" : undefined}
-              className={`${storefrontDisplayClasses} inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] border-[#D95F00] px-3.5 py-1.5 text-[12px] font-semibold text-[#D95F00] transition-colors hover:bg-[#D95F00] hover:text-[#1A0D00]`}
+              className={`${storefrontDisplayClasses} inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] border-(--store-accent-text) px-3.5 py-1.5 text-[12px] font-semibold text-(--store-accent-text) transition-colors hover:bg-(--store-accent) hover:text-(--store-accent-ink)`}
             >
               <Crosshair size={14} aria-hidden="true" />
               Silahını Seç
@@ -125,21 +129,52 @@ export function StoreHeader({
             aria-label={searchOpen ? "Aramayı kapat" : "Ürün ara"}
             aria-expanded={searchOpen}
             aria-controls="store-search-panel"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#F5F5F5] transition-colors hover:text-[#D95F00]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#F5F5F5] transition-colors hover:text-(--store-accent-text)"
           >
             {searchOpen ? <X size={18} aria-hidden="true" /> : <Search size={18} aria-hidden="true" />}
           </button>
-          <Link
-            href={isLoggedIn ? `${base}/hesap` : `${base}/hesap/giris`}
-            className="hidden items-center gap-1.5 rounded-full px-2 py-1.5 text-sm text-[#F5F5F5] transition-colors hover:text-[#D95F00] lg:inline-flex"
-          >
-            <User size={17} aria-hidden="true" />
-            <span className="hidden xl:inline">{isLoggedIn ? "Hesabım" : "Giriş Yap"}</span>
-            <span className="sr-only xl:hidden">{isLoggedIn ? "Hesabım" : "Giriş Yap"}</span>
-          </Link>
+          {isLoggedIn ? (
+            <Link
+              href={`${base}/hesap`}
+              aria-label="Hesabım"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full px-2 text-sm text-[#F5F5F5] transition-colors hover:text-(--store-accent-text)"
+            >
+              <User size={17} aria-hidden="true" />
+              <span className="hidden lg:inline">Hesabım</span>
+            </Link>
+          ) : (
+            <>
+              {/* Mobil: yalnız kişi ikonu (giriş); üye ol bağlantısı menü çekmecesinde. */}
+              <Link
+                href={`${base}/hesap/giris`}
+                aria-label="Giriş Yap"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#F5F5F5] transition-colors hover:text-(--store-accent-text) lg:hidden"
+              >
+                <User size={18} aria-hidden="true" />
+              </Link>
+              <Link
+                href={`${base}/hesap/giris`}
+                className="hidden items-center gap-1.5 rounded-full px-2 py-1.5 text-sm text-[#F5F5F5] transition-colors hover:text-(--store-accent-text) lg:inline-flex"
+              >
+                <User size={17} aria-hidden="true" />
+                Giriş Yap
+              </Link>
+              <Link
+                href={`${base}/hesap/kayit`}
+                className="hidden flex-col items-center justify-center rounded-full bg-(--store-accent) px-4 py-1 text-(--store-accent-ink) transition-colors hover:bg-(--store-accent-hover) lg:inline-flex"
+              >
+                <span className={`${storefrontDisplayClasses} text-[13px] font-semibold leading-tight`}>Üye Ol</span>
+                {welcomeDiscountPercent > 0 ? (
+                  <span className={`${storefrontMonoClasses} text-[10px] leading-tight opacity-90`}>
+                    İlk siparişe %{welcomeDiscountPercent.toLocaleString("tr-TR")}
+                  </span>
+                ) : null}
+              </Link>
+            </>
+          )}
           <Link
             href={`${base}/sepet`}
-            className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-[#3A3A3A] bg-[#171717] px-3 py-1.5 text-sm text-[#F5F5F5] transition-colors hover:border-[#D95F00]"
+            className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-[#3A3A3A] bg-[#171717] px-3 py-1.5 text-sm text-[#F5F5F5] transition-colors hover:border-(--store-accent-text)"
           >
             <ShoppingCart size={16} aria-hidden="true" />
             Sepetim {itemCount > 0 ? <span className={storefrontMonoClasses}>({itemCount})</span> : ""}
@@ -162,11 +197,11 @@ export function StoreHeader({
               minLength={2}
               maxLength={80}
               placeholder="Ürün, model ya da stok kodu ara (ör. TP9)"
-              className="h-11 min-w-0 flex-1 rounded-full border-[1.5px] border-[#3A3A3A] bg-[#171717] px-4 text-sm text-[#F5F5F5] placeholder:text-[#6B6B6B] focus:border-[#D95F00] focus:outline-none"
+              className="h-11 min-w-0 flex-1 rounded-full border-[1.5px] border-[#3A3A3A] bg-[#171717] px-4 text-sm text-[#F5F5F5] placeholder:text-[#6B6B6B] focus:border-(--store-accent-text) focus:outline-none"
             />
             <button
               type="submit"
-              className={`${storefrontDisplayClasses} inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#D95F00] px-5 text-sm font-semibold text-[#1A0D00] transition-colors hover:bg-[#F26A00]`}
+              className={`${storefrontDisplayClasses} inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-(--store-accent) px-5 text-sm font-semibold text-(--store-accent-ink) transition-colors hover:bg-(--store-accent-hover)`}
             >
               <Search size={16} aria-hidden="true" />
               Ara

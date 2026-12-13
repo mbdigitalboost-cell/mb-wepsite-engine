@@ -25,6 +25,12 @@ import type { CustomerDiscountType, CustomerDiscountValueType } from "@/lib/supa
  *    müşteriye nedenini gösterir). Kod boşsa yalnız 'auto' denenir ve
  *    şartları tutmuyorsa sessizce "none".
  *  - İkisi ASLA üst üste binmez; girilen kod kazanır.
+ *  - Vitrin V2 — bir hesabın birden fazla aktif 'auto' satırı olabilir
+ *    (admin indirimi + hoş geldin indirimi): oluşturulma sırasıyla denenir,
+ *    şartları tutan ilk satır uygulanır (kullanım hakkı dolan atlanır).
+ *  - Hoş geldin indirimi: müşterinin kendi hesabı adına (created_by =
+ *    müşterinin auth id'si) açılan 'auto' satırı (lib/commerce/welcome-discount.ts).
+ *    Havale/EFT indirimi bu kuraldan bağımsız ayrı katmandır (shipping-fee.ts).
  */
 
 export interface DiscountRow {
@@ -39,6 +45,8 @@ export interface DiscountRow {
   store_customer_id: string | null;
   guest_email: string | null;
   guest_phone: string | null;
+  /** Satırı oluşturan profil; hoş geldin indiriminde müşterinin kendisi. */
+  created_by?: string | null;
 }
 
 export interface ResolvedDiscount {
@@ -50,6 +58,8 @@ export interface ResolvedDiscount {
   code: string | null;
   /** Sunucuda hesaplanan TL tutarı, [0, subtotal] aralığına kırpılmış. */
   amount: number;
+  /** Vitrin V2 — üyeliğin ilk siparişine otomatik hoş geldin indirimi mi? */
+  isWelcome: boolean;
 }
 
 export type DiscountResolution =
@@ -66,7 +76,8 @@ export interface DiscountDataSource {
   /** Mağazanın AKTİF 'code' satırları; sorgu hatasında null. */
   listActiveCodes(storeId: string): Promise<DiscountRow[] | null>;
   findStoreCustomerId(storeId: string, userId: string): Promise<string | null>;
-  findActiveAuto(storeId: string, storeCustomerId: string): Promise<DiscountRow | null>;
+  /** Hesabın AKTİF 'auto' satırları, oluşturulma sırasıyla; hata/yoksa boş dizi. */
+  listActiveAuto(storeId: string, storeCustomerId: string): Promise<DiscountRow[]>;
   /** Kaç siparişte kullanıldı; sorgu hatasında +Infinity (fail-closed: "dolu"). */
   countUsage(discountId: string): Promise<number>;
 }
@@ -119,7 +130,12 @@ export function checkCodeTarget(
   return "not_eligible";
 }
 
-export function buildResolvedDiscount(row: DiscountRow, subtotal: number): ResolvedDiscount {
+/** Hoş geldin indirimi satırı: hesaba bağlı 'auto' ve müşterinin kendi adına açılmış. */
+export function isWelcomeDiscountRow(row: Pick<DiscountRow, "discount_type" | "created_by">, userId: string | null): boolean {
+  return row.discount_type === "auto" && userId !== null && row.created_by === userId;
+}
+
+export function buildResolvedDiscount(row: DiscountRow, subtotal: number, isWelcome = false): ResolvedDiscount {
   const rawAmount = row.value_type === "percentage" ? (subtotal * Number(row.value)) / 100 : Number(row.value);
   // orders_discount_amount_le_subtotal CHECK'i zaten reddederdi; kırpmak,
   // yanlış ayarlanmış büyük bir sabit indirimde DB hatası yerine %100 indirim verir.
@@ -131,10 +147,11 @@ export function buildResolvedDiscount(row: DiscountRow, subtotal: number): Resol
     value: Number(row.value),
     code: row.discount_type === "code" ? row.code : null,
     amount: Math.round(amount * 100) / 100,
+    isWelcome,
   };
 }
 
-async function checkLimitsAndBuild(ds: DiscountDataSource, row: DiscountRow, subtotal: number, silent: boolean): Promise<DiscountResolution> {
+async function checkLimitsAndBuild(ds: DiscountDataSource, row: DiscountRow, subtotal: number, silent: boolean, isWelcome = false): Promise<DiscountResolution> {
   if (row.min_order_amount !== null && subtotal < Number(row.min_order_amount)) {
     return silent ? { status: "none" } : { status: "min_order_not_met", minOrderAmount: Number(row.min_order_amount) };
   }
@@ -142,7 +159,7 @@ async function checkLimitsAndBuild(ds: DiscountDataSource, row: DiscountRow, sub
     const usage = await ds.countUsage(row.id);
     if (usage >= row.max_uses) return silent ? { status: "none" } : { status: "usage_limit_reached" };
   }
-  return { status: "applied", discount: buildResolvedDiscount(row, subtotal) };
+  return { status: "applied", discount: buildResolvedDiscount(row, subtotal, isWelcome) };
 }
 
 /**
@@ -177,11 +194,14 @@ export async function resolveDiscount(ds: DiscountDataSource, request: DiscountR
   }
 
   if (!storeCustomerId) return { status: "none" };
-  const autoRow = await ds.findActiveAuto(storeId, storeCustomerId);
-  if (!autoRow) return { status: "none" };
-  if (isDiscountExpired(autoRow.expires_at, now)) return { status: "none" };
-  // 'auto' pasif bir avantaj — görünmeyen bir şart yüzünden hata gösterilmez.
-  return checkLimitsAndBuild(ds, autoRow, subtotal, true);
+  const autoRows = await ds.listActiveAuto(storeId, storeCustomerId);
+  for (const autoRow of autoRows) {
+    if (autoRow.discount_type !== "auto" || isDiscountExpired(autoRow.expires_at, now)) continue;
+    // 'auto' pasif bir avantaj — görünmeyen bir şart yüzünden hata gösterilmez.
+    const result = await checkLimitsAndBuild(ds, autoRow, subtotal, true, isWelcomeDiscountRow(autoRow, userId));
+    if (result.status === "applied") return result;
+  }
+  return { status: "none" };
 }
 
 const TRY = (value: number) => value.toLocaleString("tr-TR", { style: "currency", currency: "TRY" });

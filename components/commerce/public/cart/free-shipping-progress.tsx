@@ -22,7 +22,7 @@ export function FreeShippingProgress({ itemsTotal, settings, className = "" }: {
           </>
         ) : (
           <>
-            <Truck size={16} className="shrink-0 text-[#D95F00]" aria-hidden="true" />
+            <Truck size={16} className="shrink-0 text-(--store-accent-text)" aria-hidden="true" />
             Ücretsiz kargoya <strong className="font-semibold">{formatPrice(progress.remaining)}</strong> kaldı
           </>
         )}
@@ -35,7 +35,7 @@ export function FreeShippingProgress({ itemsTotal, settings, className = "" }: {
         aria-valuemax={100}
         aria-valuenow={Math.round(progress.ratio * 100)}
       >
-        <div className={`h-full rounded-full ${progress.reached ? "bg-[#3FA34D]" : "bg-[#D95F00]"}`} style={{ width: `${Math.round(progress.ratio * 100)}%` }} />
+        <div className={`h-full rounded-full ${progress.reached ? "bg-[#3FA34D]" : "bg-(--store-accent)"}`} style={{ width: `${Math.round(progress.ratio * 100)}%` }} />
       </div>
     </div>
   );

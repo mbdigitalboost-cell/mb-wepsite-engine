@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { storefrontInputClasses } from "@/lib/utils/storefront-input-classes";
+import { storefrontSelectClasses } from "@/lib/utils/storefront-input-classes";
 import turkeyLocationsData from "@/lib/data/turkey-locations.json";
 
 export interface Province {
@@ -66,7 +66,7 @@ export function ProvinceDistrictSelect({
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div>
-        <label htmlFor={`${idPrefix}-province`} className="mb-1.5 block text-sm font-medium text-foreground">
+        <label htmlFor={`${idPrefix}-province`} className="mb-1.5 block text-sm font-medium text-[#F5F5F5]">
           İl
         </label>
         <select
@@ -76,7 +76,7 @@ export function ProvinceDistrictSelect({
             onProvinceIdChange(e.target.value);
             onDistrictIdChange("");
           }}
-          className={storefrontInputClasses}
+          className={storefrontSelectClasses}
         >
           <option value="">Seçin</option>
           {PROVINCES.map((p) => (
@@ -87,7 +87,7 @@ export function ProvinceDistrictSelect({
         </select>
       </div>
       <div>
-        <label htmlFor={`${idPrefix}-district`} className="mb-1.5 block text-sm font-medium text-foreground">
+        <label htmlFor={`${idPrefix}-district`} className="mb-1.5 block text-sm font-medium text-[#F5F5F5]">
           İlçe
         </label>
         <select
@@ -95,7 +95,7 @@ export function ProvinceDistrictSelect({
           value={districtId}
           onChange={(e) => onDistrictIdChange(e.target.value)}
           disabled={!provinceId}
-          className={storefrontInputClasses}
+          className={storefrontSelectClasses}
         >
           <option value="">{provinceId ? "Seçin" : "Önce il seçin"}</option>
           {districts.map((d) => (

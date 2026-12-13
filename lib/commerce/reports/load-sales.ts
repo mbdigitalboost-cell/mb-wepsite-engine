@@ -57,8 +57,23 @@ export async function loadReportRows(storeId: string, range: DateRange): Promise
     console.error("[sales-report] rpc failed:", error.message);
     return [];
   }
+  // Vitrin V2 — Havale/EFT indirimi RPC dönüşünde yok (fonksiyon değişmedi);
+  // yalnız indirimi olan siparişler ayrıca okunur (store_id filtreli, RLS geçerli).
+  const paymentDiscounts = new Map<string, number>();
+  const ids = (data ?? []).map((row) => row.order_id);
+  for (let index = 0; index < ids.length; index += 150) {
+    const { data: discounted, error: discountError } = await supabase
+      .from("orders")
+      .select("id, payment_discount_amount")
+      .eq("store_id", storeId)
+      .gt("payment_discount_amount", 0)
+      .in("id", ids.slice(index, index + 150));
+    if (discountError) console.error("[sales-report] payment discount read failed:", discountError.message);
+    for (const row of discounted ?? []) paymentDiscounts.set(row.id, Number(row.payment_discount_amount));
+  }
   return (data ?? []).map((row) => ({
     ...row,
+    payment_discount_amount: paymentDiscounts.get(row.order_id) ?? 0,
     subtotal: Number(row.subtotal),
     discount_amount: Number(row.discount_amount),
     item_quantity: Number(row.item_quantity),

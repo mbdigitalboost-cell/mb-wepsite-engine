@@ -34,6 +34,7 @@ export const LEGAL_VARIABLES: Record<string, string> = {
   "kargo.ucretsiz_esik": "Ücretsiz kargo sınırı (yoksa boş)",
   "kargo.esik_bazi": "Sınırın baktığı tutar (indirim öncesi/sonrası)",
   "kargo.kapida_odeme_ucreti": "Kapıda ödeme ek ücreti (0 ise boş)",
+  "odeme.havale_indirimi": "Havale/EFT indirim yüzdesi, ör. %10 (kapalıysa boş)",
   "iade.sure_gun": "Cayma/iade süresi (gün, en az 14)",
   "iade.kargo_firmasi": "İade için anlaşmalı kargo firması",
   "iade.kod": "İade (anlaşma) kodu",
@@ -49,6 +50,8 @@ export const LEGAL_VARIABLES: Record<string, string> = {
   "siparis.indirim_kodu": "Kullanılan indirim kodu (yoksa boş)",
   "siparis.kargo": "Siparişin kargo ücreti (ücretsizse 'Ücretsiz')",
   "siparis.kapida_odeme_ucreti": "Siparişin kapıda ödeme ücreti (0 ise boş)",
+  "siparis.odeme_indirimi": "Siparişin Havale/EFT indirimi (yoksa boş)",
+  "siparis.odeme_indirimi_yuzde": "Siparişin Havale/EFT indirim yüzdesi, ör. %10 (yoksa boş)",
   "siparis.toplam": "Tüm vergiler dahil toplam",
   "siparis.odeme_yontemi": "Seçilen ödeme yöntemi",
   "siparis.teslimat_adresi": "Teslimat adresi",
@@ -108,10 +111,30 @@ export function validateLegalTemplate(body: string): TemplateValidation {
 }
 
 /**
+ * Vitrin V2 — Havale/EFT indirimi satırları. Daha önce yayımlanmış metinlerde
+ * (veritabanındaki kopya) bu satırlar yok; metin yeniden yayımlanmadan da
+ * görünsünler diye render sırasında kapıda ödeme satırının hemen yanına
+ * eklenir. Metinde zaten varsa (yeni şablon ya da admin eklediyse) dokunulmaz.
+ * Değer yoksa satır, diğer boş değişkenler gibi düşer.
+ */
+const ORDER_COD_LINE = /^(\*\*Kapıda ödeme ücreti:\*\* \{\{\s*siparis\.kapida_odeme_ucreti\s*\}\}[^\n]*)$/m;
+const INFO_COD_LINE = /^(Kapıda ödeme seçildiğinde \{\{\s*kargo\.kapida_odeme_ucreti\s*\}\} ek ücret alınır\.[^\n]*)$/m;
+export const ORDER_PAYMENT_DISCOUNT_LINE = "**Havale/EFT indirimi ({{siparis.odeme_indirimi_yuzde|indirim}}):** −{{siparis.odeme_indirimi}}";
+export const INFO_PAYMENT_DISCOUNT_LINE = "Havale/EFT ile ödemede, indirimler sonrası ürün tutarına (kargo hariç) {{odeme.havale_indirimi}} indirim uygulanır.";
+
+export function withPaymentDiscountLines(body: string): string {
+  let out = body.replace(/\r\n/g, "\n");
+  if (!/\{\{\s*siparis\.odeme_indirimi\s*(\||\}\})/.test(out)) out = out.replace(ORDER_COD_LINE, `${ORDER_PAYMENT_DISCOUNT_LINE}\n$1`);
+  if (!/\{\{\s*odeme\.havale_indirimi\s*(\||\}\})/.test(out)) out = out.replace(INFO_COD_LINE, `$1\n${INFO_PAYMENT_DISCOUNT_LINE}`);
+  return out;
+}
+
+/**
  * Şablonu doldurur. Bilinmeyen değişken boş sayılır (satır çıkar).
  * Çok satırlı değerler (ör. ürün listesi) olduğu gibi yerleşir.
  */
 export function renderLegalTemplate(body: string, values: LegalValues): string {
+  body = withPaymentDiscountLines(body);
   const value = (name: string) => (name in LEGAL_VARIABLES ? values[name] : undefined);
   const out: string[] = [];
   let skipping = false;

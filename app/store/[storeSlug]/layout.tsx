@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 // Faz 37 sonrası — fontlar self-hosted (next/font/local); derleme Google Fonts'a bağlı değil. Bkz. lib/fonts/store-fonts.ts.
 import { storeFontClassName, storeFontVariables } from "@/lib/fonts/store-fonts";
 import { getStoreBySlug } from "@/lib/commerce/public/store";
@@ -20,6 +21,13 @@ import { activeTools } from "@/lib/tracking/store-tracking";
 import { storeBase } from "@/lib/sites/store-href";
 import { getReturnsEnabled } from "@/lib/commerce/returns/service";
 import { getStorefrontTexts } from "@/lib/commerce/public/storefront-texts";
+import { getStorefrontShowcase } from "@/lib/commerce/public/storefront-showcases";
+import { storeThemeStyle } from "@/lib/commerce/public/store-theme";
+import { getWelcomeDiscountPercent } from "@/lib/commerce/welcome-discount";
+import { bankTransferDiscountPercent } from "@/lib/commerce/shipping-fee";
+import { WhatsAppProvider } from "@/components/commerce/public/whatsapp/whatsapp-button";
+import { siteHostFromOrigin, whatsappDefaultMessage, whatsappNumberFromProfile } from "@/lib/commerce/whatsapp";
+import { getCurrentSite } from "@/lib/sites/current";
 
 /**
  * Site geneli tasarım sistemi — bu route ağacının TEK font yükleme noktası
@@ -104,6 +112,14 @@ function resolveStoreIcons(storeSlug: string, faviconUrl: string | null): Metada
  * calls notFound(), so this layout doesn't duplicate that 404 logic, it
  * just renders bare `children` (no header) rather than guessing a name.
  */
+/**
+ * Vitrin V2 — vitrin her zaman koyu zeminlidir; `text-foreground` kullanan eski
+ * vitrin metinleri (adres formu etiketleri vb.) sistem AÇIK temadayken koyu
+ * yazı → okunmaz oluyordu. Mağaza ağacında ön/arka plan değişkenleri koyu
+ * temaya sabitlenir (panel ve Petra bu layout'u kullanmaz).
+ */
+const STORE_DARK_SURFACE = { "--foreground": "#F5F5F5", "--background": "#0A0A0A" } as CSSProperties;
+
 export default async function StoreLayout({
   children,
   params,
@@ -137,6 +153,7 @@ export default async function StoreLayout({
     trackingSettings,
     returnsEnabled,
     storefrontTexts,
+    welcomeDiscountPercent,
   ] = await Promise.all([
     supabase.auth.getUser(),
     // Vitrin V1 — menü/footer yalnız aktif ürünü olan kategorileri gösterir (boş kategori sayfasına götürmez).
@@ -151,6 +168,8 @@ export default async function StoreLayout({
     getReturnsEnabled(store.id),
     // Faz 39 — duyuru şeridinin mağazaya özel maddeleri (boşsa gösterilmez).
     getStorefrontTexts(store.id),
+    // Vitrin V2 — header'daki "İlk siparişe %X" (0 ise gösterilmez).
+    getWelcomeDiscountPercent(store.id),
   ]);
 
   // FAZ 6.1 — hamburger menu shows top-level categories only (a flat,
@@ -161,49 +180,60 @@ export default async function StoreLayout({
   const topLevelCategories = allCategories.filter((category) => category.parentId === null);
   // Faz 24 — header + footer logosu: önce store_profiles.logo_url, yoksa repo yedeği.
   const logoUrl = resolveStoreLogoUrl(storeSlug, profile?.logoUrl);
+  // Vitrin V2 — WhatsApp butonu: numara mağazanın profilinden (admin → Mağaza → Profil → WhatsApp); yoksa buton yok.
+  const whatsappNumber = whatsappNumberFromProfile(profile?.socialLinks.whatsapp);
+  const whatsappMessage = whatsappDefaultMessage(siteHostFromOrigin(getCurrentSite().canonicalOrigin));
 
   return (
-    <div className={`${storeFontClassName} font-store-body`} style={storeFontVariables}>
+    <div
+      className={`${storeFontClassName} font-store-body`}
+      // Vitrin V2 — mağazanın vurgu rengi teması (yoksa globals.css varsayılanı).
+      style={{ ...storeFontVariables, ...STORE_DARK_SURFACE, ...storeThemeStyle(getStorefrontShowcase(storeSlug)?.theme) }}
+    >
       <CartProvider storeSlug={storeSlug}>
-        {/* FAZ 7.3 follow-up — site geneli, sabit içerikli duyuru şeridi; bkz. kendi dosyasının doc comment'i. */}
-        <StoreAnnouncementBar
-          freeShippingClaim={freeShippingClaim(shippingSettings)}
-          returnsEnabled={returnsEnabled}
-          storeItems={storefrontTexts.announcementItems}
-        />
-        <StoreHeader
-          storeSlug={storeSlug}
-          storeName={store.name}
-          logoUrl={logoUrl}
-          isLoggedIn={Boolean(user)}
-          categories={topLevelCategories}
-        />
-        {children}
-        {/* Faz 24 — site geneli footer (önceden yalnızca ana sayfada vardı). */}
-        <StoreFooter
-          storeSlug={storeSlug}
-          storeName={store.name}
-          logoUrl={logoUrl}
-          categories={topLevelCategories}
-          legal={{
-            // Faz 33 — yalnız yayımlanmış metinler; /iletisim satıcı kaydı varsa.
-            links: LEGAL_PAGE_LINKS.filter((link) => (link.kind ? legalDocuments.has(link.kind) : Boolean(seller))),
-            seller: seller ? { legalName: seller.legalName, address: seller.address, phone: seller.phone, email: seller.email } : null,
-            etbis: seller && (seller.etbisInfo || seller.etbisUrl) ? { info: seller.etbisInfo, url: seller.etbisUrl } : null,
-          }}
-          showCookiePreferences={activeTools(trackingSettings).any}
-        />
-        {/*
-          Faz 35 — çerez bandı + tercih paneli + betik kapısı. Takip betikleri
-          (Meta Pixel / GA4 / Google Ads) YALNIZ bu bileşenden ve ziyaretçinin
-          onayından sonra yüklenir; hiçbir araç açık değilse hiçbir şey render
-          edilmez. Panel ve Petra bu layout'u kullanmaz.
-        */}
-        <CookieConsent
-          storeSlug={storeSlug}
-          settings={trackingSettings}
-          cookiePolicyHref={legalDocuments.has("cookies") ? `${storeBase(storeSlug)}/cerez-politikasi` : null}
-        />
+        <WhatsAppProvider number={whatsappNumber} defaultMessage={whatsappMessage}>
+          {/* FAZ 7.3 follow-up — site geneli, sabit içerikli duyuru şeridi; bkz. kendi dosyasının doc comment'i. */}
+          <StoreAnnouncementBar
+            freeShippingClaim={freeShippingClaim(shippingSettings)}
+            returnsEnabled={returnsEnabled}
+            storeItems={storefrontTexts.announcementItems}
+            bankTransferDiscountPercent={bankTransferDiscountPercent(shippingSettings)}
+          />
+          <StoreHeader
+            storeSlug={storeSlug}
+            storeName={store.name}
+            logoUrl={logoUrl}
+            isLoggedIn={Boolean(user)}
+            categories={topLevelCategories}
+            welcomeDiscountPercent={welcomeDiscountPercent}
+          />
+          {children}
+          {/* Faz 24 — site geneli footer (önceden yalnızca ana sayfada vardı). */}
+          <StoreFooter
+            storeSlug={storeSlug}
+            storeName={store.name}
+            logoUrl={logoUrl}
+            categories={topLevelCategories}
+            legal={{
+              // Faz 33 — yalnız yayımlanmış metinler; /iletisim satıcı kaydı varsa.
+              links: LEGAL_PAGE_LINKS.filter((link) => (link.kind ? legalDocuments.has(link.kind) : Boolean(seller))),
+              seller: seller ? { legalName: seller.legalName, address: seller.address, phone: seller.phone, email: seller.email } : null,
+              etbis: seller && (seller.etbisInfo || seller.etbisUrl) ? { info: seller.etbisInfo, url: seller.etbisUrl } : null,
+            }}
+            showCookiePreferences={activeTools(trackingSettings).any}
+          />
+          {/*
+            Faz 35 — çerez bandı + tercih paneli + betik kapısı. Takip betikleri
+            (Meta Pixel / GA4 / Google Ads) YALNIZ bu bileşenden ve ziyaretçinin
+            onayından sonra yüklenir; hiçbir araç açık değilse hiçbir şey render
+            edilmez. Panel ve Petra bu layout'u kullanmaz.
+          */}
+          <CookieConsent
+            storeSlug={storeSlug}
+            settings={trackingSettings}
+            cookiePolicyHref={legalDocuments.has("cookies") ? `${storeBase(storeSlug)}/cerez-politikasi` : null}
+          />
+        </WhatsAppProvider>
       </CartProvider>
     </div>
   );

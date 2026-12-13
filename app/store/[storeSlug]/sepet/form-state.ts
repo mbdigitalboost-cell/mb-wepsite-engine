@@ -16,6 +16,9 @@ export interface CheckoutFormState {
   /** Faz 31 — sunucunun hesapladığı kargo ve kapıda ödeme ücreti ile toplam (yalnız başarıda). */
   shippingFee?: number | null;
   codFee?: number | null;
+  /** Vitrin V2 — Havale/EFT indirimi (yalnız başarıda; yoksa 0/null). */
+  paymentDiscount?: number | null;
+  paymentDiscountPercent?: number | null;
   total?: number | null;
   /** Faz 32 — ekrandaki toplam sunucununkiyle uyuşmadı; sipariş oluşmadı, özet yenilenmeli. */
   totalChanged?: boolean;

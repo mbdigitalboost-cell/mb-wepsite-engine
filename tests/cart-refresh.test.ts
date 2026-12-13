@@ -6,7 +6,7 @@ import { freeShippingProgress, type ShippingFeeSettings } from "../lib/commerce/
 /** Faz 34 Kısım B/C — sepet fiyat yenileme ve ücretsiz kargoya kalan. */
 
 const TRY = (value: number) => value.toLocaleString("tr-TR", { style: "currency", currency: "TRY" });
-const T46: ShippingFeeSettings = { shippingFee: 250, freeShippingThreshold: 2000, thresholdBasis: "before_discount", codFee: 0 };
+const T46: ShippingFeeSettings = { shippingFee: 250, freeShippingThreshold: 2000, thresholdBasis: "before_discount", codFee: 0, bankTransferDiscountPercent: 0 };
 
 test("stale cart price is corrected with a note; unsellable lines are removed with a reason", () => {
   const plan = planCartRefresh(

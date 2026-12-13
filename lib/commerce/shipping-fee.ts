@@ -11,10 +11,18 @@
  *    ücret. Kullanıcı kararı (2026-11-16): "2.100 TL alışverişte indirim kodu
  *    tutarı 1.900'e düşürse bile kargo ücretsiz; 1.900 TL'de 250 TL kargo."
  *  - Kapıda ödeme (Kapıda Nakit / Kapıda Kart) → cod_fee; diğerleri 0.
- *  - Toplam = ürünler − indirim + kargo + kapıda ödeme ücreti (kuruş, 2 hane).
+ *  - Vitrin V2 — Havale/EFT indirimi: yalnız Havale-EFT seçiliyse, taban
+ *    (ürünler − müşteri indirimi), kargo HARİÇ; yüzde mağaza ayarından.
+ *    Kullanıcı kararı (2026-12-13): indirimler birleşir (önce üyelik/kod
+ *    indirimi, sonra kalan ürün tutarına havale indirimi).
+ *  - Toplam = ürünler − indirim − ödeme indirimi + kargo + kapıda ödeme
+ *    ücreti (kuruş, 2 hane).
  *  - İndirim kodunun minimum sepet tutarı ürün tutarına bakar (kargo dahil
  *    değil) — lib/commerce/discounts.ts değişmedi.
  */
+
+const k = (value: number) => Math.round(Number(value || 0) * 100);
+const tl = (kurus: number) => kurus / 100;
 
 export type ThresholdBasis = "before_discount" | "after_discount";
 
@@ -24,6 +32,12 @@ export interface ShippingFeeSettings {
   freeShippingThreshold: number | null;
   thresholdBasis: ThresholdBasis;
   codFee: number;
+  /**
+   * Vitrin V2 — Havale/EFT indirimi yüzdesi (0 = kapalı). Okuyucu
+   * (getShippingFeeSettings) mağazanın geçerli Havale bilgisi yoksa 0 verir:
+   * IBAN'ı olmayan mağazada indirim hiçbir yerde gösterilmez/uygulanmaz.
+   */
+  bankTransferDiscountPercent: number;
 }
 
 /** Mağazanın ayar satırı yoksa: ücret YOK ve "ücretsiz kargo" iddiası da yok (eski davranış). */
@@ -32,24 +46,53 @@ export const NO_SHIPPING_FEE_SETTINGS: ShippingFeeSettings = {
   freeShippingThreshold: null,
   thresholdBasis: "before_discount",
   codFee: 0,
+  bankTransferDiscountPercent: 0,
 };
 
 export const CASH_ON_DELIVERY_METHODS = ["Kapıda Nakit", "Kapıda Kart"] as const;
+
+/** lib/commerce/payments/bank-transfer.ts BANK_TRANSFER_METHOD ile aynı (bu modül saf kalsın diye kopya; test eşitliği doğrular). */
+export const BANK_TRANSFER_PAYMENT_METHOD = "Havale-EFT";
+
+export function isBankTransferMethod(method: string | null | undefined): boolean {
+  return method === BANK_TRANSFER_PAYMENT_METHOD;
+}
+
+/** Geçerli (0–50 arası) Havale/EFT indirim yüzdesi; ayar yok/bozuksa 0. */
+export function bankTransferDiscountPercent(settings: Pick<ShippingFeeSettings, "bankTransferDiscountPercent">): number {
+  const value = Number(settings.bankTransferDiscountPercent ?? 0);
+  return Number.isFinite(value) && value > 0 ? Math.min(value, 50) : 0;
+}
+
+/** Havale/EFT indirimi (kuruş): taban × yüzde, kuruşa yuvarlanır. */
+function bankTransferDiscountKurus(baseKurus: number, percent: number): number {
+  if (percent <= 0 || baseKurus <= 0) return 0;
+  return Math.min(baseKurus, Math.round((baseKurus * percent) / 100));
+}
+
+/** Ürün sayfası / vitrin: bu fiyatın Havale/EFT ile ödenecek hali; indirim yoksa null. */
+export function bankTransferPrice(price: number, settings: Pick<ShippingFeeSettings, "bankTransferDiscountPercent">): number | null {
+  const percent = bankTransferDiscountPercent(settings);
+  if (percent <= 0) return null;
+  const base = k(price);
+  return tl(base - bankTransferDiscountKurus(base, percent));
+}
 
 export function isCashOnDeliveryMethod(method: string | null | undefined): boolean {
   return (CASH_ON_DELIVERY_METHODS as readonly string[]).includes(method ?? "");
 }
 
-const k = (value: number) => Math.round(Number(value || 0) * 100);
-const tl = (kurus: number) => kurus / 100;
-
 export interface ShippingCharges {
   shippingFee: number;
   codFee: number;
+  /** Vitrin V2 — Havale/EFT indirimi (TL); yöntem havale değilse ya da ayar 0 ise 0. */
+  paymentDiscount: number;
+  /** Uygulanan Havale/EFT indirim yüzdesi; indirim yoksa null (sipariş anlık görüntüsü). */
+  paymentDiscountPercent: number | null;
   freeShipping: boolean;
   /** Ücretsiz kargoya kalan tutar (sınır yoksa ya da zaten ücretsizse null). */
   amountToFreeShipping: number | null;
-  /** Ürünler − indirim + kargo + kapıda ödeme ücreti. */
+  /** Ürünler − indirim − ödeme indirimi + kargo + kapıda ödeme ücreti. */
   grandTotal: number;
 }
 
@@ -69,13 +112,17 @@ export function computeShippingCharges(input: {
   const shipping = freeShipping ? 0 : fee;
   const cod = isCashOnDeliveryMethod(input.paymentMethod) ? k(input.settings.codFee) : 0;
   const amountToFreeShipping = !freeShipping && threshold !== null ? tl(threshold - basisAmount) : null;
+  const percent = isBankTransferMethod(input.paymentMethod) ? bankTransferDiscountPercent(input.settings) : 0;
+  const paymentDiscount = bankTransferDiscountKurus(items - discount, percent);
 
   return {
     shippingFee: tl(shipping),
     codFee: tl(cod),
+    paymentDiscount: tl(paymentDiscount),
+    paymentDiscountPercent: paymentDiscount > 0 ? percent : null,
     freeShipping,
     amountToFreeShipping,
-    grandTotal: tl(items - discount + shipping + cod),
+    grandTotal: tl(items - discount - paymentDiscount + shipping + cod),
   };
 }
 
@@ -85,10 +132,13 @@ export function orderGrandTotal(order: {
   discount_amount?: number | string | null;
   shipping_fee?: number | string | null;
   cod_fee?: number | string | null;
+  /** Vitrin V2 — Havale/EFT indirimi; V2 öncesi siparişlerde 0. */
+  payment_discount_amount?: number | string | null;
 }): number {
   const items = k(Number(order.subtotal));
   const discount = Math.min(k(Number(order.discount_amount ?? 0)), items);
-  return tl(items - discount + k(Number(order.shipping_fee ?? 0)) + k(Number(order.cod_fee ?? 0)));
+  const paymentDiscount = Math.min(k(Number(order.payment_discount_amount ?? 0)), items - discount);
+  return tl(items - discount - paymentDiscount + k(Number(order.shipping_fee ?? 0)) + k(Number(order.cod_fee ?? 0)));
 }
 
 /** Vitrinde "ücretsiz kargo" iddiası gösterilebilir mi? (sınır var VE gerçekten ücret alınıyor) */

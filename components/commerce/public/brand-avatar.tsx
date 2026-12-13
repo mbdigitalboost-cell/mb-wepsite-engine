@@ -26,7 +26,7 @@ export function BrandAvatar({ name, logoUrl, size = 48 }: { name: string; logoUr
   }
   return (
     <span
-      className={`${storefrontDisplayClasses} flex shrink-0 items-center justify-center rounded-[10px] border border-[#292929] bg-[#0A0A0A] font-bold text-[#D95F00]`}
+      className={`${storefrontDisplayClasses} flex shrink-0 items-center justify-center rounded-[10px] border border-[#292929] bg-[#0A0A0A] font-bold text-(--store-accent-text)`}
       style={{ width: size, height: size, fontSize: size * 0.4 }}
     >
       {name.charAt(0).toLocaleUpperCase("tr")}

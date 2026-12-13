@@ -75,11 +75,11 @@ export default async function StoreSearchPage({
             minLength={SEARCH_MIN_LENGTH}
             maxLength={SEARCH_MAX_LENGTH}
             placeholder="Ürün, model ya da stok kodu (ör. TP9)"
-            className="h-11 min-w-0 flex-1 rounded-full border-[1.5px] border-[#3A3A3A] bg-[#171717] px-4 text-sm text-[#F5F5F5] placeholder:text-[#6B6B6B] focus:border-[#D95F00] focus:outline-none"
+            className="h-11 min-w-0 flex-1 rounded-full border-[1.5px] border-[#3A3A3A] bg-[#171717] px-4 text-sm text-[#F5F5F5] placeholder:text-[#6B6B6B] focus:border-(--store-accent-text) focus:outline-none"
           />
           <button
             type="submit"
-            className={`${storefrontDisplayClasses} inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#D95F00] px-5 text-sm font-semibold text-[#1A0D00] transition-colors hover:bg-[#F26A00]`}
+            className={`${storefrontDisplayClasses} inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-(--store-accent) px-5 text-sm font-semibold text-(--store-accent-ink) transition-colors hover:bg-(--store-accent-hover)`}
           >
             <Search size={16} aria-hidden="true" />
             Ara
@@ -98,7 +98,7 @@ export default async function StoreSearchPage({
             <p className="text-sm text-[#A3A3A3]">“{query}” ile eşleşen ürün bulunamadı. Silahınızın markasını ve modelini seçerek uyumlu ürünleri görebilirsiniz.</p>
             <Link
               href={`${base}/silahini-sec`}
-              className={`${storefrontDisplayClasses} rounded-full bg-[#D95F00] px-6 py-3 text-sm font-semibold text-[#1A0D00] transition-colors hover:bg-[#F26A00]`}
+              className={`${storefrontDisplayClasses} rounded-full bg-(--store-accent) px-6 py-3 text-sm font-semibold text-(--store-accent-ink) transition-colors hover:bg-(--store-accent-hover)`}
             >
               Silahını Seç
             </Link>

@@ -25,7 +25,7 @@ import type { OrderStatus, PaymentStatus } from "@/lib/supabase/types";
  * mesajı.
  */
 const STATUS_BADGE_CLASSES: Record<OrderStatus, string> = {
-  pending: "text-[#D95F00] bg-[#D95F00]/10",
+  pending: "text-(--store-accent-text) bg-(--store-accent-soft)",
   confirmed: "border border-[#292929] bg-[#171717] text-[#A3A3A3]",
   preparing: "border border-[#292929] bg-[#171717] text-[#A3A3A3]",
   shipped: "text-blue-400 bg-blue-400/10",
@@ -43,7 +43,7 @@ const PAYMENT_STATUS_TEXT_CLASSES: Record<PaymentStatus, string> = {
 /** Faz 30 — `detailHref`: sipariş detayı + iptal/iade sayfası (üye: düz adres; misafir: imzalı jetonlu adres). */
 export function OrderStatusCard({ order, storeSlug, detailHref }: { order: PublicOrderWithItems; storeSlug?: string; detailHref?: string }) {
   // Faz 31 — tek tanım: ürünler − indirim + kargo + kapıda ödeme ücreti.
-  const total = orderGrandTotal({ subtotal: order.subtotal, discount_amount: order.discountAmount, shipping_fee: order.shippingFee, cod_fee: order.codFee });
+  const total = orderGrandTotal({ subtotal: order.subtotal, discount_amount: order.discountAmount, shipping_fee: order.shippingFee, cod_fee: order.codFee, payment_discount_amount: order.paymentDiscount });
   // Faz 22 — kart seçilmiş ama ödenmemiş: müşteri aynı siparişin ödeme sayfasına dönebilir.
   const cardPaymentPending =
     storeSlug !== undefined && order.paymentMethod === "Kredi Kartı" && order.paymentStatus === "unpaid" && order.status === "pending";
@@ -68,7 +68,7 @@ export function OrderStatusCard({ order, storeSlug, detailHref }: { order: Publi
         {cardPaymentPending ? (
           <>
             {" · "}
-            <a href={`${storeBase(storeSlug)}/odeme/${order.id}`} className="text-[#D95F00] underline-offset-2 hover:underline">
+            <a href={`${storeBase(storeSlug)}/odeme/${order.id}`} className="text-(--store-accent-text) underline-offset-2 hover:underline">
               Ödemeyi tamamla →
             </a>
           </>
@@ -99,6 +99,12 @@ export function OrderStatusCard({ order, storeSlug, detailHref }: { order: Publi
           <div className="flex justify-between text-emerald-400">
             <span>İndirim{order.discountCode ? ` (${order.discountCode})` : ""}</span>
             <span>-{formatPrice(order.discountAmount)}</span>
+          </div>
+        ) : null}
+        {order.paymentDiscount > 0 ? (
+          <div className="flex justify-between text-emerald-400">
+            <span>Havale/EFT indirimi{order.paymentDiscountPercent ? ` (%${order.paymentDiscountPercent.toLocaleString("tr-TR")})` : ""}</span>
+            <span>-{formatPrice(order.paymentDiscount)}</span>
           </div>
         ) : null}
         {order.shippingFee > 0 ? (
@@ -140,7 +146,7 @@ export function OrderStatusCard({ order, storeSlug, detailHref }: { order: Publi
       </div>
       {detailHref ? (
         <div className="mt-3 border-t border-[#292929] pt-3">
-          <a href={detailHref} className="text-sm font-semibold text-[#D95F00] underline-offset-2 hover:underline">
+          <a href={detailHref} className="text-sm font-semibold text-(--store-accent-text) underline-offset-2 hover:underline">
             Sipariş detayı · İptal / İade →
           </a>
         </div>

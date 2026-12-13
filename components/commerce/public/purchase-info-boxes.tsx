@@ -73,7 +73,7 @@ export function PurchaseInfoBoxes({
       body: (
         <p>
           {returnsLine(info.returns)}{" "}
-          <Link href={returnsHref} className="font-medium text-[#D95F00] hover:text-[#F26A00] hover:underline">
+          <Link href={returnsHref} className="font-medium text-(--store-accent-text) hover:text-(--store-accent-text-hover) hover:underline">
             Koşulları oku
           </Link>
         </p>
@@ -86,7 +86,7 @@ export function PurchaseInfoBoxes({
     <ul className="mt-4 space-y-3">
       {boxes.map(({ key, Icon, title, body }) => (
         <li key={key} className="flex gap-3 rounded-[12px] border border-[#292929] bg-[#171717] p-4">
-          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#D95F00]/12 text-[#D95F00]">
+          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-(--store-accent-soft) text-(--store-accent-text)">
             <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1 text-[13px] leading-relaxed text-[#A3A3A3]">
@@ -127,7 +127,7 @@ export function PurchaseInfoDetails({ info, returnsHref }: { info: PurchaseInfo;
         <section>
           <h3 className={`${storefrontDisplayClasses} mb-1.5 text-sm font-semibold text-[#F5F5F5]`}>İade ve cayma</h3>
           <p>{returnsLine(info.returns)}</p>
-          <Link href={returnsHref} className="mt-1 inline-block font-medium text-[#D95F00] hover:text-[#F26A00] hover:underline">
+          <Link href={returnsHref} className="mt-1 inline-block font-medium text-(--store-accent-text) hover:text-(--store-accent-text-hover) hover:underline">
             İade ve Cayma Koşulları →
           </Link>
         </section>

@@ -31,19 +31,27 @@ export function StoreAnnouncementBar({
   freeShippingClaim,
   returnsEnabled,
   storeItems,
+  bankTransferDiscountPercent = 0,
 }: {
   freeShippingClaim: string | null;
   returnsEnabled: boolean;
   storeItems: readonly string[];
+  /** Vitrin V2 — Havale/EFT indirimi (%); 0 ise (ayar yok ya da IBAN yok) madde çıkmaz. */
+  bankTransferDiscountPercent?: number;
 }) {
-  const ANNOUNCEMENT_ITEMS = announcementBarItems({ freeShippingClaim, returnsClaim: returnsEnabled ? RETURNS_CLAIM : null, storeItems });
+  const bankTransferClaim = bankTransferDiscountPercent > 0 ? `Havale/EFT'ye %${bankTransferDiscountPercent.toLocaleString("tr-TR")} indirim` : null;
+  const ANNOUNCEMENT_ITEMS = announcementBarItems({
+    freeShippingClaim,
+    returnsClaim: returnsEnabled ? RETURNS_CLAIM : null,
+    storeItems: bankTransferClaim ? [bankTransferClaim, ...storeItems] : storeItems,
+  });
   if (ANNOUNCEMENT_ITEMS.length === 0) return null;
   return (
     <div className="border-b border-[#292929] bg-black print:hidden">
       <div className="mx-auto flex h-[34px] max-w-7xl flex-wrap items-center justify-center gap-x-3 px-4 text-center">
         {ANNOUNCEMENT_ITEMS.map((item, index) => (
           <span key={item} className={`${storefrontMonoClasses} flex items-center gap-3 text-[10.5px] uppercase text-[#A3A3A3]`}>
-            {index > 0 ? <span aria-hidden="true" className="text-[#D95F00]">·</span> : null}
+            {index > 0 ? <span aria-hidden="true" className="text-(--store-accent-text)">·</span> : null}
             {item}
           </span>
         ))}

@@ -198,7 +198,7 @@ interface LoadedOrder {
 }
 
 const ORDER_COLUMNS =
-  "id, store_id, order_number, status, payment_status, payment_method, is_test, created_at, customer_name, customer_phone, customer_email, customer_user_id, address_city, address_district, address_neighborhood, address_line, note, subtotal, discount_amount, discount_code, shipping_fee, cod_fee, carrier, tracking_number, billing_type, billing_name, billing_tax_office, billing_same_as_shipping, billing_address_city, billing_address_district, billing_address_line";
+  "id, store_id, order_number, status, payment_status, payment_method, is_test, created_at, customer_name, customer_phone, customer_email, customer_user_id, address_city, address_district, address_neighborhood, address_line, note, subtotal, discount_amount, payment_discount_amount, payment_discount_percent, discount_code, shipping_fee, cod_fee, carrier, tracking_number, billing_type, billing_name, billing_tax_office, billing_same_as_shipping, billing_address_city, billing_address_district, billing_address_line";
 
 async function loadOrder(admin: Admin, storeId: string, orderId: string): Promise<LoadedOrder | null> {
   const { data: order } = await admin.from("orders").select(ORDER_COLUMNS).eq("id", orderId).eq("store_id", storeId).maybeSingle();
@@ -248,6 +248,8 @@ async function loadOrder(admin: Admin, storeId: string, orderId: string): Promis
       discountCode: order.discount_code,
       shippingFee,
       codFee,
+      paymentDiscount: Number(order.payment_discount_amount ?? 0),
+      paymentDiscountPercent: order.payment_discount_percent === null ? null : Number(order.payment_discount_percent),
       // Siparişte kayıtlı tutarların toplamı (Faz 31: orderGrandTotal); fiyat yeniden hesaplanmaz.
       total: orderGrandTotal(order),
       paymentMethod: order.payment_method,

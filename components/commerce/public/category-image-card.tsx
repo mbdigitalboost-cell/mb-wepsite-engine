@@ -50,7 +50,7 @@ export function CategoryImageCard({
       />
       <div className="absolute bottom-4 left-4">
         <p className={`${headingFont} text-[15px] font-semibold text-white`}>{category.name}</p>
-        <p className="mt-0.5 text-xs font-medium text-[#D95F00]">Keşfet →</p>
+        <p className="mt-0.5 text-xs font-medium text-(--store-accent-text)">Keşfet →</p>
       </div>
     </Link>
   );

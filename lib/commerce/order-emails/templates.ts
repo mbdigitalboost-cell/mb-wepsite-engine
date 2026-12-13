@@ -75,6 +75,9 @@ export interface EmailOrder {
   discountCode: string | null;
   shippingFee: number;
   codFee: number;
+  /** Vitrin V2 — Havale/EFT indirimi (yoksa 0) ve yüzdesi. */
+  paymentDiscount?: number;
+  paymentDiscountPercent?: number | null;
   total: number;
   paymentMethod: string | null;
   address: { neighborhood: string | null; line: string; district: string; city: string };
@@ -247,6 +250,10 @@ function itemsHtml(order: EmailOrder): string {
 function totalsRows(order: EmailOrder): Array<[string, string, boolean]> {
   const rows: Array<[string, string, boolean]> = [["Ürünler ara toplamı", formatMoney(order.subtotal), false]];
   if (order.discountAmount > 0) rows.push([order.discountCode ? `İndirim (${order.discountCode})` : "İndirim", `-${formatMoney(order.discountAmount)}`, false]);
+  if ((order.paymentDiscount ?? 0) > 0) {
+    const label = order.paymentDiscountPercent ? `Havale/EFT indirimi (%${order.paymentDiscountPercent.toLocaleString("tr-TR")})` : "Havale/EFT indirimi";
+    rows.push([label, `-${formatMoney(order.paymentDiscount ?? 0)}`, false]);
+  }
   rows.push(["Kargo ücreti", formatMoney(order.shippingFee), false]);
   if (order.codFee > 0) rows.push(["Kapıda ödeme ücreti", formatMoney(order.codFee), false]);
   rows.push(["Genel toplam", formatMoney(order.total), true]);

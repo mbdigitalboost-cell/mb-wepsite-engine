@@ -1,4 +1,4 @@
-import { hasFreeShippingOffer, type ShippingFeeSettings } from "../commerce/shipping-fee.ts";
+import { bankTransferDiscountPercent, hasFreeShippingOffer, type ShippingFeeSettings } from "../commerce/shipping-fee.ts";
 import type { LegalValues } from "./template.ts";
 import { NO_TRACKING, activeTools, thirdPartyCookieSection, type StoreTrackingSettings } from "../tracking/store-tracking.ts";
 
@@ -68,6 +68,9 @@ export interface LegalOrderContext {
   discountCode: string | null;
   shippingFee: number;
   codFee: number;
+  /** Vitrin V2 — Havale/EFT indirimi (TL; yoksa 0) ve yüzdesi (yoksa null). */
+  paymentDiscount?: number;
+  paymentDiscountPercent?: number | null;
   total: number;
   paymentMethod: string;
 }
@@ -76,6 +79,11 @@ export const MIN_WITHDRAWAL_DAYS = 14;
 
 export function formatTry(value: number): string {
   return value.toLocaleString("tr-TR", { style: "currency", currency: "TRY" });
+}
+
+/** "%10" / "%7,5" */
+export function formatPercent(value: number): string {
+  return `%${value.toLocaleString("tr-TR", { maximumFractionDigits: 2 })}`;
 }
 
 export function formatTrDateTime(date: Date): string {
@@ -122,6 +130,7 @@ export function buildLegalValues(store: LegalStoreContext, order?: LegalOrderCon
     "kargo.ucretsiz_esik": hasFreeShippingOffer(shipping) && shipping.freeShippingThreshold !== null ? formatTry(shipping.freeShippingThreshold) : null,
     "kargo.esik_bazi": shipping.thresholdBasis === "after_discount" ? "indirim sonrası ürün tutarı" : "indirim öncesi ürün tutarı",
     "kargo.kapida_odeme_ucreti": shipping.codFee > 0 ? formatTry(shipping.codFee) : null,
+    "odeme.havale_indirimi": bankTransferDiscountPercent(shipping) > 0 ? formatPercent(bankTransferDiscountPercent(shipping)) : null,
     "iade.sure_gun": String(Math.max(MIN_WITHDRAWAL_DAYS, Math.floor(store.returns.windowDays || MIN_WITHDRAWAL_DAYS))),
     "iade.kargo_firmasi": clean(store.returns.carrierName),
     "iade.kod": clean(store.returns.code),
@@ -143,6 +152,9 @@ export function buildLegalValues(store: LegalStoreContext, order?: LegalOrderCon
     values["siparis.indirim_kodu"] = order.discountAmount > 0 ? clean(order.discountCode) : null;
     values["siparis.kargo"] = order.shippingFee > 0 ? formatTry(order.shippingFee) : "Ücretsiz";
     values["siparis.kapida_odeme_ucreti"] = order.codFee > 0 ? formatTry(order.codFee) : null;
+    const paymentDiscount = order.paymentDiscount ?? 0;
+    values["siparis.odeme_indirimi"] = paymentDiscount > 0 ? formatTry(paymentDiscount) : null;
+    values["siparis.odeme_indirimi_yuzde"] = paymentDiscount > 0 && order.paymentDiscountPercent ? formatPercent(order.paymentDiscountPercent) : null;
     values["siparis.toplam"] = formatTry(order.total);
     values["siparis.odeme_yontemi"] = clean(order.paymentMethod);
     values["siparis.teslimat_adresi"] = clean(order.deliveryAddress);

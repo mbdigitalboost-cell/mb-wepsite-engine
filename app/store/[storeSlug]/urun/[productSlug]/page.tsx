@@ -279,7 +279,7 @@ export default async function StoreProductPage({
                           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
                             {features.map((feature) => (
                               <li key={feature} className="flex items-start gap-3 rounded-[12px] border border-[#292929] bg-[#171717] p-4 text-sm text-[#F5F5F5]">
-                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#D95F00]/15 text-[#D95F00]">
+                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-(--store-accent-soft) text-(--store-accent-text)">
                                   <Check size={13} strokeWidth={3} aria-hidden="true" />
                                 </span>
                                 {feature}

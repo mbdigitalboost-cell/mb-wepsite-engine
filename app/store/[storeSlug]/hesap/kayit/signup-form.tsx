@@ -47,7 +47,7 @@ export function SignupForm({ storeSlug }: { storeSlug: string }) {
         </p>
         <Link
           href={`${storeBase(storeSlug)}/hesap/giris`}
-          className="mt-3 inline-block text-sm text-[#D95F00] underline-offset-2 hover:text-[#F26A00] hover:underline"
+          className="mt-3 inline-block text-sm text-(--store-accent-text) underline-offset-2 hover:text-(--store-accent-text-hover) hover:underline"
         >
           Giriş sayfasına git
         </Link>
@@ -138,7 +138,7 @@ export function SignupForm({ storeSlug }: { storeSlug: string }) {
 
       <p className="text-center text-xs text-[#A3A3A3]">
         Zaten hesabınız var mı?{" "}
-        <Link href={`${storeBase(storeSlug)}/hesap/giris`} className="text-[#D95F00] underline-offset-2 hover:text-[#F26A00] hover:underline">
+        <Link href={`${storeBase(storeSlug)}/hesap/giris`} className="text-(--store-accent-text) underline-offset-2 hover:text-(--store-accent-text-hover) hover:underline">
           Giriş yapın
         </Link>
       </p>

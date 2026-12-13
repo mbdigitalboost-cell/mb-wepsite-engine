@@ -57,7 +57,7 @@ export function SilahiniSecBreadcrumb({
               status === "done"
                 ? "bg-[#3FA34D] text-[#06210c]"
                 : status === "active"
-                  ? "bg-[#D95F00] font-bold text-[#1A0D00]"
+                  ? "bg-(--store-accent) font-bold text-(--store-accent-ink)"
                   : "border-[1.5px] border-[#3A3A3A] text-[#6B6B6B]"
             }`}
           >
@@ -93,7 +93,7 @@ export function SilahiniSecBreadcrumb({
 export function SelectedBrandChip({ brandName }: { brandName: string }) {
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-[#292929] bg-[#171717] px-3 py-1 text-xs font-medium text-[#F5F5F5]">
-      <Check size={12} className="text-[#D95F00]" aria-hidden="true" />
+      <Check size={12} className="text-(--store-accent-text)" aria-hidden="true" />
       {brandName}
     </span>
   );

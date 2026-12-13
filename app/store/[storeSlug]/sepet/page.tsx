@@ -32,7 +32,7 @@ async function loadCompletedOrder(storeId: string, storeSlug: string, sp: { sipa
   const admin = createSupabaseAdminClient();
   const { data: order } = await admin
     .from("orders")
-    .select("order_number, status, payment_status, payment_method, subtotal, discount_amount, discount_code, shipping_fee, cod_fee, customer_user_id")
+    .select("order_number, status, payment_status, payment_method, subtotal, discount_amount, discount_code, shipping_fee, cod_fee, payment_discount_amount, payment_discount_percent, customer_user_id")
     .eq("id", orderId)
     .eq("store_id", storeId)
     .maybeSingle();
@@ -57,6 +57,8 @@ async function loadCompletedOrder(storeId: string, storeSlug: string, sp: { sipa
     // Faz 31 — başarı ekranında kalem kalem tutar.
     shippingFee: Number(order.shipping_fee),
     codFee: Number(order.cod_fee),
+    paymentDiscount: Number(order.payment_discount_amount ?? 0),
+    paymentDiscountPercent: order.payment_discount_percent === null ? null : Number(order.payment_discount_percent),
     total: orderGrandTotal(order),
     paidByCard,
     contractUrl: acceptance ? orderContractHref(storeSlug, storeId, orderId, isMember) : null,

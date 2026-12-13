@@ -12,6 +12,21 @@
 
   /* Motion — mirrors lib/design-system/tokens.ts MOTION_EASING/MOTION_DURATION. */
   --motion-easing: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Vitrin V2 — mağaza vurgu rengi token'ları. VARSAYILAN (turuncu) tema;
+     mağazanın kendi teması varsa app/store/[storeSlug]/layout.tsx bunları
+     sarmalayıcı div'de ezer (lib/commerce/public/store-theme.ts). Vitrin
+     bileşenleri sabit renk değil yalnız bu değişkenleri kullanır. */
+  --store-accent: #D95F00;
+  --store-accent-hover: #F26A00;
+  --store-accent-text: #D95F00;
+  --store-accent-text-hover: #F26A00;
+  --store-accent-ink: #1A0D00;
+  --store-accent-soft: rgba(217, 95, 0, 0.12);
+  --store-cta-from: #B34C00;
+  --store-cta-to: #D95F00;
+  --store-cta-ink: #0A0A0A;
+  --store-cta-button-text: #D95F00;
 }
 
 @theme inline {

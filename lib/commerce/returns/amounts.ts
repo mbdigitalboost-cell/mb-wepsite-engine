@@ -28,6 +28,8 @@ export interface RefundOrderInput {
   /** Faz 31 — siparişte alınan kargo ve kapıda ödeme ücreti (yoksa 0). */
   shippingFee?: number;
   codFee?: number;
+  /** Vitrin V2 — Havale/EFT indirimi; ürün değerini düşürdüğü için kod indirimi gibi oransal dağıtılır. */
+  paymentDiscount?: number;
 }
 
 export interface RefundLineInput {
@@ -53,7 +55,7 @@ const fromKurus = (value: number) => value / 100;
 
 export function computeReturnRefund(order: RefundOrderInput, lines: RefundLineInput[]): RefundResult {
   const subtotal = toKurus(order.subtotal);
-  const discount = Math.min(toKurus(order.discountAmount), subtotal);
+  const discount = Math.min(toKurus(order.discountAmount) + toKurus(order.paymentDiscount ?? 0), subtotal);
   const netPaid = subtotal - discount + toKurus(order.shippingFee ?? 0) + toKurus(order.codFee ?? 0);
   const remainingRefundable = Math.max(0, netPaid - toKurus(order.alreadyRefunded));
 
@@ -79,9 +81,12 @@ export function computeReturnRefund(order: RefundOrderInput, lines: RefundLineIn
 export function computeFinalRefund(order: RefundOrderInput, lines: RefundLineInput[], allItemsCovered: boolean): RefundResult {
   const result = computeReturnRefund(order, lines);
   if (!allItemsCovered) return result;
-  // Tamamı iade: ürünler − indirim + kargo + kapıda ödeme ücreti − daha önce iade edilen.
+  // Tamamı iade: ürünler − indirim − ödeme indirimi + kargo + kapıda ödeme ücreti − daha önce iade edilen.
   const totalPaid =
-    toKurus(order.subtotal) - Math.min(toKurus(order.discountAmount), toKurus(order.subtotal)) + toKurus(order.shippingFee ?? 0) + toKurus(order.codFee ?? 0);
+    toKurus(order.subtotal) -
+    Math.min(toKurus(order.discountAmount) + toKurus(order.paymentDiscount ?? 0), toKurus(order.subtotal)) +
+    toKurus(order.shippingFee ?? 0) +
+    toKurus(order.codFee ?? 0);
   const remaining = Math.max(0, totalPaid - toKurus(order.alreadyRefunded));
   return { ...result, total: fromKurus(remaining), coversRemainder: true };
 }

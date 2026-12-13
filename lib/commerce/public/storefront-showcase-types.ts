@@ -3,6 +3,7 @@ import type { PublicBrandWithCount } from "@/lib/commerce/public/brands";
 import type { PublicCategory } from "@/lib/commerce/public/categories";
 import type { ListingProduct } from "@/lib/commerce/public/listing";
 import type { ShippingFeeSettings } from "@/lib/commerce/shipping-fee";
+import type { StoreTheme } from "@/lib/commerce/public/store-theme";
 
 /**
  * Faz 39 Adım 2.4–2.5 — MAĞAZA VİTRİNİ sözleşmesi (yalnız tipler).
@@ -51,4 +52,6 @@ export interface StorefrontShowcase {
   /** Mağazanın özel ana sayfa gövdesi (genel bölümlerin altında gösterilir). */
   Home: (props: StorefrontHomeProps) => ReactNode;
   brandFallback: StoreBrandFallback | null;
+  /** Vitrin V2 — mağazanın vurgu rengi teması; yoksa varsayılan (globals.css). */
+  theme?: StoreTheme | null;
 }

@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { ShippingFeeSettings } from "@/lib/commerce/shipping-fee";
+import { bankTransferDiscountPercent, type ShippingFeeSettings } from "@/lib/commerce/shipping-fee";
 import { isCardPaymentEnabled } from "@/lib/integrations/store-payment-integration";
 import { storeHasBankTransferDetails } from "@/lib/commerce/payments/bank-transfer-server";
 import { getPublishedLegalDocuments, loadLegalStoreContext, renderPublishedDocument } from "@/lib/legal/store-legal";
@@ -47,6 +47,7 @@ export async function getPurchaseInfo(store: { id: string; name: string; slug: s
       bankTransfer: bankTransferAvailable,
       cashOnDelivery: true,
       codFee: shippingSettings.codFee,
+      bankTransferDiscountPercent: bankTransferAvailable ? bankTransferDiscountPercent(shippingSettings) : 0,
     },
     returns: returnsDocument ? { withdrawalDays } : null,
   };

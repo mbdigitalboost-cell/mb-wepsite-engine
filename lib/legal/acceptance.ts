@@ -47,6 +47,8 @@ export interface CheckoutLegalInput {
   discountCode: string | null;
   shippingFee: number;
   codFee: number;
+  paymentDiscount: number;
+  paymentDiscountPercent: number | null;
   total: number;
   paymentMethod: string;
 }
@@ -93,6 +95,8 @@ export function legalOrderFromCheckout(input: CheckoutLegalInput): LegalOrderCon
     discountCode: input.discountCode,
     shippingFee: input.shippingFee,
     codFee: input.codFee,
+    paymentDiscount: input.paymentDiscount,
+    paymentDiscountPercent: input.paymentDiscountPercent,
     total: input.total,
     paymentMethod: input.paymentMethod,
   };

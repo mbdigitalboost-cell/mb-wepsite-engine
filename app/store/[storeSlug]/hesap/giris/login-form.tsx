@@ -55,14 +55,14 @@ export function StoreLoginForm({ storeSlug }: { storeSlug: string }) {
       </button>
 
       <p className="text-center text-xs text-[#A3A3A3]">
-        <Link href={`${storeBase(storeSlug)}/hesap/sifremi-unuttum`} className="text-[#D95F00] underline-offset-2 hover:text-[#F26A00] hover:underline">
+        <Link href={`${storeBase(storeSlug)}/hesap/sifremi-unuttum`} className="text-(--store-accent-text) underline-offset-2 hover:text-(--store-accent-text-hover) hover:underline">
           Şifremi unuttum
         </Link>
       </p>
 
       <p className="text-center text-xs text-[#A3A3A3]">
         Hesabınız yok mu?{" "}
-        <Link href={`${storeBase(storeSlug)}/hesap/kayit`} className="text-[#D95F00] underline-offset-2 hover:text-[#F26A00] hover:underline">
+        <Link href={`${storeBase(storeSlug)}/hesap/kayit`} className="text-(--store-accent-text) underline-offset-2 hover:text-(--store-accent-text-hover) hover:underline">
           Hesap oluşturun
         </Link>
       </p>

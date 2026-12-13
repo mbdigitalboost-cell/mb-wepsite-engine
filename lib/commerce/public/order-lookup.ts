@@ -53,6 +53,9 @@ export interface PublicOrderWithItems {
   /** Faz 31 */
   shippingFee: number;
   codFee: number;
+  /** Vitrin V2 — Havale/EFT indirimi ve yüzdesi (yoksa 0 / null). */
+  paymentDiscount: number;
+  paymentDiscountPercent: number | null;
   discountCode: string | null;
   addressCity: string;
   addressDistrict: string;
@@ -75,6 +78,8 @@ interface OrderRow {
   discount_code: string | null;
   shipping_fee: number | null;
   cod_fee: number | null;
+  payment_discount_amount: number | null;
+  payment_discount_percent: number | null;
   address_city: string;
   address_district: string;
   address_neighborhood: string | null;
@@ -84,7 +89,7 @@ interface OrderRow {
 }
 
 const ORDER_COLUMNS =
-  "id, order_number, status, payment_status, payment_method, created_at, subtotal, discount_amount, discount_code, shipping_fee, cod_fee, address_city, address_district, address_neighborhood, address_line, carrier, tracking_number";
+  "id, order_number, status, payment_status, payment_method, created_at, subtotal, discount_amount, discount_code, shipping_fee, cod_fee, payment_discount_amount, payment_discount_percent, address_city, address_district, address_neighborhood, address_line, carrier, tracking_number";
 
 /** Birden fazla sipariş için TEK bir order_items + order_item_addons sorgusu (N+1 değil) — sipariş başına ayrı sorgu yok. */
 async function attachItemsToOrders(
@@ -155,6 +160,8 @@ async function attachItemsToOrders(
     discountAmount: Number(order.discount_amount),
     shippingFee: Number(order.shipping_fee ?? 0),
     codFee: Number(order.cod_fee ?? 0),
+    paymentDiscount: Number(order.payment_discount_amount ?? 0),
+    paymentDiscountPercent: order.payment_discount_percent === null ? null : Number(order.payment_discount_percent),
     discountCode: order.discount_code,
     addressCity: order.address_city,
     addressDistrict: order.address_district,
@@ -235,7 +242,7 @@ export async function getGuestOrderByNumberAndPhone(
   const { data, error } = await admin
     .from("orders")
     .select(
-      "id, order_number, status, payment_status, payment_method, created_at, subtotal, discount_amount, discount_code, shipping_fee, cod_fee, address_city, address_district, address_neighborhood, address_line, carrier, tracking_number, customer_phone",
+      "id, order_number, status, payment_status, payment_method, created_at, subtotal, discount_amount, discount_code, shipping_fee, cod_fee, payment_discount_amount, payment_discount_percent, address_city, address_district, address_neighborhood, address_line, carrier, tracking_number, customer_phone",
     )
     .eq("store_id", storeId)
     .eq("order_number", orderNumber)

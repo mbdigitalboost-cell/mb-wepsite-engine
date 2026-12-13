@@ -15,6 +15,8 @@ export interface PurchaseInfo {
     cashOnDelivery: boolean;
     /** Kapıda ödeme hizmet bedeli (0 = yok). */
     codFee: number;
+    /** Vitrin V2 — Havale/EFT indirimi yüzdesi (0 = yok; Havale bilgisi yoksa her zaman 0). */
+    bankTransferDiscountPercent: number;
   };
   /** İade ve Cayma metni yayımlanmışsa; süre metinden okunamadıysa withdrawalDays null. */
   returns: { withdrawalDays: number | null } | null;
@@ -42,7 +44,10 @@ export function extractWithdrawalDays(text: string): number | null {
 export function paymentMethodLabels(payments: PurchaseInfo["payments"], formatFee: (value: number) => string): string[] {
   const labels: string[] = [];
   if (payments.card) labels.push("Kredi / banka kartı (iyzico güvenli ödeme)");
-  if (payments.bankTransfer) labels.push("Havale / EFT");
+  if (payments.bankTransfer) {
+    const percent = payments.bankTransferDiscountPercent;
+    labels.push(percent > 0 ? `Havale / EFT — %${percent.toLocaleString("tr-TR")} indirim` : "Havale / EFT");
+  }
   if (payments.cashOnDelivery) labels.push(payments.codFee > 0 ? `Kapıda ödeme (+${formatFee(payments.codFee)} hizmet bedeli)` : "Kapıda ödeme");
   return labels;
 }

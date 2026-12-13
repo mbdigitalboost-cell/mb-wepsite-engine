@@ -1542,6 +1542,7 @@ export type Database = {
           free_shipping_threshold: number | null;
           threshold_basis: "before_discount" | "after_discount";
           cod_fee: number;
+          bank_transfer_discount_percent: number;
           updated_at: string;
         };
         Insert: {
@@ -1550,12 +1551,14 @@ export type Database = {
           free_shipping_threshold?: number | null;
           threshold_basis?: "before_discount" | "after_discount";
           cod_fee?: number;
+          bank_transfer_discount_percent?: number;
         };
         Update: {
           shipping_fee?: number;
           free_shipping_threshold?: number | null;
           threshold_basis?: "before_discount" | "after_discount";
           cod_fee?: number;
+          bank_transfer_discount_percent?: number;
         };
         Relationships: [];
       };
@@ -1967,6 +1970,8 @@ export type Database = {
           is_test: boolean;
           shipping_fee: number;
           cod_fee: number;
+          payment_discount_amount: number;
+          payment_discount_percent: number | null;
         };
         Insert: {
           id?: string;
@@ -2013,6 +2018,8 @@ export type Database = {
           is_test?: boolean;
           shipping_fee?: number;
           cod_fee?: number;
+          payment_discount_amount?: number;
+          payment_discount_percent?: number | null;
         };
         Update: {
           id?: string;
@@ -2059,6 +2066,8 @@ export type Database = {
           is_test?: boolean;
           shipping_fee?: number;
           cod_fee?: number;
+          payment_discount_amount?: number;
+          payment_discount_percent?: number | null;
         };
         Relationships: [
           {

@@ -203,6 +203,7 @@ export async function refundReturnAction(customerId: string, storeId: string, re
     discount_amount: context.order.discountAmount,
     shipping_fee: context.order.shippingFee,
     cod_fee: context.order.codFee,
+    payment_discount_amount: context.order.paymentDiscount,
   }) - context.alreadyRefunded) * 100) / 100);
   let amount = Number(record.refund_amount);
   const overrideRaw = String(formData.get("amountOverride") ?? "").trim().replace(",", ".");
@@ -261,6 +262,7 @@ export async function refundReturnAction(customerId: string, storeId: string, re
     discount_amount: context.order.discountAmount,
     shipping_fee: context.order.shippingFee,
     cod_fee: context.order.codFee,
+    payment_discount_amount: context.order.paymentDiscount,
   });
   const supabase = await createSupabaseServerClient();
   await supabase

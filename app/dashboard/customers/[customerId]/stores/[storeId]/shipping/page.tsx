@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { ShippingFeeCard } from "./shipping-fee-card";
+import { WelcomeDiscountCard } from "./welcome-discount-card";
 import { requireStoreAdminAccess } from "@/lib/auth/require-store-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
@@ -29,10 +30,10 @@ export default async function StoreShippingIntegrationPage({
   searchParams,
 }: {
   params: Promise<{ customerId: string; storeId: string }>;
-  searchParams: Promise<{ ucret?: string }>;
+  searchParams: Promise<{ ucret?: string; hosgeldin?: string }>;
 }) {
   const { customerId, storeId } = await params;
-  const { ucret } = await searchParams;
+  const { ucret, hosgeldin } = await searchParams;
   await requireStoreAdminAccess(storeId, customerId);
 
   const supabase = await createSupabaseServerClient();
@@ -117,6 +118,8 @@ export default async function StoreShippingIntegrationPage({
 
       {/* Faz 31 — kargo ücreti / ücretsiz kargo sınırı / kapıda ödeme ücreti. */}
       <ShippingFeeCard customerId={customerId} storeId={storeId} scopeLabel={`${scopeCustomer?.name ?? "?"} · ${store.name}`} status={ucret} />
+      {/* Vitrin V2 — ilk üyelik (hoş geldin) indirimi yüzdesi. */}
+      <WelcomeDiscountCard customerId={customerId} storeId={storeId} scopeLabel={`${scopeCustomer?.name ?? "?"} · ${store.name}`} status={hosgeldin} />
 
       <p className="mt-6 text-xs text-foreground/50">
         Basit Kargo panelinde varsayılan bir gönderici adresi tanımlı olmalı — API çağrıları adres belirtmez, Basit Kargo

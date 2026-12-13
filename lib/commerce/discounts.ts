@@ -16,7 +16,7 @@ export type { DiscountResolution, ResolvedDiscount } from "@/lib/commerce/discou
  * filtrelenir (Faz 28/29 izolasyonu).
  */
 const DISCOUNT_COLUMNS =
-  "id, discount_type, code, value_type, value, expires_at, max_uses, min_order_amount, store_customer_id, guest_email, guest_phone";
+  "id, discount_type, code, value_type, value, expires_at, max_uses, min_order_amount, store_customer_id, guest_email, guest_phone, created_by";
 
 export function supabaseDiscountDataSource(admin: SupabaseClient<Database>): DiscountDataSource {
   return {
@@ -38,7 +38,7 @@ export function supabaseDiscountDataSource(admin: SupabaseClient<Database>): Dis
       if (error || !data) return null;
       return data.id;
     },
-    async findActiveAuto(storeId, storeCustomerId) {
+    async listActiveAuto(storeId, storeCustomerId) {
       const { data, error } = await admin
         .from("customer_discounts")
         .select(DISCOUNT_COLUMNS)
@@ -46,9 +46,13 @@ export function supabaseDiscountDataSource(admin: SupabaseClient<Database>): Dis
         .eq("store_customer_id", storeCustomerId)
         .eq("discount_type", "auto")
         .eq("is_active", true)
-        .maybeSingle();
-      if (error || !data) return null;
-      return data as DiscountRow;
+        .order("created_at", { ascending: true })
+        .limit(20);
+      if (error) {
+        console.error("[commerce/discounts] auto lookup failed:", error.message);
+        return [];
+      }
+      return (data ?? []) as DiscountRow[];
     },
     countUsage: (discountId) => countDiscountUsage(admin, discountId),
   };

@@ -139,7 +139,7 @@ export function CookieConsent({ storeSlug, settings, cookiePolicyHref }: { store
   return (
     <>
       {showBanner ? (
-        <section aria-label="Çerez tercihleri" className="fixed inset-x-0 bottom-0 z-40 border-t border-[#292929] bg-[#171717] text-[#F5F5F5] print:hidden">
+        <section data-bottom-overlay aria-label="Çerez tercihleri" className="fixed inset-x-0 bottom-0 z-40 border-t border-[#292929] bg-[#171717] text-[#F5F5F5] print:hidden">
           <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 md:flex-row md:items-center md:justify-between">
             <p className="pr-8 text-sm leading-relaxed text-[#E5E5E5] md:pr-0">
               {consentBannerText(settings)}{" "}

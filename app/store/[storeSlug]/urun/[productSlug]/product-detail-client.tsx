@@ -1,6 +1,6 @@
 "use client";
 
-import { freeShippingClaim, productQualifiesForFreeShipping, type ShippingFeeSettings } from "@/lib/commerce/shipping-fee";
+import { bankTransferPrice, freeShippingClaim, productQualifiesForFreeShipping, type ShippingFeeSettings } from "@/lib/commerce/shipping-fee";
 import type { OwnProductionBadge } from "@/lib/commerce/storefront-texts";
 import { useEffect, useMemo, useState } from "react";
 import { trackAddToCart, trackViewItem } from "@/lib/tracking/store-events";
@@ -15,6 +15,7 @@ import { formatOptionValue, formatVariantLabel } from "@/lib/commerce/variant-la
 import { useCart, makeCartLineId } from "@/components/commerce/public/cart/cart-context";
 import { storefrontDisplayClasses, storefrontMonoClasses } from "@/lib/utils/storefront-typography";
 import { getColorSwatch } from "@/lib/utils/color-swatch-map";
+import { useWhatsAppProduct } from "@/components/commerce/public/whatsapp/whatsapp-button";
 import type {
   PublicOptionGroup,
   PublicProductAddon,
@@ -147,9 +148,15 @@ export function ProductDetailClient({
   const shownBase = unselectedDisplay ? unselectedDisplay.price : priced.basePrice;
   const shownCompare = unselectedDisplay ? unselectedDisplay.compareAtPrice : priced.baseCompareAtPrice;
   const shownTotal = shownBase + priced.addonsTotal;
+  const transferPrice = purchaseInfo.payments.bankTransfer
+    ? bankTransferPrice(shownTotal, { bankTransferDiscountPercent: purchaseInfo.payments.bankTransferDiscountPercent })
+    : null;
   const discountPercent = shownCompare && shownCompare > shownBase ? Math.round(((shownCompare - shownBase) / shownCompare) * 100) : null;
   const savings = shownCompare && shownCompare > shownBase ? shownCompare - shownBase : null;
   const qualifiesFreeShipping = productQualifiesForFreeShipping(shownTotal, shippingSettings);
+
+  // Vitrin V2 — WhatsApp butonunun mesajına bu ürünün adı + adresi girer.
+  useWhatsAppProduct(productName);
 
   // Faz 35 — ViewContent / view_item: sayfa açılışında bir kez, etkili (vitrin) fiyatla.
   const viewItemPrice = unselectedDisplay ? unselectedDisplay.price : priced.basePrice;
@@ -253,7 +260,7 @@ export function ProductDetailClient({
             )}
             <div className="absolute left-3 top-3 flex flex-wrap gap-2">
               {discountPercent !== null ? (
-                <span className={`${storefrontMonoClasses} rounded-md bg-[#D95F00] px-2.5 py-1 text-xs font-bold text-[#1A0D00]`}>
+                <span className={`${storefrontMonoClasses} rounded-md bg-(--store-accent) px-2.5 py-1 text-xs font-bold text-(--store-accent-ink)`}>
                   %{discountPercent} İNDİRİM
                 </span>
               ) : null}
@@ -276,7 +283,7 @@ export function ProductDetailClient({
                     aria-label={`Görsel ${index + 1}`}
                     aria-current={index === activeImageIndex}
                     className={`relative block aspect-square w-full overflow-hidden rounded-lg border-[1.5px] bg-[#171717] transition-colors ${
-                      index === activeImageIndex ? "border-[#D95F00]" : "border-[#292929] hover:border-[#6B6B6B]"
+                      index === activeImageIndex ? "border-(--store-accent-text)" : "border-[#292929] hover:border-[#6B6B6B]"
                     }`}
                   >
                     {image.url ? (
@@ -292,7 +299,7 @@ export function ProductDetailClient({
         {/* ================= SATIN ALMA KUTUSU ================= */}
         <div>
           {brandName ? (
-            <p className={`${storefrontMonoClasses} text-xs font-semibold uppercase tracking-[0.2em] text-[#D95F00]`}>{brandName}</p>
+            <p className={`${storefrontMonoClasses} text-xs font-semibold uppercase tracking-[0.2em] text-(--store-accent-text)`}>{brandName}</p>
           ) : null}
           <h1 className={`${storefrontDisplayClasses} mt-2 text-2xl font-bold leading-tight text-[#F5F5F5] sm:text-3xl`}>{productName}</h1>
           {shortDescription ? <p className="mt-3 text-sm leading-relaxed text-[#A3A3A3]">{shortDescription}</p> : null}
@@ -310,6 +317,13 @@ export function ProductDetailClient({
                 {[savings ? `${formatPrice(savings)} kazanıyorsunuz` : null, qualifiesFreeShipping ? "Bu ürün ücretsiz kargo" : null]
                   .filter(Boolean)
                   .join(" · ")}
+              </p>
+            ) : null}
+            {/* Vitrin V2 — Havale/EFT fiyatı; seçilen varyant/eklerle (shownTotal) canlı güncellenir. Ayar 0 ya da IBAN yoksa çıkmaz. */}
+            {transferPrice !== null ? (
+              <p className="mt-1.5 text-sm text-[#A3A3A3]">
+                Havale/EFT ile <span className={`${storefrontMonoClasses} font-semibold text-(--store-accent-text)`}>{formatPrice(transferPrice)}</span>{" "}
+                <span className="text-[#3FA34D]">(%{purchaseInfo.payments.bankTransferDiscountPercent.toLocaleString("tr-TR")} indirim)</span>
               </p>
             ) : null}
           </div>
@@ -337,11 +351,11 @@ export function ProductDetailClient({
                         role="radio"
                         aria-checked={isSelected}
                         onClick={() => selectOptionValue(group.id, value.id)}
-                        style={isSelected ? { boxShadow: "0 0 0 3px rgba(217,95,0,0.22)" } : undefined}
+                        style={isSelected ? { boxShadow: "0 0 0 3px var(--store-accent-soft)" } : undefined}
                         className={`inline-flex min-h-[44px] items-center gap-2.5 rounded-full border-[1.5px] px-4 text-sm font-medium transition-colors ${
                           isSelected
-                            ? "border-[#D95F00] bg-[#D95F00]/10 text-[#F5F5F5]"
-                            : "border-[#3A3A3A] bg-[#171717] text-[#A3A3A3] hover:border-[#D95F00] hover:text-[#F5F5F5]"
+                            ? "border-(--store-accent) bg-(--store-accent)/10 text-[#F5F5F5]"
+                            : "border-[#3A3A3A] bg-[#171717] text-[#A3A3A3] hover:border-(--store-accent-text) hover:text-[#F5F5F5]"
                         }`}
                       >
                         {swatch ? (
@@ -365,7 +379,7 @@ export function ProductDetailClient({
                     key={model}
                     className={`${storefrontMonoClasses} inline-flex items-center gap-1.5 rounded-full border border-[#292929] bg-[#171717] px-3.5 py-1.5 text-xs font-semibold text-[#F5F5F5]`}
                   >
-                    <Check size={12} className="text-[#D95F00]" aria-hidden="true" />
+                    <Check size={12} className="text-(--store-accent-text)" aria-hidden="true" />
                     {model}
                   </li>
                 ))}
@@ -390,12 +404,12 @@ export function ProductDetailClient({
                         disabled={disabled}
                         onClick={() => toggleAddon(addon.id)}
                         className={`flex w-full items-center gap-3 rounded-[12px] border-[1.5px] p-4 text-left transition-colors ${
-                          isChecked ? "border-[#D95F00] bg-[#D95F00]/10" : "border-[#292929] bg-[#171717] hover:border-[#D95F00]/60"
+                          isChecked ? "border-(--store-accent) bg-(--store-accent)/10" : "border-[#292929] bg-[#171717] hover:border-(--store-accent-text)/60"
                         } ${disabled && !isRequired ? "cursor-not-allowed opacity-50" : ""}`}
                       >
                         <span
                           className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-[1.5px] ${
-                            isChecked ? "border-[#D95F00] bg-[#D95F00] text-[#1A0D00]" : "border-[#4A4A46] bg-[#0A0A0A]"
+                            isChecked ? "border-(--store-accent) bg-(--store-accent) text-(--store-accent-ink)" : "border-[#4A4A46] bg-[#0A0A0A]"
                           }`}
                           aria-hidden="true"
                         >
@@ -453,7 +467,7 @@ export function ProductDetailClient({
               onClick={handleAddToCart}
               className={`${storefrontDisplayClasses} inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-[12px] px-5 text-sm font-bold transition-colors sm:text-base ${
                 canAddToCart || justAdded
-                  ? "bg-[#D95F00] text-[#1A0D00] hover:bg-[#B34C00]"
+                  ? "bg-(--store-accent) text-(--store-accent-ink) hover:bg-(--store-accent-hover)"
                   : "cursor-not-allowed border-[1.5px] border-[#3A3A3A] bg-[#171717] text-[#A3A3A3]"
               }`}
             >
@@ -492,7 +506,7 @@ export function ProductDetailClient({
       </div>
 
       {/* ================= MOBİL SABİT ALT ÇUBUK ================= */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#292929] bg-[#0A0A0A]/95 px-4 py-3 backdrop-blur lg:hidden">
+      <div data-bottom-overlay className="fixed inset-x-0 bottom-0 z-40 border-t border-[#292929] bg-[#0A0A0A]/95 px-4 py-3 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-xl items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className={`${storefrontMonoClasses} text-base font-bold text-[#F5F5F5]`}>{formatPrice(lineTotal)}</p>
@@ -503,7 +517,7 @@ export function ProductDetailClient({
             disabled={!canAddToCart}
             onClick={handleAddToCart}
             className={`${storefrontDisplayClasses} inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-[12px] px-5 text-sm font-bold ${
-              canAddToCart || justAdded ? "bg-[#D95F00] text-[#1A0D00]" : "cursor-not-allowed border-[1.5px] border-[#3A3A3A] bg-[#171717] text-[#A3A3A3]"
+              canAddToCart || justAdded ? "bg-(--store-accent) text-(--store-accent-ink)" : "cursor-not-allowed border-[1.5px] border-[#3A3A3A] bg-[#171717] text-[#A3A3A3]"
             }`}
           >
             {justAdded ? "Eklendi ✓" : canAddToCart ? "Sepete Ekle" : blockingMessage ?? "Sepete Ekle"}

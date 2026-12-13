@@ -67,7 +67,7 @@ export function CheckoutLegalConsent({
   }, [open]);
 
   const current = open && contracts ? (open === "pre" ? contracts.pre : contracts.sales) : null;
-  const linkButton = "text-[#D95F00] underline underline-offset-2 hover:text-[#F26A00]";
+  const linkButton = "text-(--store-accent-text) underline underline-offset-2 hover:text-(--store-accent-text-hover)";
 
   return (
     <div className="space-y-3 rounded-[14px] border border-[#292929] p-4 text-sm">

@@ -10,7 +10,7 @@ import {
 } from "../lib/commerce/shipping-fee.ts";
 
 /** Faz 31 — kargo ücreti kuralları. */
-const T46: ShippingFeeSettings = { shippingFee: 250, freeShippingThreshold: 2000, thresholdBasis: "before_discount", codFee: 0 };
+const T46: ShippingFeeSettings = { shippingFee: 250, freeShippingThreshold: 2000, thresholdBasis: "before_discount", codFee: 0, bankTransferDiscountPercent: 0 };
 const charge = (itemsTotal: number, discountAmount = 0, paymentMethod: string | null = "Havale-EFT", settings = T46) =>
   computeShippingCharges({ itemsTotal, discountAmount, paymentMethod, settings });
 

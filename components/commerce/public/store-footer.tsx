@@ -144,7 +144,7 @@ export function StoreFooter({
             className="group inline-flex items-center gap-1.5 transition-colors hover:text-[#F5F5F5]"
           >
             <span>
-              Web sitesi <span className="underline-offset-2 group-hover:text-[#D95F00] group-hover:underline">MB Digital Boost</span> tarafından
+              Web sitesi <span className="underline-offset-2 group-hover:text-(--store-accent-text) group-hover:underline">MB Digital Boost</span> tarafından
               geliştirilmiştir.
             </span>
             <Image

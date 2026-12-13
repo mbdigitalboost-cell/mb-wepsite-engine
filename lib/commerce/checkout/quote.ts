@@ -9,8 +9,9 @@ import { discountErrorMessage, type DiscountResolution, type ResolvedDiscount } 
  * ile AYNI quote'tan türetilir.
  *
  * Sıra: Ürünler → İndirim → Kargo (Faz 31: eşik varsayılan olarak indirim
- * ÖNCESİ tutara bakar, yani indirim kargoyu ücretli yapmaz) → Kapıda ödeme
- * ücreti → Toplam.
+ * ÖNCESİ tutara bakar, yani indirim kargoyu ücretli yapmaz) → Havale/EFT
+ * indirimi (Vitrin V2: indirim sonrası ürün tutarına, kargo hariç) → Kapıda
+ * ödeme ücreti → Toplam.
  */
 
 export interface CheckoutQuote {
@@ -44,6 +45,8 @@ export function orderAmountsFromQuote(quote: CheckoutQuote) {
     applied_discount_id: quote.discount?.id ?? null,
     shipping_fee: quote.charges.shippingFee,
     cod_fee: quote.charges.codFee,
+    payment_discount_amount: quote.charges.paymentDiscount,
+    payment_discount_percent: quote.charges.paymentDiscountPercent,
   };
 }
 
@@ -55,6 +58,8 @@ export interface CheckoutPreview {
     /** Kod girildiyse kodun kendisi; hesaba tanımlı otomatik indirimde null. */
     code: string | null;
     source: "code" | "auto";
+    /** Vitrin V2 — üyeliğin ilk siparişine hoş geldin indirimi. */
+    welcome: boolean;
     valueType: "percentage" | "fixed";
     value: number;
   } | null;
@@ -62,6 +67,9 @@ export interface CheckoutPreview {
   freeShipping: boolean;
   amountToFreeShipping: number | null;
   codFee: number;
+  /** Vitrin V2 — Havale/EFT indirimi (TL; yoksa 0) ve yüzdesi (yoksa null). */
+  paymentDiscount: number;
+  paymentDiscountPercent: number | null;
   total: number;
 }
 
@@ -73,6 +81,7 @@ export function previewFromQuote(quote: CheckoutQuote): CheckoutPreview {
           amount: quote.discount.amount,
           code: quote.discount.code,
           source: quote.discount.discountType === "code" ? "code" : "auto",
+          welcome: quote.discount.isWelcome,
           valueType: quote.discount.valueType,
           value: quote.discount.value,
         }
@@ -81,6 +90,8 @@ export function previewFromQuote(quote: CheckoutQuote): CheckoutPreview {
     freeShipping: quote.charges.freeShipping,
     amountToFreeShipping: quote.charges.amountToFreeShipping,
     codFee: quote.charges.codFee,
+    paymentDiscount: quote.charges.paymentDiscount,
+    paymentDiscountPercent: quote.charges.paymentDiscountPercent,
     total: quote.charges.grandTotal,
   };
 }

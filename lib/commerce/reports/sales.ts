@@ -177,6 +177,8 @@ export interface ReportOrderRow {
   /** Faz 31 (eski RPC satırlarında yok → 0). */
   shipping_fee?: number;
   cod_fee?: number;
+  /** Vitrin V2 — Havale/EFT indirimi (RPC'de yok; loadReportRows ayrı okur → yoksa 0). */
+  payment_discount_amount?: number;
 }
 
 export type OrderClass = "counted" | "cancelled" | "awaiting_card_payment";
@@ -212,7 +214,7 @@ export const METRIC_DEFINITIONS: Record<keyof Omit<SalesMetrics, "awaitingCardCo
   shippingIncome: "Sayılan siparişlerde müşteriden alınan kargo ücreti (net satışa dahil değil).",
   codFeeIncome: "Sayılan siparişlerde alınan kapıda ödeme ek ücreti (net satışa dahil değil).",
   gross: "Sayılan siparişlerin kalem + ek ürün tutarı, indirim öncesi (orders.subtotal).",
-  discount: "Sayılan siparişlere uygulanan indirimlerin toplamı.",
+  discount: "Sayılan siparişlere uygulanan indirimlerin toplamı (kod/üyelik indirimi + Havale/EFT indirimi).",
   refunds: "Sayılan siparişlerde tamamlanmış (ödemesi iade edilmiş) iade tutarları.",
   net: "Brüt − indirim − tamamlanmış iadeler (ürün bazlı; kargo ve kapıda ödeme ücreti dahil değil).",
   orderCount: "İptal edilmemiş, kart ödemesi bekleyen olmayan, test olmayan siparişler.",
@@ -239,7 +241,7 @@ export function computeSalesMetrics(rows: ReportOrderRow[]): SalesMetrics {
   for (const row of rows) {
     const cls = classifyOrder(row);
     const subtotal = k(row.subtotal);
-    const disc = Math.min(k(row.discount_amount), subtotal);
+    const disc = Math.min(k(row.discount_amount) + k(row.payment_discount_amount ?? 0), subtotal);
     if (cls === "cancelled") {
       cancelledCount += 1;
       cancelledAmount += subtotal - disc;

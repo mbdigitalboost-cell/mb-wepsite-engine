@@ -1,5 +1,6 @@
 "use client";
 
+import { storefrontSelectOptionClasses } from "@/lib/utils/storefront-input-classes";
 import { useActionState, useState } from "react";
 import { initialReturnRequestFormState, type ReturnRequestFormState } from "./form-state";
 
@@ -19,7 +20,7 @@ const REASONS: Array<{ value: string; label: string }> = [
 ];
 
 const inputClasses =
-  "mt-1 w-full rounded-md border border-[#292929] bg-[#0A0A0A] px-3 py-2 text-sm text-[#F5F5F5] placeholder:text-[#525252] focus:border-[#D95F00] focus:outline-none";
+  "mt-1 w-full rounded-md border border-[#292929] bg-[#0A0A0A] px-3 py-2 text-sm text-[#F5F5F5] placeholder:text-[#525252] focus:border-(--store-accent-text) focus:outline-none";
 
 /**
  * Faz 30 — iptal ya da iade talep formu. İptal: tüm sipariş (kalem seçimi
@@ -46,7 +47,7 @@ export function ReturnRequestForm({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex h-10 items-center rounded-lg border border-[#292929] px-4 text-sm font-semibold text-[#F5F5F5] hover:border-[#D95F00]"
+        className="inline-flex h-10 items-center rounded-lg border border-[#292929] px-4 text-sm font-semibold text-[#F5F5F5] hover:border-(--store-accent-text)"
       >
         {kind === "cancel" ? "Siparişi iptal et" : "İade talebi oluştur"}
       </button>
@@ -72,7 +73,7 @@ export function ReturnRequestForm({
                 name={`qty:${line.id}`}
                 defaultValue="0"
                 disabled={line.personalized || line.remaining < 1}
-                className="h-9 rounded-md border border-[#292929] bg-[#0A0A0A] px-2 text-sm text-[#F5F5F5] disabled:opacity-40"
+                className={`h-9 rounded-md border border-[#292929] bg-[#0A0A0A] px-2 text-sm text-[#F5F5F5] disabled:opacity-40 ${storefrontSelectOptionClasses}`}
                 aria-label={`${line.label} iade adedi`}
               >
                 {Array.from({ length: line.remaining + 1 }, (_, quantity) => (
@@ -88,7 +89,7 @@ export function ReturnRequestForm({
 
       <label className="block text-xs text-[#A3A3A3]">
         Neden
-        <select name="reason" defaultValue={kind === "cancel" ? "changed_mind" : ""} required className={inputClasses}>
+        <select name="reason" defaultValue={kind === "cancel" ? "changed_mind" : ""} required className={`${inputClasses} ${storefrontSelectOptionClasses}`}>
           {kind === "return" ? (
             <option value="" disabled>
               Seçin
@@ -127,7 +128,7 @@ export function ReturnRequestForm({
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex h-10 items-center rounded-lg bg-[#D95F00] px-4 text-sm font-semibold text-white hover:bg-[#B34C00] disabled:opacity-60"
+          className="inline-flex h-10 items-center rounded-lg bg-(--store-accent) px-4 text-sm font-semibold text-white hover:bg-(--store-accent-hover) disabled:opacity-60"
         >
           {pending ? "Gönderiliyor…" : "Talebi gönder"}
         </button>

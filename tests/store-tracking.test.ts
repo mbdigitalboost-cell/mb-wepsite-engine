@@ -109,7 +109,7 @@ test("cookie policy third-party section reflects the real settings, no placehold
     storeName: "Taktikalp46",
     siteUrl: "https://www.t46store.com",
     seller: null,
-    shipping: { shippingFee: 250, freeShippingThreshold: 2000, thresholdBasis: "before_discount", codFee: 0 },
+    shipping: { shippingFee: 250, freeShippingThreshold: 2000, thresholdBasis: "before_discount", codFee: 0, bankTransferDiscountPercent: 0 },
     returns: { enabled: true, windowDays: 14, carrierName: null, code: null, instructions: null, address: null },
     paymentMethods: ["Kapıda Nakit"],
     cardPaymentEnabled: false,

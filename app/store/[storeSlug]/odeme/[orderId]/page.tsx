@@ -21,6 +21,8 @@ import { IyzicoApiError, IyzicoSignatureError } from "@/lib/integrations/iyzico"
 import { PAYMENT_METHODS } from "@/lib/validation/order";
 import { IyzicoCheckoutEmbed } from "./iyzico-checkout-embed";
 import { switchPaymentMethodAction } from "./actions";
+import { computeShippingCharges } from "@/lib/commerce/shipping-fee";
+import { getShippingFeeSettings } from "@/lib/commerce/public/shipping-fee-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -104,6 +106,26 @@ export default async function StoreCardPaymentPage({
   }
 
   const switchAction = switchPaymentMethodAction.bind(null, storeSlug, orderId);
+  // Vitrin V2 — her alternatif yöntemin toplamı (kapıda ödeme bedeli / Havale indirimi) seçimden önce gösterilir.
+  const feeSettings = await getShippingFeeSettings(store.id);
+  const altTotals = Object.fromEntries(
+    PAYMENT_METHODS.map((method) => {
+      const charges = computeShippingCharges({
+        itemsTotal: Number(order.subtotal),
+        discountAmount: Number(order.discount_amount ?? 0),
+        paymentMethod: method,
+        settings: feeSettings,
+      });
+      const total = Math.round((charges.grandTotal - charges.shippingFee + Number(order.shipping_fee ?? 0)) * 100) / 100;
+      const note =
+        charges.codFee > 0
+          ? `+${formatPrice(charges.codFee)} kapıda ödeme hizmet bedeli`
+          : charges.paymentDiscount > 0
+            ? `−%${(charges.paymentDiscountPercent ?? 0).toLocaleString("tr-TR")} (−${formatPrice(charges.paymentDiscount)}) indirim`
+            : null;
+      return [method, { total, note }];
+    }),
+  ) as Record<(typeof PAYMENT_METHODS)[number], { total: number; note: string | null }>;
   const showFailure = sp.hata !== undefined;
 
   return (
@@ -114,7 +136,7 @@ export default async function StoreCardPaymentPage({
             <h1 className={`${storefrontDisplayClasses} text-2xl font-bold tracking-tight text-[#F5F5F5]`}>Kart ile Ödeme</h1>
             <p className="mt-1 text-sm text-[#A3A3A3]">
               Sipariş <span className={`${storefrontMonoClasses} text-[#F5F5F5]`}>#{order.order_number}</span> · Ödenecek tutar{" "}
-              <span className={`${storefrontMonoClasses} font-semibold text-[#D95F00]`}>{formatPrice(total)}</span>
+              <span className={`${storefrontMonoClasses} font-semibold text-(--store-accent-text)`}>{formatPrice(total)}</span>
             </p>
           </div>
           <p className="flex items-center gap-1.5 text-xs text-[#A3A3A3]">
@@ -180,22 +202,26 @@ export default async function StoreCardPaymentPage({
               <hr className="my-3 border-[#292929]" />
               <div className="flex items-center justify-between">
                 <span className={`${storefrontMonoClasses} text-sm font-semibold text-[#F5F5F5]`}>Genel Toplam</span>
-                <span className={`${storefrontMonoClasses} text-xl font-semibold text-[#D95F00]`}>{formatPrice(total)}</span>
+                <span className={`${storefrontMonoClasses} text-xl font-semibold text-(--store-accent-text)`}>{formatPrice(total)}</span>
               </div>
             </div>
 
             {/* Başka yöntem seç — aynı sipariş, ikinci sipariş açılmaz (switchPaymentMethodAction). */}
             <form action={switchAction} className="rounded-[14px] border border-[#292929] bg-[#171717] p-5">
               <p className="text-sm font-medium text-[#F5F5F5]">Kart yerine başka yöntemle devam et</p>
-              <p className="mt-1 text-xs text-[#A3A3A3]">Siparişiniz aynı kalır; yalnızca ödeme yöntemi değişir.</p>
+              <p className="mt-1 text-xs text-[#A3A3A3]">Siparişiniz aynı kalır; ödeme yöntemi ve yönteme bağlı ücret/indirim değişir.</p>
               <div className="mt-3 space-y-2">
                 {PAYMENT_METHODS.map((method, index) => {
                   const Icon = ALT_METHOD_ICONS[method];
                   return (
-                    <label key={method} className="flex items-center gap-3 rounded-[10px] border border-[#3A3A3A] p-3 text-sm text-[#F5F5F5] hover:border-[#D95F00]/60">
+                    <label key={method} className="flex items-center gap-3 rounded-[10px] border border-[#3A3A3A] p-3 text-sm text-[#F5F5F5] hover:border-(--store-accent-text)/60">
                       <input type="radio" name="paymentMethod" value={method} defaultChecked={index === 0} className={storefrontRadioClasses} />
                       <Icon size={16} className="text-[#A3A3A3]" aria-hidden="true" />
-                      {method}
+                      <span className="flex-1">
+                        <span className="block">{method}</span>
+                        {altTotals[method].note ? <span className="block text-xs text-[#A3A3A3]">{altTotals[method].note}</span> : null}
+                      </span>
+                      <span className={`${storefrontMonoClasses} text-xs text-[#A3A3A3]`}>{formatPrice(altTotals[method].total)}</span>
                     </label>
                   );
                 })}

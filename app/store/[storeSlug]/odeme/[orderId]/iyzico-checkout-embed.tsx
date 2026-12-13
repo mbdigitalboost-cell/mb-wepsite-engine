@@ -51,7 +51,7 @@ export function IyzicoCheckoutEmbed({ checkoutFormContent, paymentPageUrl }: { c
       {showFallback && paymentPageUrl ? (
         <p className="mt-4 text-sm text-[#A3A3A3]">
           Ödeme formu yüklenemedi.{" "}
-          <a href={paymentPageUrl} className="text-[#D95F00] underline-offset-2 hover:underline">
+          <a href={paymentPageUrl} className="text-(--store-accent-text) underline-offset-2 hover:underline">
             iyzico ödeme sayfasında devam et →
           </a>
         </p>

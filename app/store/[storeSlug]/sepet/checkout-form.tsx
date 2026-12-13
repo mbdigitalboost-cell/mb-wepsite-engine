@@ -2,7 +2,14 @@
 
 import { BankTransferBox } from "@/components/commerce/public/bank-transfer-box";
 import type { BankTransferDetails } from "@/lib/commerce/payments/bank-transfer";
-import { computeShippingCharges, type ShippingFeeSettings } from "@/lib/commerce/shipping-fee";
+import {
+  bankTransferDiscountPercent,
+  bankTransferPrice,
+  computeShippingCharges,
+  isBankTransferMethod,
+  isCashOnDeliveryMethod,
+  type ShippingFeeSettings,
+} from "@/lib/commerce/shipping-fee";
 import type { CheckoutPreview } from "@/lib/commerce/checkout/quote";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Banknote, CreditCard, Landmark, Info, X } from "lucide-react";
@@ -48,6 +55,9 @@ export interface CompletedOrderSummary {
   /** Faz 31 — sunucunun kaydettiği ücretler ve toplam (eski siparişlerde yok). */
   shippingFee?: number;
   codFee?: number;
+  /** Vitrin V2 — Havale/EFT indirimi (yoksa 0/undefined) ve yüzdesi. */
+  paymentDiscount?: number;
+  paymentDiscountPercent?: number | null;
   total?: number;
   /** Faz 33 — kabul edilen sözleşme anlık görüntüsünün adresi. */
   contractUrl?: string | null;
@@ -108,7 +118,7 @@ function OrderCodeCopyButton({ orderNumber }: { orderNumber: number }) {
           })
           .catch(() => {});
       }}
-      className="shrink-0 text-xs font-medium text-[#D95F00] underline-offset-2 hover:text-[#F26A00] hover:underline"
+      className="shrink-0 text-xs font-medium text-(--store-accent-text) underline-offset-2 hover:text-(--store-accent-text-hover) hover:underline"
     >
       {copied ? "Kopyalandı ✓" : "Kodu Kopyala"}
     </button>
@@ -429,7 +439,7 @@ export function CheckoutForm({
         <p className="mt-2 text-sm text-[#A3A3A3]">
           Siparişiniz <span className={`${storefrontMonoClasses} text-[#F5F5F5]`}>#{state.orderNumber}</span> oluşturuldu; kart
           ödemesi iyzico güvenli ödeme sayfasında alınacak.{" "}
-          <a href={state.paymentRedirectUrl} className="text-[#D95F00] underline-offset-2 hover:underline">
+          <a href={state.paymentRedirectUrl} className="text-(--store-accent-text) underline-offset-2 hover:underline">
             Yönlenmediyseniz tıklayın.
           </a>
         </p>
@@ -451,6 +461,8 @@ export function CheckoutForm({
           paidByCard: false,
           shippingFee: state.shippingFee ?? undefined,
           codFee: state.codFee ?? undefined,
+          paymentDiscount: state.paymentDiscount ?? undefined,
+          paymentDiscountPercent: state.paymentDiscountPercent ?? null,
           total: state.total ?? undefined,
           contractUrl: state.contractUrl ?? null,
           orderId: state.orderId ?? null,
@@ -474,8 +486,8 @@ export function CheckoutForm({
           site geneli tasarım sisteminin "kısa teknik etiketler mono"
           kuralı, sipariş kodu da tam olarak bu sınıfa giriyor.
         */}
-        <div className="mt-3 rounded-[14px] border border-[#D95F00]/40 bg-[#D95F00]/10 p-3">
-          <p className={`${storefrontDisplayClasses} text-xs font-semibold text-[#D95F00]`}>Sipariş Kodunuz</p>
+        <div className="mt-3 rounded-[14px] border border-(--store-accent-text)/40 bg-(--store-accent-soft) p-3">
+          <p className={`${storefrontDisplayClasses} text-xs font-semibold text-(--store-accent-text)`}>Sipariş Kodunuz</p>
           <div className="mt-1.5 flex items-center justify-between gap-3">
             <span className={`${storefrontMonoClasses} text-2xl font-bold text-[#F5F5F5]`}>#{successSummary.orderNumber}</span>
             <OrderCodeCopyButton orderNumber={successSummary.orderNumber} />
@@ -500,6 +512,12 @@ export function CheckoutForm({
               <dt>Kargo</dt>
               <dd className={storefrontMonoClasses}>{successSummary.shippingFee ? formatPrice(successSummary.shippingFee) : "Ücretsiz"}</dd>
             </div>
+            {successSummary.paymentDiscount ? (
+              <div className="flex justify-between text-emerald-400">
+                <dt>Havale/EFT indirimi{successSummary.paymentDiscountPercent ? ` (%${successSummary.paymentDiscountPercent.toLocaleString("tr-TR")})` : ""}</dt>
+                <dd className={storefrontMonoClasses}>−{formatPrice(successSummary.paymentDiscount)}</dd>
+              </div>
+            ) : null}
             {successSummary.codFee ? (
               <div className="flex justify-between">
                 <dt>Kapıda ödeme ücreti</dt>
@@ -520,7 +538,7 @@ export function CheckoutForm({
         {/* Faz 33 — onaylanan Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi (saklayıp yazdırabilmesi için). */}
         {successSummary.contractUrl ? (
           <p className="mt-3 text-sm">
-            <a href={successSummary.contractUrl} target="_blank" rel="noopener" className="text-[#D95F00] underline underline-offset-2 hover:text-[#F26A00]">
+            <a href={successSummary.contractUrl} target="_blank" rel="noopener" className="text-(--store-accent-text) underline underline-offset-2 hover:text-(--store-accent-text-hover)">
               Onayladığınız sözleşmeyi görüntüle / yazdır
             </a>
           </p>
@@ -582,6 +600,22 @@ export function CheckoutForm({
   const localSubtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
   const localCharges = computeShippingCharges({ itemsTotal: localSubtotal, discountAmount: 0, paymentMethod, settings: shippingSettings });
   const summary = preview;
+  // Vitrin V2 — yöntem satırlarındaki ücret/indirim notu. Havale tutarı, müşteri
+  // indirimi sonrası ürün tutarından (kargo hariç) aynı formülle hesaplanır;
+  // kesin tutarı yine sunucu özeti verir.
+  const transferPercent = bankTransferAvailable ? bankTransferDiscountPercent(shippingSettings) : 0;
+  const transferBase = (summary?.subtotal ?? localSubtotal) - (summary?.discount?.amount ?? 0);
+  const paymentMethodNote = (method: CheckoutPaymentMethod): { kind: "fee" | "discount"; text: string } | null => {
+    if (isCashOnDeliveryMethod(method) && shippingSettings.codFee > 0) {
+      return { kind: "fee", text: `+${formatPrice(shippingSettings.codFee)} kapıda ödeme hizmet bedeli` };
+    }
+    if (isBankTransferMethod(method) && transferPercent > 0) {
+      const discounted = bankTransferPrice(transferBase, shippingSettings);
+      const amount = discounted === null ? 0 : Math.round((transferBase - discounted) * 100) / 100;
+      return { kind: "discount", text: `−%${transferPercent.toLocaleString("tr-TR")}${amount > 0 ? ` (−${formatPrice(amount)})` : ""} indirim` };
+    }
+    return null;
+  };
   const canSubmit = !isPending && !isRefreshing && !isApplyingCode && summary !== null;
 
   // Adım 1 tamamlanıp daraltıldığında gösterilen özet — sadece dolu
@@ -615,7 +649,7 @@ export function CheckoutForm({
                   item.state === "done"
                     ? "bg-[#3FA34D] text-[#06210c]"
                     : item.state === "active"
-                      ? "bg-[#D95F00] text-[#1A0D00]"
+                      ? "bg-(--store-accent) text-(--store-accent-ink)"
                       : "border-[1.5px] border-[#3A3A3A] text-[#6B6B6B]"
                 }`}
               >
@@ -637,7 +671,7 @@ export function CheckoutForm({
         {step === 1 ? (
           <div>
             <div className="flex items-center gap-2.5">
-              <span className={`${storefrontMonoClasses} flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#D95F00] text-xs font-bold text-[#1A0D00]`}>
+              <span className={`${storefrontMonoClasses} flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-(--store-accent) text-xs font-bold text-(--store-accent-ink)`}>
                 1
               </span>
               <h2 className={`${storefrontDisplayClasses} text-base font-bold text-[#F5F5F5]`}>Teslimat Bilgisi</h2>
@@ -656,7 +690,7 @@ export function CheckoutForm({
                   {savedAddresses.map((address) => (
                     <label
                       key={address.id}
-                      className="flex items-start gap-2 rounded-md border border-[#292929] p-3 text-sm hover:border-[#D95F00]"
+                      className="flex items-start gap-2 rounded-md border border-[#292929] p-3 text-sm hover:border-(--store-accent-text)"
                     >
                       <input
                         type="radio"
@@ -667,7 +701,7 @@ export function CheckoutForm({
                       />
                       <span>
                         <span className="font-medium text-[#F5F5F5]">{address.label || `${address.addressCity} adresi`}</span>
-                        {address.isDefault ? <span className="ml-2 text-xs text-[#D95F00]">Varsayılan</span> : null}
+                        {address.isDefault ? <span className="ml-2 text-xs text-(--store-accent-text)">Varsayılan</span> : null}
                         <br />
                         <span className="text-[#A3A3A3]">
                           {address.addressDistrict}, {address.addressCity}
@@ -675,7 +709,7 @@ export function CheckoutForm({
                       </span>
                     </label>
                   ))}
-                  <label className="flex items-center gap-2 rounded-md border border-[#292929] p-3 text-sm text-[#F5F5F5] hover:border-[#D95F00]">
+                  <label className="flex items-center gap-2 rounded-md border border-[#292929] p-3 text-sm text-[#F5F5F5] hover:border-(--store-accent-text)">
                     <input
                       type="radio"
                       name="savedAddressChoice"
@@ -781,7 +815,7 @@ export function CheckoutForm({
           // AYNEN korunuyor, hiçbir alan sıfırlanmıyor.
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#D95F00] text-[#D95F00]">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-(--store-accent-text) text-(--store-accent-text)">
                 <Check size={13} aria-hidden="true" />
               </span>
               <div>
@@ -792,7 +826,7 @@ export function CheckoutForm({
             <button
               type="button"
               onClick={() => setStep(1)}
-              className="text-xs font-medium text-[#D95F00] underline-offset-2 hover:text-[#F26A00] hover:underline"
+              className="text-xs font-medium text-(--store-accent-text) underline-offset-2 hover:text-(--store-accent-text-hover) hover:underline"
             >
               Değiştir
             </button>
@@ -804,7 +838,7 @@ export function CheckoutForm({
       {step === 2 ? (
         <div className="border-t border-[#292929] pt-6">
           <div className="flex items-center gap-2.5">
-            <span className={`${storefrontMonoClasses} flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#D95F00] text-xs font-bold text-[#1A0D00]`}>
+            <span className={`${storefrontMonoClasses} flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-(--store-accent) text-xs font-bold text-(--store-accent-ink)`}>
               2
             </span>
             <h2 className={`${storefrontDisplayClasses} text-base font-bold text-[#F5F5F5]`}>Ödeme Yöntemi</h2>
@@ -857,11 +891,13 @@ export function CheckoutForm({
                   // Havale bilgisi girilmemişse "IBAN sipariş sonrası gösterilir" vaadi yazılmaz.
                   const description = method === "Havale-EFT" && !bankTransferAvailable ? null : methodDescription;
                   const isSelected = paymentMethod === method;
+                  // Vitrin V2 — yöntemin ücreti / indirimi seçimden ÖNCE görünür (ek ücret sipariş öncesi açıkça bildirilir).
+                  const methodNote = paymentMethodNote(method);
                   return (
                     <label
                       key={method}
                       className={`flex items-center gap-3.5 rounded-[12px] border-[1.5px] p-4 transition-colors ${
-                        isSelected ? "border-[#D95F00] bg-[#D95F00]/[0.06]" : "border-[#3A3A3A] hover:border-[#D95F00]/60"
+                        isSelected ? "border-(--store-accent) bg-(--store-accent)/[0.06]" : "border-[#3A3A3A] hover:border-(--store-accent-text)/60"
                       }`}
                     >
                       <input
@@ -876,6 +912,11 @@ export function CheckoutForm({
                       <span className="flex-1">
                         <span className="block text-sm font-semibold text-[#F5F5F5]">{method}</span>
                         {description ? <span className="mt-0.5 block text-xs text-[#6B6B6B]">{description}</span> : null}
+                        {methodNote ? (
+                          <span className={`mt-0.5 block text-xs font-medium ${methodNote.kind === "discount" ? "text-emerald-400" : "text-[#F5F5F5]/80"}`}>
+                            {methodNote.text}
+                          </span>
+                        ) : null}
                       </span>
                     </label>
                   );
@@ -1107,8 +1148,20 @@ export function CheckoutForm({
                 </div>
                 {summary?.discount ? (
                   <div className="flex justify-between text-emerald-400">
-                    <span>{summary.discount.source === "code" ? `İndirim (${summary.discount.code})` : "Hesabınıza tanımlı indirim"}</span>
+                    <span>
+                      {summary.discount.source === "code"
+                        ? `İndirim (${summary.discount.code})`
+                        : summary.discount.welcome
+                          ? `Hoş geldin indirimi${summary.discount.valueType === "percentage" ? ` (%${summary.discount.value.toLocaleString("tr-TR")})` : ""}`
+                          : "Hesabınıza tanımlı indirim"}
+                    </span>
                     <span className={storefrontMonoClasses}>−{formatPrice(summary.discount.amount)}</span>
+                  </div>
+                ) : null}
+                {summary && summary.paymentDiscount > 0 ? (
+                  <div className="flex justify-between text-emerald-400">
+                    <span>Havale/EFT indirimi{summary.paymentDiscountPercent ? ` (%${summary.paymentDiscountPercent.toLocaleString("tr-TR")})` : ""}</span>
+                    <span className={storefrontMonoClasses}>−{formatPrice(summary.paymentDiscount)}</span>
                   </div>
                 ) : null}
                 <div className="flex justify-between">
@@ -1146,8 +1199,8 @@ export function CheckoutForm({
               kutudan AYRI — o zaten var, bu ÖNDEN bir bilgilendirme).
               Kanvasın (Odeme.dc.html) kendi metni temel alındı.
             */}
-            <div className="flex items-start gap-3 rounded-[14px] border border-[#D95F00]/30 bg-[#D95F00]/5 p-4">
-              <Info size={18} className="mt-0.5 shrink-0 text-[#D95F00]" aria-hidden="true" />
+            <div className="flex items-start gap-3 rounded-[14px] border border-(--store-accent-text)/30 bg-(--store-accent-soft) p-4">
+              <Info size={18} className="mt-0.5 shrink-0 text-(--store-accent-text)" aria-hidden="true" />
               <p className="text-xs leading-relaxed text-[#A3A3A3]">
                 Sipariş verdiğinde sana özel bir <strong className="text-[#F5F5F5]">sipariş kodu</strong> verilecek —
                 &quot;Siparişlerim&quot; bölümünden durumunu her zaman takip edebilirsin, üye olman gerekmiyor.

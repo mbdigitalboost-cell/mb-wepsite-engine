@@ -37,7 +37,7 @@ import { orderGrandTotal, type ShippingFeeSettings } from "../lib/commerce/shipp
  * composeQuote yolundan geçer.
  */
 const NOW = new Date("2026-11-16T12:00:00Z");
-const T46: ShippingFeeSettings = { shippingFee: 250, freeShippingThreshold: 2000, thresholdBasis: "before_discount", codFee: 0 };
+const T46: ShippingFeeSettings = { shippingFee: 250, freeShippingThreshold: 2000, thresholdBasis: "before_discount", codFee: 0, bankTransferDiscountPercent: 0 };
 
 type Row = DiscountRow & { store_id: string; is_active: boolean };
 const base = {
@@ -70,8 +70,8 @@ const ds: DiscountDataSource = {
   async findStoreCustomerId(storeId, userId) {
     return STORE_CUSTOMERS[`${storeId}:${userId}`] ?? null;
   },
-  async findActiveAuto(storeId, storeCustomerId) {
-    return ROWS.find((r) => r.store_id === storeId && r.discount_type === "auto" && r.store_customer_id === storeCustomerId && r.is_active) ?? null;
+  async listActiveAuto(storeId, storeCustomerId) {
+    return ROWS.filter((r) => r.store_id === storeId && r.discount_type === "auto" && r.store_customer_id === storeCustomerId && r.is_active);
   },
   async countUsage(id) {
     return USAGE[id] ?? 0;

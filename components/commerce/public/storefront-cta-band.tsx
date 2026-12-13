@@ -16,17 +16,10 @@ import { StoreContainer } from "@/components/commerce/public/store-container";
  * (store_profiles.social_links.instagram) kendi çözüyor, çağıran sayfalar
  * sadece storeId/storeSlug veriyor.
  *
- * RENK — sitede turuncunun İLK KEZ küçük bir vurgu değil, büyük bir blok
- * olarak kullanıldığı yer (görevin kendi talimatı): #B34C00→#D95F00 gradient
- * zemin (Faz 12 devamı — parlak #F26A00 ucu "çok göz alıcı" bulunduğu için
- * daha koyu/yumuşak bir tonla değiştirildi; marka turuncusu #D95F00 korundu,
- * SADECE parlak uç yumuşadı), üstünde koyu (#0A0A0A) metin. Kontrast kontrol
- * edildi (WCAG): #0A0A0A üzerine en koyu köşe (#B34C00) ~3.7:1 — büyük/kalın
- * başlık (h2) için AA eşiğini (3:1) rahatça geçiyor; küçük gövde metni
- * (subtext) için AA'nın (4.5:1) hemen altında ama 135deg gradient'in en koyu
- * ucu sadece bir köşede — ortalanmış metin pratikte daha açık bir tonun
- * üzerinde oturuyor. Bu marjı biraz daha güvenli tarafa çekmek için subtext
- * artık /80 opaklık DEĞİL, tam #0A0A0A (aşağıda).
+ * RENK (Vitrin V2) — zemin gradyanı, metin ve buton rengi mağaza temasının
+ * --store-cta-* token'larından gelir (lib/commerce/public/store-theme.ts).
+ * Varsayılan tema: turuncu gradyan + koyu metin; kendi teması olan mağaza
+ * (ör. bordo gradyan + beyaz metin, siyah buton + beyaz yazı) bunu ezer.
  *
  * METİN — başlık görevin kendi verdiği örnek metin (kaldırılan "Formdan
  * Ekipmana" bölümünün doğrulanmış süreç bilgisine dayanıyor, filigranlı
@@ -52,15 +45,15 @@ export async function StorefrontCtaBand({ storeId, storeSlug }: { storeId: strin
       ? profile.socialLinks.instagram
       : null;
 
-  const ctaClassName = `${storefrontDisplayClasses} inline-flex h-12 items-center justify-center rounded-full border-2 border-[#0A0A0A] bg-[#0A0A0A] px-7 text-sm font-semibold text-[#D95F00] transition-colors hover:bg-transparent hover:text-[#0A0A0A]`;
+  const ctaClassName = `${storefrontDisplayClasses} inline-flex h-12 items-center justify-center rounded-full border-2 border-[#0A0A0A] bg-[#0A0A0A] px-7 text-sm font-semibold text-(--store-cta-button-text) transition-colors hover:bg-transparent hover:text-(--store-cta-ink)`;
 
   return (
-    <div style={{ background: "linear-gradient(135deg, #B34C00 0%, #D95F00 100%)" }}>
+    <div style={{ background: "linear-gradient(135deg, var(--store-cta-from) 0%, var(--store-cta-to) 100%)" }}>
       <StoreContainer className="flex flex-col items-center gap-4 py-14 text-center">
-        <h2 className={`${storefrontDisplayClasses} max-w-2xl text-2xl font-bold leading-tight text-[#0A0A0A] sm:text-3xl`}>
+        <h2 className={`${storefrontDisplayClasses} max-w-2xl text-2xl font-bold leading-tight text-(--store-cta-ink) sm:text-3xl`}>
           {texts.ctaBandTitle}
         </h2>
-        {texts.ctaBandSubtitle ? <p className="max-w-lg text-sm text-[#0A0A0A]">{texts.ctaBandSubtitle}</p> : null}
+        {texts.ctaBandSubtitle ? <p className="max-w-lg text-sm text-(--store-cta-ink)">{texts.ctaBandSubtitle}</p> : null}
         {instagramUrl ? (
           <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className={ctaClassName}>
             Bizi Instagram&apos;da Takip Et →

@@ -228,6 +228,13 @@ export default async function StoreOrderDetailPage({
                   <span>-{formatPrice(Number(order.discount_amount))}</span>
                 </div>
               ) : null}
+              {/* Vitrin V2 — Havale/EFT indirimi (yoksa 0 → gizli). */}
+              {Number(order.payment_discount_amount) > 0 ? (
+                <div className="flex items-center justify-between text-[#166534]">
+                  <span>Havale/EFT indirimi{order.payment_discount_percent ? ` (%${Number(order.payment_discount_percent).toLocaleString("tr-TR")})` : ""}</span>
+                  <span>-{formatPrice(Number(order.payment_discount_amount))}</span>
+                </div>
+              ) : null}
               {/* Faz 31 — sipariş anında alınan kargo / kapıda ödeme ücreti (eski siparişlerde 0 → gizli). */}
               {Number(order.shipping_fee) > 0 ? (
                 <div className="flex items-center justify-between">
