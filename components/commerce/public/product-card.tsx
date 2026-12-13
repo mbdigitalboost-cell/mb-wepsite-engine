@@ -93,12 +93,14 @@ export function ProductCard({
       </div>
 
       <div className="flex flex-1 flex-col p-3 sm:p-3.5">
-        {product.brand ? (
-          <p className={`${storefrontMonoClasses} truncate text-[10px] uppercase tracking-wider text-[#6B6B6B] sm:text-[11px]`}>{product.brand.name}</p>
-        ) : null}
+        {/* Marka satırı da her kartta yer tutar (markasız ürün kartı kısa kalmasın). */}
+        <p className={`${storefrontMonoClasses} h-4 truncate text-[10px] uppercase leading-4 tracking-wider text-[#6B6B6B] sm:text-[11px]`}>{product.brand?.name ?? "\u00a0"}</p>
         <p className="mt-1 line-clamp-2 min-h-[2.5rem] text-[13px] font-medium leading-5 text-[#F5F5F5] sm:text-sm">{product.name}</p>
         <div className="mt-auto pt-2.5">
-          {display.from ? <p className={`${storefrontMonoClasses} text-[10px] uppercase tracking-wider text-[#A3A3A3]`}>Başlangıç</p> : null}
+          {/* Satır her kartta yer tutar (yoksa görünmez) — "Başlangıç"lı ve "Başlangıç"sız kartlar eşit yükseklikte kalır. */}
+          <p className={`${storefrontMonoClasses} h-[15px] text-[10px] uppercase leading-[15px] tracking-wider text-[#A3A3A3]`} aria-hidden={!display.from}>
+            {display.from ? "Başlangıç" : "\u00a0"}
+          </p>
           <div className="flex flex-wrap items-baseline gap-x-2">
             <span className={`${storefrontMonoClasses} text-[15px] font-bold text-[#D95F00] sm:text-base`}>{formatPrice(display.price)}</span>
             {discountPercent !== null && display.compareAtPrice !== null ? (
