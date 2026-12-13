@@ -48,7 +48,7 @@ export function StoreAnnouncementBar({
   if (ANNOUNCEMENT_ITEMS.length === 0) return null;
   return (
     <div className="border-b border-[#292929] bg-black print:hidden">
-      <div className="mx-auto flex h-[34px] max-w-7xl flex-wrap items-center justify-center gap-x-3 px-4 text-center">
+      <div className="mx-auto flex min-h-[34px] max-w-7xl flex-wrap items-center justify-center gap-x-3 gap-y-0.5 px-4 py-1.5 text-center">
         {ANNOUNCEMENT_ITEMS.map((item, index) => (
           <span key={item} className={`${storefrontMonoClasses} flex items-center gap-3 text-[10.5px] uppercase text-[#A3A3A3]`}>
             {index > 0 ? <span aria-hidden="true" className="text-(--store-accent-text)">·</span> : null}
