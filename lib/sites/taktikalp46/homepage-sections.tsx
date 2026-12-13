@@ -1,16 +1,14 @@
 import { storeBase } from "@/lib/sites/store-href";
 import Link from "next/link";
 import { Truck, ShieldCheck, RotateCcw, Headphones } from "lucide-react";
-import type { PublicCategory } from "@/lib/commerce/public/categories";
 import type { PublicBrand, PublicBrandWithCount } from "@/lib/commerce/public/brands";
 import type { ListingProduct } from "@/lib/commerce/public/listing";
+import type { CategoryShelf } from "@/lib/commerce/public/category-shelves-rules";
 import type { ShippingFeeSettings } from "@/lib/commerce/shipping-fee";
-import { CATEGORY_FALLBACK_IMAGES } from "@/lib/commerce/public/category-fallback-images";
 import { storefrontDisplayClasses, storefrontMonoClasses } from "@/lib/utils/storefront-typography";
 import { StoreContainer as Container } from "@/components/commerce/public/store-container";
-import { ProductCardGrid } from "@/components/commerce/public/product-card";
+import { ProductCard, ProductCardGrid } from "@/components/commerce/public/product-card";
 import { BrandAvatar } from "@/components/commerce/public/brand-avatar";
-import { CategoryImageCard } from "@/components/commerce/public/category-image-card";
 
 /**
  * FAZ 7.3 follow-up — Taktikalp46'nın v2 ana sayfa bölümleri (hero'nun
@@ -120,43 +118,6 @@ export function SilahiniSecBridgeSection({
   );
 }
 
-/** 2. Kydex Koleksiyonu — 4 sabit slug, gerçek kategori varsa kart olarak göster (yoksa o kart atlanır). */
-const FEATURED_COLLECTION_SLUGS = ["silah-kiliflari", "bicak-kiliflari", "sarjor-kiliflari", "edc-ve-gunluk-tasima"];
-
-export function KydexCollectionSection({
-  storeSlug,
-  categories,
-  headingFont,
-}: {
-  storeSlug: string;
-  categories: PublicCategory[];
-  headingFont: string;
-}) {
-  const featured = FEATURED_COLLECTION_SLUGS.map((slug) => categories.find((c) => c.slug === slug)).filter(
-    (c): c is PublicCategory => Boolean(c),
-  );
-  if (featured.length === 0) return null;
-
-  return (
-    <div className="bg-[#0A0A0A] py-14">
-      <Container>
-        <h2 className={`${HEADING} ${headingFont} mb-6 text-[26px] text-[#F5F5F5]`}>Kydex Koleksiyonu</h2>
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {featured.map((category) => (
-            <CategoryImageCard
-              key={category.id}
-              storeSlug={storeSlug}
-              category={category}
-              headingFont={headingFont}
-              aspect="aspect-[4/3]"
-            />
-          ))}
-        </div>
-      </Container>
-    </div>
-  );
-}
-
 /** 3. Silahına Uygun Kılıfı Bul — gerçek marka listesi, ilk 3 (veya kaç tane varsa). Marka yoksa render edilmez. */
 export function BrandFinderSection({
   storeSlug,
@@ -230,38 +191,6 @@ export function FeaturedProductsSection({
   );
 }
 
-/** Vitrin V1 — "Tüm Ürünler": en yeni 8 aktif ürün + Tümünü Gör (/kategoriler). Ürün yoksa render edilmez. */
-export function AllProductsSection({
-  storeSlug,
-  products,
-  shippingSettings,
-  headingFont,
-}: {
-  storeSlug: string;
-  products: ListingProduct[];
-  shippingSettings: ShippingFeeSettings;
-  headingFont: string;
-}) {
-  if (products.length === 0) return null;
-
-  return (
-    <div className="bg-[#0A0A0A] pb-14">
-      <Container>
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <h2 className={`${HEADING} ${headingFont} text-[26px] text-[#F5F5F5]`}>Tüm Ürünler</h2>
-          <Link
-            href={`${storeBase(storeSlug)}/kategoriler`}
-            className={`${headingFont} flex items-center gap-1.5 text-xs font-semibold text-(--store-accent-text) hover:text-(--store-accent-text-hover)`}
-          >
-            Tümünü Gör →
-          </Link>
-        </div>
-        <ProductCardGrid storeSlug={storeSlug} products={products} shippingSettings={shippingSettings} />
-      </Container>
-    </div>
-  );
-}
-
 /** 6. "Güvenle Taşı." marka statement — statik. */
 export function BrandStatementSection({ headingFont }: { headingFont: string }) {
   return (
@@ -276,50 +205,70 @@ export function BrandStatementSection({ headingFont }: { headingFont: string }) 
 }
 
 /**
- * 7. Diğer Kategoriler — Kydex Koleksiyonu'na girmeyen gerçek kategoriler.
- * Hiç yoksa render edilmez.
- *
- * FAZ 7.3 follow-up — düz metin kutucukları yerine artık KydexCollectionSection
- * ile AYNI CategoryImageCard (görsel+gradient+etiket) kullanıyor; giyim/
- * canta/palaska-ve-kemer/kampanyali-urunler için CATEGORY_FALLBACK_IMAGES'taki
- * dosyalar zaten repoda (yeni dosya eklenmedi).
+ * Vitrin V2 — kategori rafları: ürünü olan her üst kategori için bir bölüm
+ * (menü sırasıyla). Başlık kategori adı; sağda "Tümünü Gör (N) →" (N = kategori
+ * + alt kategorilerdeki aktif ürün sayısı). Dolu alt kategoriler çip olarak.
+ * En fazla 4 ürün, ortak ProductCard. Masaüstü (md+) tek satır 4 sütun;
+ * mobilde yatay kaydırmalı şerit (snap, kart ≈ %75 genişlik, kaydırma çubuğu
+ * gizli) — şerit kendi içinde kayar, sayfa yatay taşmaz. Veri ve seçim kuralı
+ * ortak motorda (lib/commerce/public/category-shelves-rules.ts).
  */
-export function OtherCategoriesSection({
+export function CategoryShelvesSection({
   storeSlug,
-  categories,
+  shelves,
+  shippingSettings,
   headingFont,
 }: {
   storeSlug: string;
-  categories: PublicCategory[];
+  shelves: CategoryShelf<ListingProduct>[];
+  shippingSettings: ShippingFeeSettings;
   headingFont: string;
 }) {
-  const otherCategories = categories.filter((c) => !FEATURED_COLLECTION_SLUGS.includes(c.slug));
-  if (otherCategories.length === 0) return null;
+  if (shelves.length === 0) return null;
 
   return (
-    <div className="bg-[#111111] py-11">
-      <Container>
-        <h2 className={`${headingFont} mb-4 text-xl font-semibold uppercase tracking-wide text-[#A3A3A3]`}>
-          Taktikal Ekipman
-        </h2>
-        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
-          {otherCategories.map((category) => (
-            <CategoryImageCard
-              key={category.id}
-              storeSlug={storeSlug}
-              category={category}
-              headingFont={headingFont}
-              aspect="aspect-[4/3]"
-            />
-          ))}
-          <Link
-            href={`${storeBase(storeSlug)}/kategoriler`}
-            className="flex aspect-[4/3] items-center justify-center rounded-[14px] border border-[#292929] bg-[#171717] text-xs font-semibold text-(--store-accent-text) transition-colors hover:border-(--store-accent-text)"
-          >
-            Tümünü Gör →
-          </Link>
-        </div>
-      </Container>
+    <div className="bg-[#0A0A0A] pb-6">
+      {shelves.map((shelf) => {
+        const href = `${storeBase(storeSlug)}/kategori/${shelf.category.slug}`;
+        return (
+          <section key={shelf.category.id} aria-labelledby={`raf-${shelf.category.id}`} className="py-8">
+            <Container>
+              <div className="mb-4 flex items-end justify-between gap-4">
+                <h2 id={`raf-${shelf.category.id}`} className={`${HEADING} ${headingFont} text-[22px] text-[#F5F5F5] sm:text-[26px]`}>
+                  {shelf.category.name}
+                </h2>
+                <Link
+                  href={href}
+                  className={`${headingFont} shrink-0 text-xs font-semibold text-(--store-accent-text) hover:text-(--store-accent-text-hover)`}
+                >
+                  Tümünü Gör ({shelf.productCount}) →
+                </Link>
+              </div>
+              {shelf.subcategories.length > 0 ? (
+                <ul className="mb-5 flex flex-wrap gap-2">
+                  {shelf.subcategories.map((sub) => (
+                    <li key={sub.id}>
+                      <Link
+                        href={`${storeBase(storeSlug)}/kategori/${sub.slug}`}
+                        className="inline-flex h-8 items-center rounded-full border border-[#292929] bg-[#171717] px-3.5 text-xs font-medium text-[#F5F5F5] transition-colors hover:border-(--store-accent-text)"
+                      >
+                        {sub.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-4 md:gap-5 md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden">
+                {shelf.products.map((product) => (
+                  <li key={product.id} className="w-[75%] shrink-0 snap-start md:w-auto">
+                    <ProductCard storeSlug={storeSlug} product={product} shippingSettings={shippingSettings} />
+                  </li>
+                ))}
+              </ul>
+            </Container>
+          </section>
+        );
+      })}
     </div>
   );
 }

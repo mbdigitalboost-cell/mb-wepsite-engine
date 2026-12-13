@@ -5,11 +5,9 @@ import { StoreContainer as Container } from "@/components/commerce/public/store-
 import type { StorefrontHomeProps } from "@/lib/commerce/public/storefront-showcase-types";
 import {
   SilahiniSecBridgeSection,
-  KydexCollectionSection,
   FeaturedProductsSection,
-  AllProductsSection,
+  CategoryShelvesSection,
   BrandStatementSection,
-  OtherCategoriesSection,
   TrustBadgesSection,
   InstagramSection,
 } from "@/lib/sites/taktikalp46/homepage-sections";
@@ -32,23 +30,21 @@ import {
  * - İstatistik şeridi BİLEREK yok (uydurma sayı yasağı).
  * - Güven şeridi hero'nun hemen altında (tasarım kanvasındaki konumu).
  * - Bölüm sırası (Vitrin V2): öne çıkan ürünler → Silahını Seç köprüsü →
- *   Kydex koleksiyonu → tüm ürünler (öne çıkanlar hariç) → marka cümlesi →
- *   diğer kategoriler → Instagram. "Neden Kydex?" kaldırıldı.
+ *   kategori rafları → marka cümlesi → Instagram. "Neden Kydex?", Kydex
+ *   koleksiyonu, Tüm Ürünler ve Taktikal Ekipman ızgaraları kaldırıldı.
  *   Verisi olmayan bölüm kendi içinde null döner; Instagram, profilde adres
  *   yoksa hiç çağrılmaz (linksiz render edilmeyi desteklemez).
  */
 export function StorefrontHome({
   storeSlug,
   brands,
-  topLevelCategories,
   featuredProducts,
-  latestProducts,
+  categoryShelves,
   shippingSettings,
   instagramUrl,
   freeShippingClaim,
   returnsEnabled,
 }: StorefrontHomeProps) {
-  const featuredIds = new Set(featuredProducts.map((product) => product.id));
   return (
     <>
       <section className="relative isolate overflow-hidden bg-neutral-950">
@@ -125,11 +121,9 @@ export function StorefrontHome({
         {/* Vitrin V2 — "Neden Kydex?" kaldırıldı; Öne Çıkan Ürünler güven şeridinin hemen altında. */}
         <FeaturedProductsSection storeSlug={storeSlug} products={featuredProducts} shippingSettings={shippingSettings} headingFont={storefrontDisplayClasses} />
         <SilahiniSecBridgeSection storeSlug={storeSlug} brands={brands} headingFont={storefrontDisplayClasses} />
-        <KydexCollectionSection storeSlug={storeSlug} categories={topLevelCategories} headingFont={storefrontDisplayClasses} />
-        {/* Aynı ürün iki listede görünmesin: Tüm Ürünler öne çıkanları tekrar etmez. */}
-        <AllProductsSection storeSlug={storeSlug} products={latestProducts.filter((product) => !featuredIds.has(product.id))} shippingSettings={shippingSettings} headingFont={storefrontDisplayClasses} />
+        {/* Vitrin V2 — kategori rafları; "Kydex Koleksiyonu", "Tüm Ürünler" ve "Taktikal Ekipman" kart ızgaraları kaldırıldı. */}
+        <CategoryShelvesSection storeSlug={storeSlug} shelves={categoryShelves} shippingSettings={shippingSettings} headingFont={storefrontDisplayClasses} />
         <BrandStatementSection headingFont={storefrontDisplayClasses} />
-        <OtherCategoriesSection storeSlug={storeSlug} categories={topLevelCategories} headingFont={storefrontDisplayClasses} />
         {instagramUrl ? <InstagramSection instagramUrl={instagramUrl} headingFont={storefrontDisplayClasses} /> : null}
       </div>
     </>
