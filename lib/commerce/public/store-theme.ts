@@ -14,6 +14,7 @@ import type { CSSProperties } from "react";
  *  - accentHover: buton hover zemini
  *  - accentText: koyu zemin üstündeki vurgulu metin (fiyat, bağlantı, küçük vurgu) ve kenarlıklar
  *  - accentTextHover: vurgulu metnin hover tonu
+ *  - accentTextSmall: küçük (≤13px), tıklanmayan vurgu etiketleri (koyu tonlu temada okunur kalsın diye ayrı)
  *  - accentInk: accent zemin üstündeki metin
  *  - accentSoft: hafif vurgulu zemin (bilgi kutusu, seçili satır)
  *  - ctaFrom/ctaTo: CTA bandı gradyanı; ctaInk: bant metni; ctaButtonText: banttaki siyah butonun metni
@@ -23,6 +24,7 @@ export interface StoreTheme {
   accentHover: string;
   accentText: string;
   accentTextHover: string;
+  accentTextSmall: string;
   accentInk: string;
   accentSoft: string;
   ctaFrom: string;
@@ -39,6 +41,7 @@ export function storeThemeStyle(theme: StoreTheme | null | undefined): CSSProper
     "--store-accent-hover": theme.accentHover,
     "--store-accent-text": theme.accentText,
     "--store-accent-text-hover": theme.accentTextHover,
+    "--store-accent-text-small": theme.accentTextSmall,
     "--store-accent-ink": theme.accentInk,
     "--store-accent-soft": theme.accentSoft,
     "--store-cta-from": theme.ctaFrom,

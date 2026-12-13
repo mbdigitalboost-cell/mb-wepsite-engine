@@ -11,7 +11,7 @@ export function StoreNotFoundContent({ storeBasePath }: { storeBasePath: string 
   return (
     <main className="flex min-h-[60vh] flex-1 items-center bg-[#0A0A0A]">
       <div className="mx-auto w-full max-w-xl px-4 py-20 text-center">
-        <p className="font-store-mono text-xs font-semibold tracking-[0.2em] text-(--store-accent-text) uppercase">Hata 404</p>
+        <p className="font-store-mono text-xs font-semibold tracking-[0.2em] text-(--store-accent-text-small) uppercase">Hata 404</p>
         <h1 className="font-store-display mt-4 text-3xl font-bold tracking-tight text-[#F5F5F5] sm:text-4xl">Aradığınız sayfa bulunamadı</h1>
         <p className="mt-4 text-sm text-[#A3A3A3]">Bağlantı hatalı olabilir ya da sayfa kaldırılmış olabilir.</p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">

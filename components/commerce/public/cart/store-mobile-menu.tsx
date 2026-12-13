@@ -191,7 +191,7 @@ export function StoreMobileMenu({
               >
                 <span>
                   <span className={`${storefrontDisplayClasses} block text-sm font-semibold text-(--store-accent-text)`}>Siparişlerim</span>
-                  <span className={`${storefrontMonoClasses} mt-0.5 block text-[11px] text-(--store-accent-text)/70`}>
+                  <span className={`${storefrontMonoClasses} mt-0.5 block text-[11px] text-(--store-accent-text-small)`}>
                     Üye olmadan da sipariş kodunla takip edebilirsin
                   </span>
                 </span>

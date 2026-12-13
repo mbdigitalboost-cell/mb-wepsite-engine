@@ -299,7 +299,7 @@ export function ProductDetailClient({
         {/* ================= SATIN ALMA KUTUSU ================= */}
         <div>
           {brandName ? (
-            <p className={`${storefrontMonoClasses} text-xs font-semibold uppercase tracking-[0.2em] text-(--store-accent-text)`}>{brandName}</p>
+            <p className={`${storefrontMonoClasses} text-xs font-semibold uppercase tracking-[0.2em] text-(--store-accent-text-small)`}>{brandName}</p>
           ) : null}
           <h1 className={`${storefrontDisplayClasses} mt-2 text-2xl font-bold leading-tight text-[#F5F5F5] sm:text-3xl`}>{productName}</h1>
           {shortDescription ? <p className="mt-3 text-sm leading-relaxed text-[#A3A3A3]">{shortDescription}</p> : null}

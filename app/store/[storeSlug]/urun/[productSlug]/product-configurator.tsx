@@ -169,7 +169,7 @@ export function ProductConfigurator({
           <span className={`${storefrontMonoClasses} text-base text-[#A3A3A3] line-through`}>{formatPrice(priced.baseCompareAtPrice)}</span>
         ) : null}
         {discountPercent !== null ? (
-          <span className={`${storefrontDisplayClasses} rounded-full bg-(--store-accent-soft) px-2.5 py-1 text-xs font-bold text-(--store-accent-text)`}>
+          <span className={`${storefrontDisplayClasses} rounded-full bg-(--store-accent-soft) px-2.5 py-1 text-xs font-bold text-(--store-accent-text-small)`}>
             %{discountPercent} İndirim
           </span>
         ) : null}

@@ -487,7 +487,7 @@ export function CheckoutForm({
           kuralı, sipariş kodu da tam olarak bu sınıfa giriyor.
         */}
         <div className="mt-3 rounded-[14px] border border-(--store-accent-text)/40 bg-(--store-accent-soft) p-3">
-          <p className={`${storefrontDisplayClasses} text-xs font-semibold text-(--store-accent-text)`}>Sipariş Kodunuz</p>
+          <p className={`${storefrontDisplayClasses} text-xs font-semibold text-(--store-accent-text-small)`}>Sipariş Kodunuz</p>
           <div className="mt-1.5 flex items-center justify-between gap-3">
             <span className={`${storefrontMonoClasses} text-2xl font-bold text-[#F5F5F5]`}>#{successSummary.orderNumber}</span>
             <OrderCodeCopyButton orderNumber={successSummary.orderNumber} />
@@ -701,7 +701,7 @@ export function CheckoutForm({
                       />
                       <span>
                         <span className="font-medium text-[#F5F5F5]">{address.label || `${address.addressCity} adresi`}</span>
-                        {address.isDefault ? <span className="ml-2 text-xs text-(--store-accent-text)">Varsayılan</span> : null}
+                        {address.isDefault ? <span className="ml-2 text-xs text-(--store-accent-text-small)">Varsayılan</span> : null}
                         <br />
                         <span className="text-[#A3A3A3]">
                           {address.addressDistrict}, {address.addressCity}
