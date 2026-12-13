@@ -7,8 +7,10 @@ import type { StoreTheme } from "@/lib/commerce/public/store-theme";
 export const theme: StoreTheme = {
   accent: "#800A2C",
   accentHover: "#9A0E36",
-  accentText: "#E8466B",
-  accentTextHover: "#F06B8A",
+  accentText: "#C8243A",
+  accentTextHover: "#D62B3A",
+  // Koyu kırmızı küçük metinde okunmuyor: 13px ve altı tıklanmayan vurgu etiketleri gri.
+  accentTextSmall: "#A3A3A3",
   accentInk: "#FFFFFF",
   accentSoft: "rgba(128, 10, 44, 0.18)",
   ctaFrom: "#800A2C",
