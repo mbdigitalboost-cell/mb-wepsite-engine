@@ -1,14 +1,14 @@
 import { storeBase } from "@/lib/sites/store-href";
 import Link from "next/link";
-import Image from "next/image";
-import { Truck, ShieldCheck, RotateCcw, Headphones, ImageOff, Feather, Flame, Settings2 } from "lucide-react";
+import { Truck, ShieldCheck, RotateCcw, Headphones, Feather, Flame, Settings2 } from "lucide-react";
 import type { PublicCategory } from "@/lib/commerce/public/categories";
 import type { PublicBrand, PublicBrandWithCount } from "@/lib/commerce/public/brands";
-import type { PublicProduct } from "@/lib/commerce/public/products";
+import type { ListingProduct } from "@/lib/commerce/public/listing";
+import type { ShippingFeeSettings } from "@/lib/commerce/shipping-fee";
 import { CATEGORY_FALLBACK_IMAGES } from "@/lib/commerce/public/category-fallback-images";
-import { formatPrice } from "@/lib/utils/format-price";
 import { storefrontDisplayClasses, storefrontMonoClasses } from "@/lib/utils/storefront-typography";
-import { Container } from "@/components/ui/container";
+import { StoreContainer as Container } from "@/components/commerce/public/store-container";
+import { ProductCardGrid } from "@/components/commerce/public/product-card";
 import { BrandAvatar } from "@/components/commerce/public/brand-avatar";
 import { CategoryImageCard } from "@/components/commerce/public/category-image-card";
 
@@ -255,53 +255,54 @@ export function BrandFinderSection({
 export function FeaturedProductsSection({
   storeSlug,
   products,
+  shippingSettings,
   headingFont,
 }: {
   storeSlug: string;
-  products: (PublicProduct & { imageUrl: string | null })[];
+  products: ListingProduct[];
+  shippingSettings: ShippingFeeSettings;
+  headingFont: string;
+}) {
+  if (products.length === 0) return null;
+
+  // Vitrin V1 — ortak ProductCard (kartın tamamı bağlantı; ayrı "İncele" butonu kaldırıldı).
+  return (
+    <div className="bg-[#0A0A0A] py-14">
+      <Container>
+        <h2 className={`${HEADING} ${headingFont} mb-6 text-[26px] text-[#F5F5F5]`}>Öne Çıkan Kydex Ürünler</h2>
+        <ProductCardGrid storeSlug={storeSlug} products={products} shippingSettings={shippingSettings} />
+      </Container>
+    </div>
+  );
+}
+
+/** Vitrin V1 — "Tüm Ürünler": en yeni 8 aktif ürün + Tümünü Gör (/kategoriler). Ürün yoksa render edilmez. */
+export function AllProductsSection({
+  storeSlug,
+  products,
+  shippingSettings,
+  headingFont,
+}: {
+  storeSlug: string;
+  products: ListingProduct[];
+  shippingSettings: ShippingFeeSettings;
   headingFont: string;
 }) {
   if (products.length === 0) return null;
 
   return (
-    <div className="bg-[#0A0A0A] py-14">
+    <div className="bg-[#0A0A0A] pb-14">
       <Container>
-        <h2 className={`${HEADING} ${headingFont} mb-6 text-[26px] text-[#F5F5F5]`}>Öne Çıkan Kydex Ürünler</h2>
-        <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
-          {products.map((product) => (
-            <Link
-              key={product.id}
-              href={`${storeBase(storeSlug)}/urun/${product.slug}`}
-              className="group block overflow-hidden rounded-[14px] border border-[#292929] bg-[#171717] transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-lg"
-            >
-              <div className="relative h-[170px] bg-[#1D1D1B]">
-                {product.imageUrl ? (
-                  <Image
-                    src={product.imageUrl}
-                    alt={product.name}
-                    fill
-                    unoptimized
-                    sizes="(min-width: 1024px) 25vw, 50vw"
-                    className="object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="flex h-full items-center justify-center">
-                    <ImageOff size={28} strokeWidth={1.5} className="text-[#4A4A46]" aria-hidden="true" />
-                  </div>
-                )}
-              </div>
-              <div className="p-3.5">
-                <div className="text-[13px] font-semibold text-[#F5F5F5]">{product.name}</div>
-                <div className={`${storefrontMonoClasses} mt-2 text-[15px] font-bold text-[#D95F00]`}>
-                  {formatPrice(product.display.price)} {product.display.from ? <span className="text-[10px] font-normal text-[#A3A3A3]">seçeneğe göre değişir</span> : null}
-                </div>
-                <div className="mt-2.5 rounded-full border-[1.5px] border-[#3A3A3A] py-2 text-center text-xs font-medium text-[#F5F5F5] transition-colors group-hover:border-[#D95F00]">
-                  İncele
-                </div>
-              </div>
-            </Link>
-          ))}
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <h2 className={`${HEADING} ${headingFont} text-[26px] text-[#F5F5F5]`}>Tüm Ürünler</h2>
+          <Link
+            href={`${storeBase(storeSlug)}/kategoriler`}
+            className={`${headingFont} flex items-center gap-1.5 text-xs font-semibold text-[#D95F00] hover:text-[#F26A00]`}
+          >
+            Tümünü Gör →
+          </Link>
         </div>
+        <ProductCardGrid storeSlug={storeSlug} products={products} shippingSettings={shippingSettings} />
       </Container>
     </div>
   );

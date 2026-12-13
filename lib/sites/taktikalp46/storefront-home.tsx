@@ -2,13 +2,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { storeBase } from "@/lib/sites/store-href";
 import { storefrontDisplayClasses } from "@/lib/utils/storefront-typography";
-import { Container } from "@/components/ui/container";
+import { StoreContainer as Container } from "@/components/commerce/public/store-container";
 import type { StorefrontHomeProps } from "@/lib/commerce/public/storefront-showcase-types";
 import {
   WhyKydexSection,
   SilahiniSecBridgeSection,
   KydexCollectionSection,
   FeaturedProductsSection,
+  AllProductsSection,
   BrandStatementSection,
   OtherCategoriesSection,
   TrustBadgesSection,
@@ -42,6 +43,8 @@ export function StorefrontHome({
   brands,
   topLevelCategories,
   featuredProducts,
+  latestProducts,
+  shippingSettings,
   instagramUrl,
   freeShippingClaim,
   returnsEnabled,
@@ -109,7 +112,8 @@ export function StorefrontHome({
         <WhyKydexSection headingFont={storefrontDisplayClasses} />
         <SilahiniSecBridgeSection storeSlug={storeSlug} brands={brands} headingFont={storefrontDisplayClasses} />
         <KydexCollectionSection storeSlug={storeSlug} categories={topLevelCategories} headingFont={storefrontDisplayClasses} />
-        <FeaturedProductsSection storeSlug={storeSlug} products={featuredProducts} headingFont={storefrontDisplayClasses} />
+        <FeaturedProductsSection storeSlug={storeSlug} products={featuredProducts} shippingSettings={shippingSettings} headingFont={storefrontDisplayClasses} />
+        <AllProductsSection storeSlug={storeSlug} products={latestProducts} shippingSettings={shippingSettings} headingFont={storefrontDisplayClasses} />
         <BrandStatementSection headingFont={storefrontDisplayClasses} />
         <OtherCategoriesSection storeSlug={storeSlug} categories={topLevelCategories} headingFont={storefrontDisplayClasses} />
         {instagramUrl ? <InstagramSection instagramUrl={instagramUrl} headingFont={storefrontDisplayClasses} /> : null}
