@@ -1,6 +1,6 @@
 import { storeBase } from "@/lib/sites/store-href";
 import Link from "next/link";
-import { Truck, ShieldCheck, RotateCcw, Headphones, Feather, Flame, Settings2 } from "lucide-react";
+import { Truck, ShieldCheck, RotateCcw, Headphones } from "lucide-react";
 import type { PublicCategory } from "@/lib/commerce/public/categories";
 import type { PublicBrand, PublicBrandWithCount } from "@/lib/commerce/public/brands";
 import type { ListingProduct } from "@/lib/commerce/public/listing";
@@ -34,52 +34,6 @@ import { CategoryImageCard } from "@/components/commerce/public/category-image-c
 /** `headingFont` çağıranlardan storefrontDisplayClasses geliyor (uppercase/tracking-wide zaten onun içinde) — burada SADECE kalınlık ekleniyor, çakışan bir ikinci uppercase/tracking class'ı YOK. */
 const HEADING = "font-bold";
 
-/**
- * 1. Neden Kydex? — statik, genel Kydex malzeme gerçekleri (ürün-spesifik
- * iddia değil). Metinler/sıra DEĞİŞMEDİ (Site Tasarımı v3 devir metninin
- * kendi talimatı — "metin/başlıklar AYNEN kalıyor, sadece görsel
- * zenginleştirme") — sadece her karta ince bir ikon + hafif radial
- * gradient doku eklendi.
- */
-const WHY_KYDEX_ITEMS = [
-  { n: "01", Icon: Feather, title: "Hafif Yapı", body: "Günlük taşıma ve operasyonel kullanım için optimize edilmiş yapı." },
-  { n: "02", Icon: ShieldCheck, title: "Yüksek Dayanıklılık", body: "Darbe ve zorlu kullanım koşullarına karşı dayanıklı malzeme yapısı." },
-  { n: "03", Icon: Flame, title: "Formunu Korur", body: "Isıl şekillendirilmiş Kydex yapı sayesinde ürün formunu korur." },
-  { n: "04", Icon: Settings2, title: "Kullanıma Özel Tasarım", body: "Farklı modeller ve taşıma ihtiyaçları için ürün seçenekleri." },
-];
-
-export function WhyKydexSection({ headingFont }: { headingFont: string }) {
-  return (
-    <div className="bg-[#111111] py-14">
-      <Container>
-        <div className="mb-10 text-center">
-          <h2 className={`${HEADING} ${headingFont} text-[30px] text-[#F5F5F5]`}>Neden Kydex?</h2>
-          <p className="mt-2 text-sm text-[#A3A3A3]">Hafif. Dayanıklı. Formunu koruyan.</p>
-        </div>
-        <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
-          {WHY_KYDEX_ITEMS.map((item) => (
-            <div
-              key={item.n}
-              className="relative overflow-hidden rounded-[14px] border border-[#292929] bg-[#171717] p-6 transition-colors hover:border-[#D95F00]/50"
-            >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full opacity-60"
-                style={{ background: "radial-gradient(circle, rgba(217,95,0,0.16) 0%, transparent 70%)" }}
-              />
-              <div className="relative flex items-center justify-between">
-                <div className={`${headingFont} text-xl font-bold text-[#D95F00]`}>{item.n}</div>
-                <item.Icon size={20} strokeWidth={1.6} className="text-[#D95F00]/70" aria-hidden="true" />
-              </div>
-              <div className={`${headingFont} relative mt-2.5 text-[15px] font-semibold text-[#F5F5F5]`}>{item.title}</div>
-              <div className="relative mt-2 text-[13px] leading-relaxed text-[#A3A3A3]">{item.body}</div>
-            </div>
-          ))}
-        </div>
-      </Container>
-    </div>
-  );
-}
 
 /**
  * Site Tasarımı v3 + Silahını Seç Sistemi devir metni, Kısım A — YENİ
@@ -113,7 +67,7 @@ export function SilahiniSecBridgeSection({
           </div>
           <Link
             href={`${storeBase(storeSlug)}/silahini-sec`}
-            className={`${headingFont} flex items-center gap-1.5 text-xs font-semibold text-[#D95F00] hover:text-[#F26A00]`}
+            className={`${headingFont} flex items-center gap-1.5 text-xs font-semibold text-(--store-accent-text) hover:text-(--store-accent-text-hover)`}
           >
             Tüm Markalar →
           </Link>
@@ -125,15 +79,15 @@ export function SilahiniSecBridgeSection({
               <Link
                 key={brand.id}
                 href={`${storeBase(storeSlug)}/silahini-sec/${brand.slug}`}
-                className="group relative overflow-hidden rounded-[14px] border border-[#D95F00]/50 bg-[#171717] p-6 transition-transform duration-200 hover:-translate-y-0.5 hover:border-[#D95F00]"
+                className="group relative overflow-hidden rounded-[14px] border border-(--store-accent-text)/50 bg-[#171717] p-6 transition-transform duration-200 hover:-translate-y-0.5 hover:border-(--store-accent-text)"
               >
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0"
-                  style={{ background: "radial-gradient(240px 160px at 85% -10%, rgba(217,95,0,.12), transparent 70%)" }}
+                  style={{ background: "radial-gradient(240px 160px at 85% -10%, var(--store-accent-soft), transparent 70%)" }}
                 />
                 <span
-                  className={`${storefrontMonoClasses} relative inline-block rounded-full bg-[#D95F00] px-2.5 py-0.5 text-[10px] font-bold text-[#1A0D00]`}
+                  className={`${storefrontMonoClasses} relative inline-block rounded-full bg-(--store-accent) px-2.5 py-0.5 text-[10px] font-bold text-(--store-accent-ink)`}
                 >
                   AKTİF KATALOG
                 </span>
@@ -229,8 +183,8 @@ export function BrandFinderSection({
               href={`${storeBase(storeSlug)}/silahini-sec/${brand.slug}`}
               className={`${headingFont} rounded-full px-7 py-3 text-sm font-semibold transition-transform duration-200 hover:-translate-y-0.5 ${
                 index === 0
-                  ? "bg-[#D95F00] text-[#1A0D00] hover:bg-[#F26A00]"
-                  : "border-[1.5px] border-[#3A3A3A] bg-[#171717] text-[#F5F5F5] hover:border-[#D95F00]"
+                  ? "bg-(--store-accent) text-(--store-accent-ink) hover:bg-(--store-accent-hover)"
+                  : "border-[1.5px] border-[#3A3A3A] bg-[#171717] text-[#F5F5F5] hover:border-(--store-accent-text)"
               }`}
             >
               {brand.name.toLocaleUpperCase("tr")}
@@ -297,7 +251,7 @@ export function AllProductsSection({
           <h2 className={`${HEADING} ${headingFont} text-[26px] text-[#F5F5F5]`}>Tüm Ürünler</h2>
           <Link
             href={`${storeBase(storeSlug)}/kategoriler`}
-            className={`${headingFont} flex items-center gap-1.5 text-xs font-semibold text-[#D95F00] hover:text-[#F26A00]`}
+            className={`${headingFont} flex items-center gap-1.5 text-xs font-semibold text-(--store-accent-text) hover:text-(--store-accent-text-hover)`}
           >
             Tümünü Gör →
           </Link>
@@ -313,7 +267,7 @@ export function BrandStatementSection({ headingFont }: { headingFont: string }) 
   return (
     <div className="flex flex-col items-center justify-center gap-2.5 bg-[#0A0A0A] py-20 text-center">
       <h2 className={`${HEADING} ${headingFont} text-[44px] text-white`}>Güvenle Taşı.</h2>
-      <div className={`${headingFont} text-sm font-semibold tracking-wide text-[#D95F00]`}>TAKTİKALP46</div>
+      <div className={`${headingFont} text-sm font-semibold tracking-wide text-(--store-accent-text)`}>TAKTİKALP46</div>
       <p className="mt-2 max-w-md text-[13px] text-[#A3A3A3]">
         Günlük taşıma, saha kullanımı ve ekipman ihtiyaçları için tasarlanan ürünler.
       </p>
@@ -360,7 +314,7 @@ export function OtherCategoriesSection({
           ))}
           <Link
             href={`${storeBase(storeSlug)}/kategoriler`}
-            className="flex aspect-[4/3] items-center justify-center rounded-[14px] border border-[#292929] bg-[#171717] text-xs font-semibold text-[#D95F00] transition-colors hover:border-[#D95F00]"
+            className="flex aspect-[4/3] items-center justify-center rounded-[14px] border border-[#292929] bg-[#171717] text-xs font-semibold text-(--store-accent-text) transition-colors hover:border-(--store-accent-text)"
           >
             Tümünü Gör →
           </Link>
@@ -411,7 +365,7 @@ export function TrustBadgesSection({ freeShippingClaim, returnsEnabled }: { free
             key={label}
             className={`flex items-center gap-2.5 px-5 ${index < TRUST_BADGES.length - 1 ? "border-r border-[#292929]" : ""}`}
           >
-            <Icon size={18} strokeWidth={1.6} className="shrink-0 text-[#D95F00]" aria-hidden="true" />
+            <Icon size={18} strokeWidth={1.6} className="shrink-0 text-(--store-accent-text)" aria-hidden="true" />
             <span className={`${storefrontDisplayClasses} text-xs font-semibold text-[#F5F5F5]`}>{label}</span>
           </div>
         ))}
@@ -430,7 +384,7 @@ export function InstagramSection({ instagramUrl, headingFont }: { instagramUrl: 
           href={instagramUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className={`${headingFont} inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#3A3A3A] bg-[#171717] px-6 py-3 text-sm font-semibold text-[#F5F5F5] transition-colors hover:border-[#D95F00] hover:text-[#D95F00]`}
+          className={`${headingFont} inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#3A3A3A] bg-[#171717] px-6 py-3 text-sm font-semibold text-[#F5F5F5] transition-colors hover:border-(--store-accent-text) hover:text-(--store-accent-text)`}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
             <rect x="2" y="2" width="20" height="20" rx="5" />
