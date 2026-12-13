@@ -19,6 +19,8 @@ export interface CheckoutFormState {
   /** Vitrin V2 — Havale/EFT indirimi (yalnız başarıda; yoksa 0/null). */
   paymentDiscount?: number | null;
   paymentDiscountPercent?: number | null;
+  /** Vitrin V2 — uygulanan hoş geldin indiriminin yüzdesi (hoş geldin değilse null). */
+  welcomeDiscountPercent?: number | null;
   total?: number | null;
   /** Faz 32 — ekrandaki toplam sunucununkiyle uyuşmadı; sipariş oluşmadı, özet yenilenmeli. */
   totalChanged?: boolean;

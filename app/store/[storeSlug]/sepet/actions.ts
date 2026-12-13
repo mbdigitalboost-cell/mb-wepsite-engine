@@ -403,6 +403,7 @@ export async function createOrderAction(
     codFee: charges.codFee,
     paymentDiscount: charges.paymentDiscount,
     paymentDiscountPercent: charges.paymentDiscountPercent,
+    welcomeDiscountPercent: resolvedDiscount?.isWelcome && resolvedDiscount.valueType === "percentage" ? resolvedDiscount.value : null,
     total: charges.grandTotal,
     contractUrl: contractSaved ? orderContractHref(storeSlug, store.id, order.id, Boolean(user)) : null,
     orderId: order.id,

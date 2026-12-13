@@ -58,6 +58,8 @@ export interface CompletedOrderSummary {
   /** Vitrin V2 — Havale/EFT indirimi (yoksa 0/undefined) ve yüzdesi. */
   paymentDiscount?: number;
   paymentDiscountPercent?: number | null;
+  /** Vitrin V2 — hoş geldin indirimi yüzdesi (yoksa null). */
+  welcomeDiscountPercent?: number | null;
   total?: number;
   /** Faz 33 — kabul edilen sözleşme anlık görüntüsünün adresi. */
   contractUrl?: string | null;
@@ -463,6 +465,7 @@ export function CheckoutForm({
           codFee: state.codFee ?? undefined,
           paymentDiscount: state.paymentDiscount ?? undefined,
           paymentDiscountPercent: state.paymentDiscountPercent ?? null,
+          welcomeDiscountPercent: state.welcomeDiscountPercent ?? null,
           total: state.total ?? undefined,
           contractUrl: state.contractUrl ?? null,
           orderId: state.orderId ?? null,
@@ -501,7 +504,11 @@ export function CheckoutForm({
         {/* "Aboneler" indirim sistemi — server'ın (createOrderAction) gerçekten uyguladığı indirim, client'ın kendi tahmini değil. */}
         {successSummary.discountAmount && successSummary.discountAmount > 0 ? (
           <p className="mt-3 text-sm text-emerald-400">
-            {successSummary.discountCode ? `"${successSummary.discountCode}" kodu ile ` : ""}
+            {successSummary.welcomeDiscountPercent
+              ? `Hoş geldin indirimi (%${successSummary.welcomeDiscountPercent.toLocaleString("tr-TR")}): `
+              : successSummary.discountCode
+                ? `"${successSummary.discountCode}" kodu ile `
+                : ""}
             {formatPrice(successSummary.discountAmount)} indirim uygulandı.
           </p>
         ) : null}
