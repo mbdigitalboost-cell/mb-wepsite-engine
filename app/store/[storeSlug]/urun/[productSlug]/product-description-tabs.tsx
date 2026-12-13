@@ -29,7 +29,7 @@ export function ProductDescriptionTabs({ tabs }: { tabs: Array<{ id: string; lab
 
   return (
     <section className="mt-14 rounded-[14px] border border-[#292929] bg-[#111111]">
-      <div role="tablist" aria-label="Ürün bilgileri" className="flex gap-1 overflow-x-auto border-b border-[#292929] px-2 sm:px-4">
+      <div role="tablist" aria-label="Ürün bilgileri" className="flex gap-1 overflow-x-auto overflow-y-hidden px-2 shadow-[inset_0_-1px_0_#292929] [scrollbar-width:none] sm:px-4">
         {tabs.map((tab, index) => {
           const selected = tab.id === active;
           return (
@@ -43,7 +43,7 @@ export function ProductDescriptionTabs({ tabs }: { tabs: Array<{ id: string; lab
               tabIndex={selected ? 0 : -1}
               onClick={() => setActive(tab.id)}
               onKeyDown={(event) => onKeyDown(event, index)}
-              className={`${storefrontDisplayClasses} -mb-px shrink-0 border-b-2 px-3 py-3.5 text-sm font-semibold transition-colors sm:px-4 ${
+              className={`${storefrontDisplayClasses} shrink-0 border-b-2 px-3 py-3.5 text-sm font-semibold transition-colors sm:px-4 ${
                 selected ? "border-[#D95F00] text-[#F5F5F5]" : "border-transparent text-[#A3A3A3] hover:text-[#F5F5F5]"
               }`}
             >
