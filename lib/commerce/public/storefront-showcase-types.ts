@@ -4,6 +4,7 @@ import type { PublicCategory } from "@/lib/commerce/public/categories";
 import type { ListingProduct } from "@/lib/commerce/public/listing";
 import type { ShippingFeeSettings } from "@/lib/commerce/shipping-fee";
 import type { StoreTheme } from "@/lib/commerce/public/store-theme";
+import type { CategoryShelf } from "@/lib/commerce/public/category-shelves-rules";
 
 /**
  * Faz 39 Adım 2.4–2.5 — MAĞAZA VİTRİNİ sözleşmesi (yalnız tipler).
@@ -35,8 +36,12 @@ export interface StorefrontHomeProps {
   topLevelCategories: PublicCategory[];
   /** İlk ürünler (en fazla 4), kart verisiyle (birincil + hover görseli, stok). */
   featuredProducts: ListingProduct[];
-  /** Vitrin V1 — en yeni aktif ürünler (en fazla 8), kart verisiyle. */
-  latestProducts: ListingProduct[];
+  /**
+   * Vitrin V2 — üst kategori rafları (menü sırasıyla, yalnız ürünü olanlar):
+   * her rafta en fazla 4 ürün (en yeni önce), gerçek ürün sayısı ve dolu alt
+   * kategoriler. Seçim kuralı: lib/commerce/public/category-shelves-rules.ts.
+   */
+  categoryShelves: CategoryShelf<ListingProduct>[];
   /** Vitrin V1 — kartlardaki "Ücretsiz Kargo" rozeti için mağazanın kargo ayarı. */
   shippingSettings: ShippingFeeSettings;
   /** Profildeki Instagram adresi; yoksa null. */

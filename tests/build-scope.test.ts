@@ -111,7 +111,7 @@ const PANEL_FILES = [
 ];
 const TAKTIKALP_FILES = [
   real("taktikalp46", "public/images/taktikalp46/taktikalp46-logo.png"),
-  real("taktikalp46", "public/images/hero/kydex-sarjor-kilifi-hero.jpg"),
+  real("taktikalp46", "public/images/taktikalp46/hero/t46-hero-desktop.jpg"),
   real("taktikalp46", "lib/sites/taktikalp46/storefront-home.tsx"),
 ];
 const SHARED_FILES = [

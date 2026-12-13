@@ -10,6 +10,8 @@ import { getStorefrontShowcase } from "@/lib/commerce/public/storefront-showcase
 import { ProductCardGrid } from "@/components/commerce/public/product-card";
 import { toListingProducts } from "@/lib/commerce/public/listing";
 import { getVisiblePublicCategories } from "@/lib/commerce/public/visible-categories";
+import { getStoreCategoryLinks } from "@/lib/commerce/public/category-shelves";
+import { buildCategoryShelves } from "@/lib/commerce/public/category-shelves-rules";
 import { getStoreBySlug } from "@/lib/commerce/public/store";
 import { getShippingFeeSettings } from "@/lib/commerce/public/shipping-fee-settings";
 import { freeShippingClaim } from "@/lib/commerce/shipping-fee";
@@ -80,17 +82,36 @@ export default async function StoreHomePage({ params }: { params: Promise<{ stor
   const remainingSections = ctaSection ? sections.filter((section) => section.id !== ctaSection.id) : sections;
 
   const topLevelCategories = categories.filter((category) => category.parentId === null);
-  // Vitrin için öne çıkan ürünler (admin sırasıyla ilk 4) ve "Tüm Ürünler"
-  // (en yeni 8). Sahte ürünle tamamlanmaz. Vitrin V1 — iki listenin görselleri
-  // ve stokları TEK okumayla (toListingProducts: 1 görsel sorgusu + 1 toplu
-  // imzalama); ürün başına imza yok. Vitrini olmayan mağazada tüm ürünler
-  // aynı kartla listelenir.
-  const newestProducts = showcase ? (await getPublicProducts(store.id, { sort: "newest" })).slice(0, 8) : [];
+  // Vitrin için öne çıkan ürünler (admin sırasıyla ilk 4) ve Vitrin V2 kategori
+  // rafları (üst kategori başına en yeni 4 ürün; bkz. category-shelves-rules.ts).
+  // Sahte ürünle tamamlanmaz. Bütün kartların görselleri ve stokları TEK okumayla
+  // (toListingProducts: 1 görsel sorgusu + 1 toplu imzalama); ürün başına ya da
+  // raf başına imza yok. Vitrini olmayan mağazada tüm ürünler aynı kartla listelenir.
   const featuredSource = showcase ? allProducts.slice(0, 4) : allProducts;
-  const listingSource = [...featuredSource, ...newestProducts.filter((product) => !featuredSource.some((featured) => featured.id === product.id))];
+  const [newestProducts, categoryLinks] = showcase
+    ? await Promise.all([getPublicProducts(store.id, { sort: "newest" }), getStoreCategoryLinks(store.id)])
+    : [[], []];
+  const shelfSource = showcase
+    ? buildCategoryShelves({
+        topCategories: topLevelCategories,
+        visibleCategories: categories,
+        links: categoryLinks,
+        newestProducts,
+        featuredIds: new Set(featuredSource.map((product) => product.id)),
+      })
+    : [];
+  const listingSource = [...featuredSource];
+  for (const shelf of shelfSource) {
+    for (const product of shelf.products) {
+      if (!listingSource.some((item) => item.id === product.id)) listingSource.push(product);
+    }
+  }
   const listingById = new Map((await toListingProducts(store.id, listingSource)).map((product) => [product.id, product]));
   const featuredProductsWithImages = featuredSource.map((product) => listingById.get(product.id)).filter((product) => product !== undefined);
-  const latestProducts = newestProducts.map((product) => listingById.get(product.id)).filter((product) => product !== undefined);
+  const categoryShelves = shelfSource.map((shelf) => ({
+    ...shelf,
+    products: shelf.products.map((product) => listingById.get(product.id)).filter((product) => product !== undefined),
+  }));
   const instagramUrl =
     typeof profile?.socialLinks.instagram === "string" && profile.socialLinks.instagram.trim().length > 0
       ? profile.socialLinks.instagram
@@ -135,7 +156,7 @@ export default async function StoreHomePage({ params }: { params: Promise<{ stor
           brands={brandsWithCounts}
           topLevelCategories={topLevelCategories}
           featuredProducts={featuredProductsWithImages}
-          latestProducts={latestProducts}
+          categoryShelves={categoryShelves}
           shippingSettings={shippingSettings}
           instagramUrl={instagramUrl}
           freeShippingClaim={freeShippingClaim(shippingSettings)}
