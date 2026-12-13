@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 // Faz 37 sonrası — fontlar self-hosted (next/font/local); derleme Google Fonts'a bağlı değil. Bkz. lib/fonts/store-fonts.ts.
 import { storeFontClassName, storeFontVariables } from "@/lib/fonts/store-fonts";
 import { getStoreBySlug } from "@/lib/commerce/public/store";
-import { getPublicCategories } from "@/lib/commerce/public/categories";
+import { getVisiblePublicCategories } from "@/lib/commerce/public/visible-categories";
 import { getPublicStoreProfile } from "@/lib/commerce/public/profile";
 import { createSupabaseStorefrontServerClient } from "@/lib/supabase/storefront-server";
 import { CartProvider } from "@/components/commerce/public/cart/cart-context";
@@ -139,7 +139,8 @@ export default async function StoreLayout({
     storefrontTexts,
   ] = await Promise.all([
     supabase.auth.getUser(),
-    getPublicCategories(store.id),
+    // Vitrin V1 — menü/footer yalnız aktif ürünü olan kategorileri gösterir (boş kategori sayfasına götürmez).
+    getVisiblePublicCategories(store.id),
     getPublicStoreProfile(store.id),
     getShippingFeeSettings(store.id),
     getPublishedLegalDocuments(store.id),

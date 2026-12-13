@@ -123,6 +123,16 @@ export function StoreMobileMenu({
                 Anasayfa
               </Link>
 
+              {/* Vitrin V1 — masaüstü header'daki vurgulu "Silahını Seç" bağlantısının mobil karşılığı. */}
+              <Link
+                href={`${storeBase(storeSlug)}/silahini-sec`}
+                onClick={() => setOpen(false)}
+                className={`${storefrontDisplayClasses} flex items-center justify-between border-b border-[#292929] px-5 py-4 text-sm font-semibold text-[#D95F00]`}
+              >
+                Silahını Seç
+                <ChevronRight size={14} className="text-[#D95F00]/70" aria-hidden="true" />
+              </Link>
+
               {categories.length > 0 ? (
                 categories.map((category) => (
                   <Link

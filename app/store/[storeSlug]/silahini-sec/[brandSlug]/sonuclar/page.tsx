@@ -4,8 +4,10 @@ import Link from "next/link";
 import { getStoreBySlug } from "@/lib/commerce/public/store";
 import { getPublicBrandBySlug } from "@/lib/commerce/public/brands";
 import { getPublicProducts } from "@/lib/commerce/public/products";
-import { ProductGrid } from "@/components/commerce/public/product-grid";
-import { Container } from "@/components/ui/container";
+import { toListingProducts } from "@/lib/commerce/public/listing";
+import { getShippingFeeSettings } from "@/lib/commerce/public/shipping-fee-settings";
+import { ProductCardGrid } from "@/components/commerce/public/product-card";
+import { StoreContainer } from "@/components/commerce/public/store-container";
 import { SilahiniSecBreadcrumb, SelectedBrandChip } from "@/components/commerce/public/silahini-sec-progress";
 import { StorefrontCtaBand } from "@/components/commerce/public/storefront-cta-band";
 import { storefrontDisplayClasses } from "@/lib/utils/storefront-typography";
@@ -42,11 +44,15 @@ export default async function StoreChooseWeaponResultsPage({
   const brand = await getPublicBrandBySlug(store.id, brandSlug);
   if (!brand) notFound();
 
-  const products = await getPublicProducts(store.id, { brandId: brand.id, model: model || undefined });
+  // Vitrin V1 — ortak ProductCard; görseller tek sorgu + tek toplu imzalama (toListingProducts).
+  const [products, shippingSettings] = await Promise.all([
+    getPublicProducts(store.id, { brandId: brand.id, model: model || undefined }).then((list) => toListingProducts(store.id, list)),
+    getShippingFeeSettings(store.id),
+  ]);
 
   return (
     <div className="min-h-screen bg-[#0A0A0A]">
-      <Container className="py-10">
+      <StoreContainer className="py-10">
         <SilahiniSecBreadcrumb storeSlug={storeSlug} activeStep={3} brandName={brand.name} />
         <Link
           href={`${storeBase(storeSlug)}/silahini-sec/${brandSlug}`}
@@ -62,8 +68,12 @@ export default async function StoreChooseWeaponResultsPage({
           <SelectedBrandChip brandName={brand.name} />
         </div>
 
-        <ProductGrid storeSlug={storeSlug} products={products} />
-      </Container>
+        {products.length === 0 ? (
+          <p className="mt-6 text-sm text-[#A3A3A3]">Henüz ürün eklenmemiş.</p>
+        ) : (
+          <ProductCardGrid storeSlug={storeSlug} products={products} shippingSettings={shippingSettings} prioritizeFirst className="mt-6" />
+        )}
+      </StoreContainer>
 
       {/* Faz 12 devamı — bandın kendi py-14'üne dokunmadan, üstündeki ürün grid'iyle arasına nefes payı. */}
       <div className="mt-16">

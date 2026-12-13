@@ -6,10 +6,10 @@ import { fallbackDescription } from "@/lib/seo/store-structured-data";
 import Link from "next/link";
 import Image from "next/image";
 import { getStoreBySlug } from "@/lib/commerce/public/store";
-import { getPublicCategories } from "@/lib/commerce/public/categories";
+import { getVisiblePublicCategories } from "@/lib/commerce/public/visible-categories";
 import { CATEGORY_BANNER_IMAGES } from "@/lib/commerce/public/category-fallback-images";
 import { storefrontDisplayClasses } from "@/lib/utils/storefront-typography";
-import { Container } from "@/components/ui/container";
+import { StoreContainer } from "@/components/commerce/public/store-container";
 import { CategoryImageCard } from "@/components/commerce/public/category-image-card";
 
 /** Faz 28 — mutlak canonical + OG url (lib/sites/store-metadata.ts). */
@@ -46,12 +46,13 @@ export default async function StoreAllCategoriesPage({ params }: { params: Promi
   const store = await getStoreBySlug(storeSlug);
   if (!store) notFound();
 
-  const allCategories = await getPublicCategories(store.id);
+  // Vitrin V1 — yalnız aktif ürünü (kendisinde ya da alt kategorisinde) olan kategoriler.
+  const allCategories = await getVisiblePublicCategories(store.id);
   const topLevelCategories = allCategories.filter((category) => category.parentId === null);
 
   return (
     <div className="min-h-screen bg-[#0A0A0A]">
-      <Container className="py-10">
+      <StoreContainer className="py-10">
         <h1 className={`${storefrontDisplayClasses} text-2xl font-bold tracking-tight text-[#F5F5F5] sm:text-3xl`}>Tüm Kategoriler</h1>
 
         {topLevelCategories.length === 0 ? (
@@ -84,7 +85,7 @@ export default async function StoreAllCategoriesPage({ params }: { params: Promi
             })}
           </ul>
         )}
-      </Container>
+      </StoreContainer>
     </div>
   );
 }

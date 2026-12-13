@@ -6,7 +6,7 @@ import Link from "next/link";
 import { getStoreBySlug } from "@/lib/commerce/public/store";
 import { getPublicBrandBySlug, getPublicBrandModels } from "@/lib/commerce/public/brands";
 import { getPublicProducts } from "@/lib/commerce/public/products";
-import { Container } from "@/components/ui/container";
+import { StoreContainer } from "@/components/commerce/public/store-container";
 import { SilahiniSecBreadcrumb, SelectedBrandChip } from "@/components/commerce/public/silahini-sec-progress";
 import { StorefrontCtaBand } from "@/components/commerce/public/storefront-cta-band";
 import { storefrontButtonClasses } from "@/lib/utils/storefront-button-classes";
@@ -58,7 +58,7 @@ export default async function StoreChooseWeaponBrandPage({
 
   return (
     <div className="min-h-screen bg-[#0A0A0A]">
-      <Container className="py-10">
+      <StoreContainer className="py-10">
         <SilahiniSecBreadcrumb storeSlug={storeSlug} activeStep={2} brandName={brand.name} />
         <Link
           href={`${storeBase(storeSlug)}/silahini-sec`}
@@ -113,7 +113,7 @@ export default async function StoreChooseWeaponBrandPage({
             </ul>
           </>
         )}
-      </Container>
+      </StoreContainer>
 
       {/* Faz 12 devamı — bandın kendi py-14'üne dokunmadan, üstündeki grid'le arasına nefes payı. */}
       <div className="mt-16">

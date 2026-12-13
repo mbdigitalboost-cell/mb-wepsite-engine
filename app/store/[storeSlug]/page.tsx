@@ -7,18 +7,19 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { getSellerIdentity } from "@/lib/legal/store-legal";
 import { resolveStoreLogoUrl } from "@/lib/commerce/public/store-brand-assets";
 import { getStorefrontShowcase } from "@/lib/commerce/public/storefront-showcases";
-import { ProductGrid } from "@/components/commerce/public/product-grid";
+import { ProductCardGrid } from "@/components/commerce/public/product-card";
+import { toListingProducts } from "@/lib/commerce/public/listing";
+import { getVisiblePublicCategories } from "@/lib/commerce/public/visible-categories";
 import { getStoreBySlug } from "@/lib/commerce/public/store";
 import { getShippingFeeSettings } from "@/lib/commerce/public/shipping-fee-settings";
 import { freeShippingClaim } from "@/lib/commerce/shipping-fee";
 import { getPublicStoreProfile } from "@/lib/commerce/public/profile";
 import { getPublicStoreNavigation } from "@/lib/commerce/public/navigation";
 import { getPublicStoreHomepageSections } from "@/lib/commerce/public/homepage";
-import { getPublicProducts, getPublicProductImages } from "@/lib/commerce/public/products";
-import { getPublicCategories } from "@/lib/commerce/public/categories";
+import { getPublicProducts } from "@/lib/commerce/public/products";
 import { getPublicBrandsWithProductCounts } from "@/lib/commerce/public/brands";
 import { StoreHomepageSections } from "@/components/commerce/public/homepage-sections/store-homepage-sections";
-import { Container } from "@/components/ui/container";
+import { StoreContainer } from "@/components/commerce/public/store-container";
 
 /** Faz 28 — mutlak canonical + OG url (lib/sites/store-metadata.ts). */
 export async function generateMetadata({ params }: { params: Promise<{ storeSlug: string }> }): Promise<Metadata> {
@@ -57,7 +58,8 @@ export default async function StoreHomePage({ params }: { params: Promise<{ stor
     getPublicStoreNavigation(store.id, "main"),
     getPublicStoreHomepageSections(store.id),
     getPublicProducts(store.id),
-    getPublicCategories(store.id),
+    // Vitrin V1 — yalnız aktif ürünü olan kategoriler (boş koleksiyon kartı gösterilmez).
+    getVisiblePublicCategories(store.id),
     // Site Tasarımı v3 devir metni, Kısım A — eski getPublicBrandsWithProducts
     // (SADECE ürünü olan markalar) yerine getPublicBrandsWithProductCounts
     // (TÜM aktif markalar + gerçek sayım) — yeni "Silahını Seç" köprüsünün
@@ -78,20 +80,17 @@ export default async function StoreHomePage({ params }: { params: Promise<{ stor
   const remainingSections = ctaSection ? sections.filter((section) => section.id !== ctaSection.id) : sections;
 
   const topLevelCategories = categories.filter((category) => category.parentId === null);
-  // Vitrin için öne çıkan ürünler — kaç tane varsa (0-4), sahte ürünle 4'e
-  // tamamlanmaz. En fazla 4 ürün olduğu için ürün başına bir görsel sorgusu
-  // kabul edilebilir bir maliyet. isPrimary görsel, yoksa sıradaki ilk
-  // görsel; hiç görsel yoksa null (bileşen nötr bir yer tutucu gösterir).
-  // Vitrini olmayan mağazada bu sorgular hiç yapılmaz.
-  const featuredProductsWithImages = showcase
-    ? await Promise.all(
-        allProducts.slice(0, 4).map(async (product) => {
-          const images = await getPublicProductImages(store.id, product.id);
-          const primary = images.find((image) => image.isPrimary) ?? images[0] ?? null;
-          return { ...product, imageUrl: primary?.url ?? null };
-        }),
-      )
-    : [];
+  // Vitrin için öne çıkan ürünler (admin sırasıyla ilk 4) ve "Tüm Ürünler"
+  // (en yeni 8). Sahte ürünle tamamlanmaz. Vitrin V1 — iki listenin görselleri
+  // ve stokları TEK okumayla (toListingProducts: 1 görsel sorgusu + 1 toplu
+  // imzalama); ürün başına imza yok. Vitrini olmayan mağazada tüm ürünler
+  // aynı kartla listelenir.
+  const newestProducts = showcase ? (await getPublicProducts(store.id, { sort: "newest" })).slice(0, 8) : [];
+  const featuredSource = showcase ? allProducts.slice(0, 4) : allProducts;
+  const listingSource = [...featuredSource, ...newestProducts.filter((product) => !featuredSource.some((featured) => featured.id === product.id))];
+  const listingById = new Map((await toListingProducts(store.id, listingSource)).map((product) => [product.id, product]));
+  const featuredProductsWithImages = featuredSource.map((product) => listingById.get(product.id)).filter((product) => product !== undefined);
+  const latestProducts = newestProducts.map((product) => listingById.get(product.id)).filter((product) => product !== undefined);
   const instagramUrl =
     typeof profile?.socialLinks.instagram === "string" && profile.socialLinks.instagram.trim().length > 0
       ? profile.socialLinks.instagram
@@ -116,7 +115,7 @@ export default async function StoreHomePage({ params }: { params: Promise<{ stor
     <div>
       <JsonLd data={storeJsonLd} />
       {mainNav.length > 0 ? (
-        <Container className="py-6">
+        <StoreContainer className="py-6">
           <nav className="flex flex-wrap gap-4 text-sm">
             {mainNav.map((item) => (
               <a key={item.id} href={item.url} className="text-foreground/70 hover:text-foreground hover:underline">
@@ -124,7 +123,7 @@ export default async function StoreHomePage({ params }: { params: Promise<{ stor
               </a>
             ))}
           </nav>
-        </Container>
+        </StoreContainer>
       ) : null}
 
       {/* emptyState: cta bölümü vitrin hero'suna bırakıldıysa "yayınlanmış bölüm yok" mesajı bastırılır. */}
@@ -136,15 +135,17 @@ export default async function StoreHomePage({ params }: { params: Promise<{ stor
           brands={brandsWithCounts}
           topLevelCategories={topLevelCategories}
           featuredProducts={featuredProductsWithImages}
+          latestProducts={latestProducts}
+          shippingSettings={shippingSettings}
           instagramUrl={instagramUrl}
           freeShippingClaim={freeShippingClaim(shippingSettings)}
           returnsEnabled={returnsEnabled}
         />
       ) : allProducts.length > 0 ? (
-        <Container className="py-10">
+        <StoreContainer className="py-10">
           <h2 className="text-lg font-semibold">Ürünler</h2>
-          <ProductGrid storeSlug={storeSlug} products={allProducts} />
-        </Container>
+          <ProductCardGrid storeSlug={storeSlug} products={featuredProductsWithImages} shippingSettings={shippingSettings} className="mt-4" />
+        </StoreContainer>
       ) : null}
     </div>
   );

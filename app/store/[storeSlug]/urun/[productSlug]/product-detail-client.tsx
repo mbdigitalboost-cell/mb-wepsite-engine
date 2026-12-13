@@ -9,6 +9,8 @@ import { Check, ImageOff, Minus, Plus, ShoppingCart } from "lucide-react";
 import { formatPrice } from "@/lib/utils/format-price";
 import { computeConfiguredPrice, displayPriceFor, resolveRequiredAddonIds } from "@/lib/commerce/pricing";
 import { FreeShippingProgress } from "@/components/commerce/public/cart/free-shipping-progress";
+import { PurchaseInfoBoxes } from "@/components/commerce/public/purchase-info-boxes";
+import type { PurchaseInfo } from "@/lib/commerce/purchase-info";
 import { formatOptionValue, formatVariantLabel } from "@/lib/commerce/variant-label";
 import { useCart, makeCartLineId } from "@/components/commerce/public/cart/cart-context";
 import { storefrontDisplayClasses, storefrontMonoClasses } from "@/lib/utils/storefront-typography";
@@ -42,6 +44,10 @@ interface ProductDetailClientProps {
   ownProductionBadge: OwnProductionBadge | null;
   /** Faz 31 — mağazanın kargo ücreti ayarı (sabit 2.000 TL yerine). */
   shippingSettings: ShippingFeeSettings;
+  /** Vitrin V1 — sağ kolondaki Kargo / Ödeme / İade kutuları (gerçek ayarlardan; bilgisi olmayan kutu çıkmaz). */
+  purchaseInfo: PurchaseInfo;
+  /** İade ve Cayma Koşulları sayfası. */
+  returnsHref: string;
 }
 
 function sortImages(images: PublicProductImage[]): PublicProductImage[] {
@@ -92,6 +98,8 @@ export function ProductDetailClient({
   models,
   ownProductionBadge,
   shippingSettings,
+  purchaseInfo,
+  returnsHref,
 }: ProductDetailClientProps) {
   const { addItem, subtotal: cartSubtotal } = useCart();
 
@@ -221,9 +229,10 @@ export function ProductDetailClient({
 
   return (
     <>
-      <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-12">
+      {/* Vitrin V1 — masaüstünde galeri biraz daha geniş ve sticky: uzun sağ kolon kaydırılırken galeri ekranda kalır. */}
+      <div className="mt-6 grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:items-start lg:gap-12">
         {/* ================= GALERİ ================= */}
-        <div>
+        <div className="h-fit lg:sticky lg:top-24">
           <div className="relative aspect-square w-full overflow-hidden rounded-[14px] border border-[#292929] bg-[#171717]">
             {activeImage?.url ? (
               <Image
@@ -257,9 +266,10 @@ export function ProductDetailClient({
           </div>
 
           {galleryImages.length > 1 ? (
-            <ul className="mt-3 grid grid-cols-5 gap-2 sm:grid-cols-6">
+            // Vitrin V1 — mobilde küçük resimler yatay kaydırılır; sm+ ızgara.
+            <ul className="-mx-1 mt-3 flex snap-x gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:grid sm:grid-cols-6 sm:overflow-visible sm:px-0 sm:pb-0">
               {galleryImages.map((image, index) => (
-                <li key={image.id}>
+                <li key={image.id} className="w-16 shrink-0 snap-start sm:w-auto">
                   <button
                     type="button"
                     onClick={() => setActiveImageIndex(index)}
@@ -471,6 +481,13 @@ export function ProductDetailClient({
               </li>
             ))}
           </ul>
+
+          {/* Vitrin V1 — güven rozetlerinin altında Kargo / Ödeme / İade; kargo kutusunda sepetteki ücretsiz kargo ilerlemesi (aynı kaynak). */}
+          <PurchaseInfoBoxes
+            info={purchaseInfo}
+            returnsHref={returnsHref}
+            shippingExtra={!justAdded && cartSubtotal > 0 ? <FreeShippingProgress itemsTotal={cartSubtotal} settings={shippingSettings} className="mt-2" /> : null}
+          />
         </div>
       </div>
 

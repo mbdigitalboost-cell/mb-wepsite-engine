@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getStoreBySlug } from "@/lib/commerce/public/store";
 import { createSupabaseStorefrontServerClient } from "@/lib/supabase/storefront-server";
 import { storefrontDisplayClasses } from "@/lib/utils/storefront-typography";
-import { Container } from "@/components/ui/container";
+import { StoreContainer } from "@/components/commerce/public/store-container";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isCardPaymentEnabled } from "@/lib/integrations/store-payment-integration";
 import { CARD_PAYMENT_METHOD } from "@/lib/validation/order";
@@ -200,7 +200,7 @@ export default async function StoreCartPage({
 
   return (
     <div className="min-h-screen bg-[#0A0A0A]">
-      <Container className="py-10">
+      <StoreContainer className="py-10">
         <h1 className={`${storefrontDisplayClasses} text-2xl font-bold tracking-tight text-[#F5F5F5]`}>Sepetim</h1>
         <CartList
           storeSlug={storeSlug}
@@ -212,7 +212,7 @@ export default async function StoreCartPage({
           legal={legal}
           bankTransferAvailable={bankTransferAvailable}
         />
-      </Container>
+      </StoreContainer>
     </div>
   );
 }

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import type { PublicBrandWithCount } from "@/lib/commerce/public/brands";
 import type { PublicCategory } from "@/lib/commerce/public/categories";
-import type { PublicProduct } from "@/lib/commerce/public/products";
+import type { ListingProduct } from "@/lib/commerce/public/listing";
+import type { ShippingFeeSettings } from "@/lib/commerce/shipping-fee";
 
 /**
  * Faz 39 Adım 2.4–2.5 — MAĞAZA VİTRİNİ sözleşmesi (yalnız tipler).
@@ -31,8 +32,12 @@ export interface StorefrontHomeProps {
   brands: PublicBrandWithCount[];
   /** Üst düzey kategoriler. */
   topLevelCategories: PublicCategory[];
-  /** İlk ürünler (en fazla 4), birincil görselleriyle. */
-  featuredProducts: (PublicProduct & { imageUrl: string | null })[];
+  /** İlk ürünler (en fazla 4), kart verisiyle (birincil + hover görseli, stok). */
+  featuredProducts: ListingProduct[];
+  /** Vitrin V1 — en yeni aktif ürünler (en fazla 8), kart verisiyle. */
+  latestProducts: ListingProduct[];
+  /** Vitrin V1 — kartlardaki "Ücretsiz Kargo" rozeti için mağazanın kargo ayarı. */
+  shippingSettings: ShippingFeeSettings;
   /** Profildeki Instagram adresi; yoksa null. */
   instagramUrl: string | null;
   /** Kargo ayarından türeyen ücretsiz kargo iddiası; yoksa null. */

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getPublicStoreProfile } from "@/lib/commerce/public/profile";
 import { getStorefrontTexts } from "@/lib/commerce/public/storefront-texts";
 import { storefrontDisplayClasses } from "@/lib/utils/storefront-typography";
-import { Container } from "@/components/ui/container";
+import { StoreContainer } from "@/components/commerce/public/store-container";
 
 /**
  * Faz 12 devamı (B), Faz 12 devamı (bu tur, Part A) — tam genişlikte turuncu
@@ -56,7 +56,7 @@ export async function StorefrontCtaBand({ storeId, storeSlug }: { storeId: strin
 
   return (
     <div style={{ background: "linear-gradient(135deg, #B34C00 0%, #D95F00 100%)" }}>
-      <Container className="flex flex-col items-center gap-4 py-14 text-center">
+      <StoreContainer className="flex flex-col items-center gap-4 py-14 text-center">
         <h2 className={`${storefrontDisplayClasses} max-w-2xl text-2xl font-bold leading-tight text-[#0A0A0A] sm:text-3xl`}>
           {texts.ctaBandTitle}
         </h2>
@@ -70,7 +70,7 @@ export async function StorefrontCtaBand({ storeId, storeSlug }: { storeId: strin
             Diğer Markalara Göz At →
           </Link>
         )}
-      </Container>
+      </StoreContainer>
     </div>
   );
 }

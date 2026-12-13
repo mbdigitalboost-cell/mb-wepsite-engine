@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { PublicCategory } from "@/lib/commerce/public/categories";
 import { storefrontDisplayClasses } from "@/lib/utils/storefront-typography";
-import { Container } from "@/components/ui/container";
+import { StoreContainer } from "@/components/commerce/public/store-container";
 import { CookiePreferencesLink } from "@/components/commerce/public/consent/cookie-consent";
 
 /** Faz 24 — kullanıcının verdiği TAM adres; değiştirme, takip parametresi ekleme. */
@@ -57,7 +57,7 @@ export function StoreFooter({
 
   return (
     <footer className="border-t border-[#292929] bg-[#0A0A0A] py-11 text-[#A3A3A3] print:hidden">
-      <Container>
+      <StoreContainer>
         <div className="flex flex-wrap justify-between gap-10">
           <div className="max-w-[260px]">
             <Link href={storeHref(storeSlug)} className="inline-flex items-center" aria-label={`${storeName} ana sayfa`}>
@@ -156,7 +156,7 @@ export function StoreFooter({
             />
           </a>
         </div>
-      </Container>
+      </StoreContainer>
     </footer>
   );
 }

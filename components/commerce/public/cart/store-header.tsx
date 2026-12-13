@@ -2,46 +2,31 @@
 
 import { storeBase, storeHref } from "@/lib/sites/store-href";
 import Link from "next/link";
-import { ShoppingCart } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { Crosshair, Search, ShoppingCart, User, X } from "lucide-react";
 import type { PublicCategory } from "@/lib/commerce/public/categories";
 import { storefrontDisplayClasses, storefrontMonoClasses } from "@/lib/utils/storefront-typography";
+import { STORE_CONTENT_WIDTH } from "@/components/commerce/public/store-container";
 import { useCart } from "./cart-context";
 import { StoreMobileMenu } from "./store-mobile-menu";
 
+/** Masaüstünde (lg) sığan kategori sayısı; fazlası xl'de görünür, lg'de "Tüm Kategoriler" bağlantısı çıkar. */
+const LG_VISIBLE_CATEGORIES = 3;
+
 /**
- * FAZ 1 (mağaza sepeti/configurator) — minimal persistent header, mounted
- * once in app/store/[storeSlug]/layout.tsx so it appears on every
- * storefront page. Deliberately thin: the storefront has NO shared header
- * at all today (every existing page — homepage/kategori/urun — renders
- * its own <h1>/nav independently, see their own files) — this doesn't
- * replace or redesign any of that, it only adds the one thing every page
- * currently lacks a place for: a persistent link back to the store home
- * and the cart badge this phase's spec asks for.
+ * FAZ 1 → Vitrin V1 — mağazanın kalıcı header'ı (app/store/[storeSlug]/layout.tsx,
+ * tüm /store/[storeSlug]/** sayfaları). Tenant-bağımsız: her şey prop.
  *
- * FAZ 6.1 — hamburger menu (StoreMobileMenu) added on the left, shown at
- * every viewport size: this header never had a category/nav link at all
- * (mainNav on the homepage is a separate, admin-configured CMS menu, not
- * the store's actual categories — see kategori/[categorySlug]/page.tsx's
- * own "ana kategori + alt kategoriler" model), so per this phase's own
- * spec there's nothing on desktop for the hamburger to be redundant
- * with. Giriş Yap/Hesabım MOVED into that menu (was inline here) to keep
- * this header from getting cramped now that it also has a hamburger
- * button on the left — Sepetim stays inline since it's the one action a
- * shopper expects to reach in one tap at any screen size.
+ * Masaüstü (lg+): logo · yatay kategori menüsü (yalnız aktif ürünü olan üst
+ * kategoriler — layout'ta süzülür) · vurgulu "Silahını Seç" · arama ·
+ * Hesabım · Sepetim (adet). Mobil: hamburger (StoreMobileMenu) korunur,
+ * aramaya ikonla ulaşılır.
  *
- * FAZ 10 — `logoUrl` (store_profiles.logo_url, resolved server-side in
- * layout.tsx) shows an actual logo image when a store has uploaded one;
- * falls straight back to the original store-name text link when it
- * hasn't — every store without a logo (which is every store except
- * Taktikalp46 today) renders exactly as before.
+ * Arama: ikon bir panel açar; form düz GET ile /ara?q=… sayfasına gider
+ * (JS olmadan da çalışır). En az 2 karakter (sayfa da ayrıca doğrular).
  *
- * FAZ 7.3 follow-up — v2 koyu tema. Bu bileşen tek bir yerden geliyor
- * (layout.tsx, tüm /store/[storeSlug]/** sayfaları için paylaşımlı) ve
- * tenant-bağımsız — hiçbir Taktikalp46'ya özel hardcoded içerik yok,
- * her şey prop olarak geliyor. Bu yüzden buradaki restil, henüz tek
- * canlı mağaza olan Taktikalp46 dışında ileride başka bir mağaza
- * eklenirse ONU DA otomatik olarak koyu temaya alır — istenen/beklenen
- * davranış (bkz. bu fazın kendi görev metni), yanlışlıkla değil.
+ * FAZ 10 — `logoUrl` varsa logo görseli, yoksa mağaza adı.
  */
 export function StoreHeader({
   storeSlug,
@@ -56,35 +41,139 @@ export function StoreHeader({
   logoUrl: string | null;
   /** FAZ 5.1 — resolved server-side (layout.tsx) since this is a client component with no session access of its own. */
   isLoggedIn: boolean;
-  /** FAZ 6.1 — top-level categories only (parentId === null), resolved server-side in layout.tsx. */
+  /** Üst kategoriler (parentId === null), yalnız aktif ürünü olanlar — layout.tsx'te süzülür. */
   categories: PublicCategory[];
 }) {
   const { itemCount } = useCart();
+  const pathname = usePathname();
+  // Arama paneli açıldığı sayfaya bağlı: sayfa değişince kendiliğinden kapanır (effect içinde setState yok).
+  const [searchOpenOn, setSearchOpenOn] = useState<string | null>(null);
+  const searchOpen = searchOpenOn === pathname;
+  const closeSearch = () => setSearchOpenOn(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const base = storeBase(storeSlug);
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    searchInputRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeSearch();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [searchOpen]);
+
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const silahiniSecHref = `${base}/silahini-sec`;
 
   return (
-    <header className="border-b border-[#292929] bg-[#0A0A0A] print:hidden">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-2">
-          <StoreMobileMenu storeSlug={storeSlug} categories={categories} isLoggedIn={isLoggedIn} />
-          <Link href={storeHref(storeSlug)} className="flex items-center">
+    <header className="relative border-b border-[#292929] bg-[#0A0A0A] print:hidden">
+      <div className={`mx-auto flex w-full items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:gap-6 lg:px-8 ${STORE_CONTENT_WIDTH}`}>
+        <div className="flex min-w-0 items-center gap-2 lg:gap-6">
+          <div className="lg:hidden">
+            <StoreMobileMenu storeSlug={storeSlug} categories={categories} isLoggedIn={isLoggedIn} />
+          </div>
+          <Link href={storeHref(storeSlug)} className="flex shrink-0 items-center">
             {logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- store-provided public Storage URL, arbitrary per tenant; not worth a next.config.ts remotePatterns entry for a small header logo.
               <img src={logoUrl} alt={storeName} className="h-7 w-auto max-w-[120px] object-contain sm:h-8" />
             ) : (
-              <span className={`${storefrontDisplayClasses} text-sm font-bold text-[#F5F5F5] hover:text-[#D95F00]`}>
-                {storeName}
-              </span>
+              <span className={`${storefrontDisplayClasses} text-sm font-bold text-[#F5F5F5] hover:text-[#D95F00]`}>{storeName}</span>
             )}
           </Link>
+
+          {/* Masaüstü kategori menüsü */}
+          <nav aria-label="Kategoriler" className="hidden min-w-0 items-center gap-5 lg:flex">
+            {categories.map((category, index) => {
+              const href = `${base}/kategori/${category.slug}`;
+              return (
+                <Link
+                  key={category.id}
+                  href={href}
+                  aria-current={isActive(href) ? "page" : undefined}
+                  className={`${storefrontDisplayClasses} ${index < LG_VISIBLE_CATEGORIES ? "flex" : "hidden xl:flex"} whitespace-nowrap text-[12px] font-semibold transition-colors ${
+                    isActive(href) ? "text-[#F5F5F5]" : "text-[#A3A3A3] hover:text-[#F5F5F5]"
+                  }`}
+                >
+                  {category.name}
+                </Link>
+              );
+            })}
+            {categories.length > LG_VISIBLE_CATEGORIES ? (
+              <Link
+                href={`${base}/kategoriler`}
+                className={`${storefrontDisplayClasses} whitespace-nowrap text-[12px] font-semibold text-[#A3A3A3] hover:text-[#F5F5F5] xl:hidden`}
+              >
+                Tümü
+              </Link>
+            ) : null}
+            <Link
+              href={silahiniSecHref}
+              aria-current={isActive(silahiniSecHref) ? "page" : undefined}
+              className={`${storefrontDisplayClasses} inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] border-[#D95F00] px-3.5 py-1.5 text-[12px] font-semibold text-[#D95F00] transition-colors hover:bg-[#D95F00] hover:text-[#1A0D00]`}
+            >
+              <Crosshair size={14} aria-hidden="true" />
+              Silahını Seç
+            </Link>
+          </nav>
         </div>
-        <Link
-          href={`${storeBase(storeSlug)}/sepet`}
-          className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-[#3A3A3A] bg-[#171717] px-3 py-1.5 text-sm text-[#F5F5F5] transition-colors hover:border-[#D95F00]"
-        >
-          <ShoppingCart size={16} aria-hidden="true" />
-          Sepetim {itemCount > 0 ? <span className={storefrontMonoClasses}>({itemCount})</span> : ""}
-        </Link>
+
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => setSearchOpenOn(searchOpen ? null : pathname)}
+            aria-label={searchOpen ? "Aramayı kapat" : "Ürün ara"}
+            aria-expanded={searchOpen}
+            aria-controls="store-search-panel"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#F5F5F5] transition-colors hover:text-[#D95F00]"
+          >
+            {searchOpen ? <X size={18} aria-hidden="true" /> : <Search size={18} aria-hidden="true" />}
+          </button>
+          <Link
+            href={isLoggedIn ? `${base}/hesap` : `${base}/hesap/giris`}
+            className="hidden items-center gap-1.5 rounded-full px-2 py-1.5 text-sm text-[#F5F5F5] transition-colors hover:text-[#D95F00] lg:inline-flex"
+          >
+            <User size={17} aria-hidden="true" />
+            <span className="hidden xl:inline">{isLoggedIn ? "Hesabım" : "Giriş Yap"}</span>
+            <span className="sr-only xl:hidden">{isLoggedIn ? "Hesabım" : "Giriş Yap"}</span>
+          </Link>
+          <Link
+            href={`${base}/sepet`}
+            className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-[#3A3A3A] bg-[#171717] px-3 py-1.5 text-sm text-[#F5F5F5] transition-colors hover:border-[#D95F00]"
+          >
+            <ShoppingCart size={16} aria-hidden="true" />
+            Sepetim {itemCount > 0 ? <span className={storefrontMonoClasses}>({itemCount})</span> : ""}
+          </Link>
+        </div>
       </div>
+
+      {searchOpen ? (
+        <div id="store-search-panel" className="absolute inset-x-0 top-full z-40 border-b border-[#292929] bg-[#0A0A0A]/95 backdrop-blur">
+          <form action={`${base}/ara`} method="get" role="search" className={`mx-auto flex w-full gap-2 px-4 py-4 sm:px-6 lg:px-8 ${STORE_CONTENT_WIDTH}`}>
+            <label htmlFor="store-search-input" className="sr-only">
+              Ürün, model ya da stok kodu ara
+            </label>
+            <input
+              ref={searchInputRef}
+              id="store-search-input"
+              type="search"
+              name="q"
+              required
+              minLength={2}
+              maxLength={80}
+              placeholder="Ürün, model ya da stok kodu ara (ör. TP9)"
+              className="h-11 min-w-0 flex-1 rounded-full border-[1.5px] border-[#3A3A3A] bg-[#171717] px-4 text-sm text-[#F5F5F5] placeholder:text-[#6B6B6B] focus:border-[#D95F00] focus:outline-none"
+            />
+            <button
+              type="submit"
+              className={`${storefrontDisplayClasses} inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#D95F00] px-5 text-sm font-semibold text-[#1A0D00] transition-colors hover:bg-[#F26A00]`}
+            >
+              <Search size={16} aria-hidden="true" />
+              Ara
+            </button>
+          </form>
+        </div>
+      ) : null}
     </header>
   );
 }

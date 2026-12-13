@@ -23,13 +23,17 @@ import {
   getPublicProductInventory,
   getPublicProducts,
   getPublicBestSellingProducts,
-  type PublicProduct,
 } from "@/lib/commerce/public/products";
+import { toListingProducts } from "@/lib/commerce/public/listing";
+import { getPurchaseInfo } from "@/lib/commerce/public/purchase-info";
+import { pickRelatedProducts, relatedProductsHeading } from "@/lib/commerce/related-products";
 import { getPublicCategories } from "@/lib/commerce/public/categories";
-import { Container } from "@/components/ui/container";
+import { StoreContainer } from "@/components/commerce/public/store-container";
 import { StorefrontCtaBand } from "@/components/commerce/public/storefront-cta-band";
-import { ProductImageCardGrid } from "@/components/commerce/public/product-image-card-grid";
+import { ProductCardSection } from "@/components/commerce/public/product-card";
+import { PurchaseInfoDetails } from "@/components/commerce/public/purchase-info-boxes";
 import { ProductDetailClient } from "./product-detail-client";
+import { ProductDescriptionTabs } from "./product-description-tabs";
 
 
 /**
@@ -63,28 +67,6 @@ function splitDescription(description: string | null): { paragraphs: string[]; f
     }
   }
   return { paragraphs, features };
-}
-
-/**
- * Faz 12 devamı (Part A) — "Çok Satanlar"/"Benzer Ürünler" kartları için her
- * ürünün birincil görselini çözüyor. Homepage'in FeaturedProductsSection'ı
- * (page.tsx, lib/sites/taktikalp46/homepage-sections.tsx) ile AYNI desen: en fazla 4
- * ürünlük, sınırlı bir liste için ürün başına bir getPublicProductImages
- * çağrısı kabul edilebilir bir maliyet (products.ts'in genel liste
- * sayfaları için bunu reddeden kendi doc comment'i burada geçerli değil —
- * orada sınırsız sayıda ürün vardı).
- */
-async function attachPrimaryImages(
-  storeId: string,
-  products: PublicProduct[],
-): Promise<(PublicProduct & { imageUrl: string | null })[]> {
-  return Promise.all(
-    products.map(async (product) => {
-      const images = await getPublicProductImages(storeId, product.id);
-      const primary = images.find((image) => image.isPrimary) ?? images[0] ?? null;
-      return { ...product, imageUrl: primary?.url ?? null };
-    }),
-  );
 }
 
 /** Faz 28 — başlık, açıklama, mutlak canonical + OG url (lib/sites/store-metadata.ts). */
@@ -177,20 +159,26 @@ export default async function StoreProductPage({
     inventory?.barcode ? { label: "Barkod", value: inventory.barcode } : null,
   ].filter((row): row is { label: string; value: string } => row !== null);
 
-  // "Çok Satanlar" / "Benzer Ürünler" — görüntülenen üründen HARİÇ, her
-  // ikisi de gerçek veriden (sahte/placeholder ürün YOK). Katalog bugün
-  // küçük olduğu için (~2 test ürünü) bu bölümler boş/az görünebilir —
-  // beklenen bir durum.
-  const [bestSellersRaw, similarRaw] = await Promise.all([
+  // "Çok Satanlar" / "Benzer Ürünler" — görüntülenen üründen HARİÇ, gerçek
+  // veriden (sahte ürün YOK). Vitrin V1 — Benzer Ürünler 4'ten azsa sırayla
+  // aynı marka → Çok Satanlar → en yeni aktif ürünlerle tamamlanır
+  // (pickRelatedProducts); başlık yedeğe göre değişir. Kart görselleri iki
+  // liste için TEK okumayla (toListingProducts: 1 sorgu + 1 toplu imzalama).
+  const [bestSellersRaw, sameCategoryRaw, sameBrandRaw, newestRaw, purchaseInfo] = await Promise.all([
     getPublicBestSellingProducts(store.id, 5),
     product.categoryId ? getPublicProducts(store.id, { categoryId: product.categoryId }) : Promise.resolve([]),
+    product.brandId ? getPublicProducts(store.id, { brandId: product.brandId }) : Promise.resolve([]),
+    getPublicProducts(store.id, { sort: "newest" }),
+    getPurchaseInfo(store, shippingSettings),
   ]);
   const bestSellers = bestSellersRaw.filter((p) => p.id !== product.id).slice(0, 4);
-  const similarProducts = similarRaw.filter((p) => p.id !== product.id).slice(0, 4);
-  const [bestSellersWithImages, similarWithImages] = await Promise.all([
-    attachPrimaryImages(store.id, bestSellers),
-    attachPrimaryImages(store.id, similarProducts),
-  ]);
+  const related = pickRelatedProducts(product.id, sameCategoryRaw, [sameBrandRaw, bestSellersRaw, newestRaw], 4);
+  const listingById = new Map(
+    (await toListingProducts(store.id, [...bestSellers, ...related.products.filter((p) => !bestSellers.some((b) => b.id === p.id))])).map((p) => [p.id, p]),
+  );
+  const bestSellerCards = bestSellers.map((p) => listingById.get(p.id)).filter((p) => p !== undefined);
+  const relatedCards = related.products.map((p) => listingById.get(p.id)).filter((p) => p !== undefined);
+  const returnsHref = `${storeBase(storeSlug)}/iade-ve-cayma`;
 
   // Faz 37 — Product + Offer (vitrin fiyatı Faz 34, TRY, stok, kalıcı paylaşım görseli,
   // SKU/GTIN=barkod, marka) ve BreadcrumbList. Puan/yorum YOK.
@@ -220,7 +208,7 @@ export default async function StoreProductPage({
     <div className="min-h-screen bg-[#0A0A0A] pb-24 lg:pb-0">
       <JsonLd data={productStructured} />
       <JsonLd data={breadcrumb} />
-      <Container className="py-10">
+      <StoreContainer className="py-10">
         <nav aria-label="Breadcrumb" className={`${storefrontMonoClasses} flex flex-wrap items-center gap-1.5 text-xs text-[#6B6B6B]`}>
           <Link href={storeHref(storeSlug)} className="hover:text-[#F5F5F5] hover:underline">
             Ana Sayfa
@@ -253,55 +241,82 @@ export default async function StoreProductPage({
           models={models}
           ownProductionBadge={ownProductionBadge(storefrontTexts)}
           shippingSettings={shippingSettings}
+          purchaseInfo={purchaseInfo}
+          returnsHref={returnsHref}
         />
 
-        {/* Faz 25 — açıklama + özellik kartları (sol), Teknik Bilgi (sağ). Yalnız gerçek alanlar; puan/yorum/teslim süresi YOK. */}
-        {paragraphs.length > 0 || features.length > 0 || technicalRows.length > 0 ? (
-          <div className="mt-14 grid gap-8 lg:grid-cols-[1.6fr_1fr]">
-            <section>
-              <h2 className={`${storefrontDisplayClasses} text-xl font-bold text-[#F5F5F5]`}>Ürün Açıklaması</h2>
-              {paragraphs.map((paragraph, index) => (
-                <p key={index} className="mt-3 text-sm leading-relaxed text-[#A3A3A3]">
-                  {paragraph}
-                </p>
-              ))}
-              {features.length > 0 ? (
-                <h3 className={`${storefrontDisplayClasses} mt-6 text-sm font-semibold text-[#F5F5F5]`}>Öne Çıkan Özellikler</h3>
-              ) : null}
-              {features.length > 0 ? (
-                <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-                  {features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-3 rounded-[12px] border border-[#292929] bg-[#171717] p-4 text-sm text-[#F5F5F5]">
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#D95F00]/15 text-[#D95F00]">
-                        <Check size={13} strokeWidth={3} aria-hidden="true" />
-                      </span>
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </section>
-
-            {technicalRows.length > 0 ? (
-              <aside className="h-fit rounded-[14px] border border-[#292929] bg-[#171717] p-5">
-                <h2 className={`${storefrontDisplayClasses} text-base font-bold text-[#F5F5F5]`}>Teknik Bilgi</h2>
-                <dl className="mt-3 divide-y divide-[#292929] text-sm">
-                  {technicalRows.map((row) => (
-                    <div key={row.label} className="flex justify-between gap-4 py-2.5">
-                      <dt className="text-[#A3A3A3]">{row.label}</dt>
-                      <dd className={`${storefrontMonoClasses} text-right text-[#F5F5F5]`}>{row.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </aside>
-            ) : null}
-          </div>
-        ) : null}
+        {/*
+          Vitrin V1 — açıklama alanı galeri + satın alma bloğunun ALTINDA, tam
+          genişlik ve sekmeli (Açıklama | Teknik Bilgi | Kargo ve İade). Yalnız
+          gerçek alanlar; içeriği olmayan sekme eklenmez. Puan/yorum/teslim süresi YOK.
+        */}
+        <ProductDescriptionTabs
+          tabs={[
+            ...(paragraphs.length > 0 || features.length > 0
+              ? [
+                  {
+                    id: "aciklama",
+                    label: "Açıklama",
+                    content: (
+                      <div className="max-w-4xl">
+                        {paragraphs.map((paragraph, index) => (
+                          <p key={index} className="mt-3 text-sm leading-relaxed text-[#A3A3A3] first:mt-0">
+                            {paragraph}
+                          </p>
+                        ))}
+                        {features.length > 0 ? (
+                          <h3 className={`${storefrontDisplayClasses} mt-6 text-sm font-semibold text-[#F5F5F5] first:mt-0`}>Öne Çıkan Özellikler</h3>
+                        ) : null}
+                        {features.length > 0 ? (
+                          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                            {features.map((feature) => (
+                              <li key={feature} className="flex items-start gap-3 rounded-[12px] border border-[#292929] bg-[#171717] p-4 text-sm text-[#F5F5F5]">
+                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#D95F00]/15 text-[#D95F00]">
+                                  <Check size={13} strokeWidth={3} aria-hidden="true" />
+                                </span>
+                                {feature}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                      </div>
+                    ),
+                  },
+                ]
+              : []),
+            ...(technicalRows.length > 0
+              ? [
+                  {
+                    id: "teknik",
+                    label: "Teknik Bilgi",
+                    content: (
+                      <dl className="max-w-2xl divide-y divide-[#292929] text-sm">
+                        {technicalRows.map((row) => (
+                          <div key={row.label} className="flex justify-between gap-4 py-2.5">
+                            <dt className="text-[#A3A3A3]">{row.label}</dt>
+                            <dd className={`${storefrontMonoClasses} text-right text-[#F5F5F5]`}>{row.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    ),
+                  },
+                ]
+              : []),
+            ...(purchaseInfo.shipping || purchaseInfo.returns
+              ? [{ id: "kargo-iade", label: "Kargo ve İade", content: <PurchaseInfoDetails info={purchaseInfo} returnsHref={returnsHref} /> }]
+              : []),
+          ]}
+        />
 
         {/* Ürün bilgisinin ALTINA, StorefrontCtaBand'in ÜSTÜNE — bant sayfanın kapanışı olarak en altta kalıyor. */}
-        <ProductImageCardGrid storeSlug={storeSlug} heading="Çok Satanlar" products={bestSellersWithImages} />
-        <ProductImageCardGrid storeSlug={storeSlug} heading="Benzer Ürünler" products={similarWithImages} />
-      </Container>
+        <ProductCardSection storeSlug={storeSlug} heading="Çok Satanlar" products={bestSellerCards} shippingSettings={shippingSettings} />
+        <ProductCardSection
+          storeSlug={storeSlug}
+          heading={relatedProductsHeading(related.usedFallback)}
+          products={relatedCards}
+          shippingSettings={shippingSettings}
+        />
+      </StoreContainer>
 
       <div className="mt-16">
         <StorefrontCtaBand storeId={store.id} storeSlug={storeSlug} />

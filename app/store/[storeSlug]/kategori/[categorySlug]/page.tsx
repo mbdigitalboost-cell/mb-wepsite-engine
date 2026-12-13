@@ -13,10 +13,13 @@ import { getStoreBySlug } from "@/lib/commerce/public/store";
 import { getPublicCategoryBySlug, getPublicSubcategories } from "@/lib/commerce/public/categories";
 import { getPublicBrandBySlug, getPublicBrandsForCategory } from "@/lib/commerce/public/brands";
 import { getPublicProducts, type PublicProductSort } from "@/lib/commerce/public/products";
-import { ProductGrid } from "@/components/commerce/public/product-grid";
+import { toListingProducts } from "@/lib/commerce/public/listing";
+import { filterFilledCategories } from "@/lib/commerce/public/visible-categories";
+import { getShippingFeeSettings } from "@/lib/commerce/public/shipping-fee-settings";
+import { ProductCardGrid } from "@/components/commerce/public/product-card";
 import { CategoryFilterBar } from "@/components/commerce/public/category-filter-bar";
 import { storefrontDisplayClasses } from "@/lib/utils/storefront-typography";
-import { Container } from "@/components/ui/container";
+import { StoreContainer } from "@/components/commerce/public/store-container";
 
 /** Faz 28 — başlık, açıklama, mutlak canonical + OG url (filtre parametreleri canonical'a girmez). */
 export async function generateMetadata({ params }: { params: Promise<{ storeSlug: string; categorySlug: string }> }): Promise<Metadata> {
@@ -65,7 +68,7 @@ export async function generateMetadata({ params }: { params: Promise<{ storeSlug
  *
  * Faz 12 devamı (A) — v2 koyu tema. Bu sayfa bugüne kadar hiç
  * dokunulmamıştı (Faz 7.3'ün homepage/kategoriler/silahini-sec
- * restillerinin dışında kalmıştı) — şimdi ProductGrid'in (paylaşımlı, bkz.
+ * restillerinin dışında kalmıştı) — şimdi o zamanki ProductGrid'in (paylaşımlı, bkz.
  * o dosyanın kendi doc comment'i) koyulaştırılmasıyla tutarlı hale
  * getirildi.
  *
@@ -90,9 +93,13 @@ export async function generateMetadata({ params }: { params: Promise<{ storeSlug
  * filtre varsa ("Seçtiğiniz filtrelere uygun ürün bulunamadı" +
  * filtreleri temizle linki), yoksa (kategori gerçekten boşsa, bugün
  * 11/12 kategorinin durumu) "henüz ürün eklenmedi" + Tüm Kategoriler
- * CTA'sı. ProductGrid'in kendi boş-durum dalı SİLİNMEDİ — bu sayfa artık
- * ona hiç düşmüyor ama /silahini-sec/[brandSlug]/sonuclar (o dosyanın
- * kendi doc comment'inde adı geçen tek diğer çağıran) hâlâ kullanıyor.
+ * CTA'sı.
+ *
+ * Vitrin V1 — kartlar ortak ProductCard (gerçek görsel + hover görseli,
+ * eşit yükseklik, 2/3/4 sütun). Görseller toListingProducts ile TEK
+ * product_images sorgusu + TEK toplu imzalama (createSignedUrls) ile gelir;
+ * ürün başına imza yok. Alt kategori çipleri yalnız aktif ürünü olan
+ * kategorileri gösterir (menü/footer/sitemap ile aynı kural).
  */
 export default async function StoreCategoryPage({
   params,
@@ -121,9 +128,11 @@ export default async function StoreCategoryPage({
   const effectiveSort: PublicProductSort = sort === "price_asc" || sort === "price_desc" ? sort : "newest";
   const hasActiveFilter = Boolean(brandSlug) || Boolean(model);
 
-  const [subcategories, categoryBrands, products] = await Promise.all([
+  const [subcategories, filledCategoryIds, categoryBrands, shippingSettings, products] = await Promise.all([
     getPublicSubcategories(store.id, category.id),
+    getCategoriesWithActiveProducts(store.id),
     getPublicBrandsForCategory(store.id, category.id),
+    getShippingFeeSettings(store.id),
     brandFilterUnresolved
       ? Promise.resolve([])
       : getPublicProducts(store.id, {
@@ -133,6 +142,8 @@ export default async function StoreCategoryPage({
           sort: effectiveSort,
         }),
   ]);
+  const visibleSubcategories = filterFilledCategories(subcategories, filledCategoryIds);
+  const listingProducts = await toListingProducts(store.id, products);
 
   // Faz 37 — BreadcrumbList (Ana Sayfa → Kategoriler → kategori).
   const breadcrumb = breadcrumbJsonLd([
@@ -144,7 +155,7 @@ export default async function StoreCategoryPage({
   return (
     <div className="min-h-screen bg-[#0A0A0A]">
       <JsonLd data={breadcrumb} />
-      <Container className="py-10">
+      <StoreContainer className="py-10">
         {/*
           Tasarım kanvası (Kategori.dc.html) — görsel varsa başlık/açıklama
           artık banner'ın İÇİNDE (fotoğraf + soldan sağa koyulaşan gradyan
@@ -174,9 +185,9 @@ export default async function StoreCategoryPage({
           </>
         )}
 
-        {subcategories.length > 0 ? (
+        {visibleSubcategories.length > 0 ? (
           <ul className="mt-4 flex flex-wrap gap-2">
-            {subcategories.map((subcategory) => (
+            {visibleSubcategories.map((subcategory) => (
               <li key={subcategory.id}>
                 <Link
                   href={`${storeBase(storeSlug)}/kategori/${subcategory.slug}`}
@@ -222,9 +233,9 @@ export default async function StoreCategoryPage({
             )}
           </div>
         ) : (
-          <ProductGrid storeSlug={storeSlug} products={products} />
+          <ProductCardGrid storeSlug={storeSlug} products={listingProducts} shippingSettings={shippingSettings} prioritizeFirst className="mt-6" />
         )}
-      </Container>
+      </StoreContainer>
     </div>
   );
 }
