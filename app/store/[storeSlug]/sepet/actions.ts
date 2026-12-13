@@ -18,6 +18,7 @@ import {
   totalsMatch,
   type CheckoutPreview,
 } from "@/lib/commerce/checkout/quote";
+import { discountSnapshotLabel } from "@/lib/commerce/discount-rules";
 import { logAuditEvent } from "@/lib/auth/audit-log";
 import type { CheckoutFormState } from "./form-state";
 import {
@@ -323,7 +324,7 @@ export async function createOrderAction(
         lines: resolvedLines,
         subtotal,
         discountAmount: resolvedDiscount?.amount ?? 0,
-        discountCode: resolvedDiscount?.code ?? null,
+        discountCode: discountSnapshotLabel(resolvedDiscount),
         shippingFee: charges.shippingFee,
         codFee: charges.codFee,
         paymentDiscount: charges.paymentDiscount,
@@ -576,7 +577,7 @@ export async function renderCheckoutContractsAction(
     lines: quoted.lines,
     subtotal: quote.subtotal,
     discountAmount: quote.discount?.amount ?? 0,
-    discountCode: quote.discount?.code ?? null,
+    discountCode: discountSnapshotLabel(quote.discount),
     shippingFee: quote.charges.shippingFee,
     codFee: quote.charges.codFee,
     paymentDiscount: quote.charges.paymentDiscount,

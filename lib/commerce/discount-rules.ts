@@ -135,6 +135,20 @@ export function isWelcomeDiscountRow(row: Pick<DiscountRow, "discount_type" | "c
   return row.discount_type === "auto" && userId !== null && row.created_by === userId;
 }
 
+/**
+ * Vitrin V2 — siparişe, sözleşmelere ve e-postaya yazılan indirim etiketi
+ * (orders.discount_code snapshot'ı). Kodlu indirimde kodun kendisi; hoş geldin
+ * indiriminde kod olmadığı için "Hoş geldin %5" gibi okunur bir etiket (belgelerde
+ * "İndirim (Hoş geldin %5)" olarak görünür); diğer otomatik indirimlerde null.
+ * discount_code hiçbir sorguda arama anahtarı olarak kullanılmaz (yalnız gösterim).
+ */
+export function discountSnapshotLabel(discount: Pick<ResolvedDiscount, "code" | "isWelcome" | "valueType" | "value"> | null | undefined): string | null {
+  if (!discount) return null;
+  if (discount.code) return discount.code;
+  if (!discount.isWelcome) return null;
+  return discount.valueType === "percentage" ? `Hoş geldin %${discount.value.toLocaleString("tr-TR")}` : "Hoş geldin";
+}
+
 export function buildResolvedDiscount(row: DiscountRow, subtotal: number, isWelcome = false): ResolvedDiscount {
   const rawAmount = row.value_type === "percentage" ? (subtotal * Number(row.value)) / 100 : Number(row.value);
   // orders_discount_amount_le_subtotal CHECK'i zaten reddederdi; kırpmak,

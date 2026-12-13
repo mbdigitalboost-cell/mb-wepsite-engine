@@ -1,5 +1,5 @@
 import { computeShippingCharges, type ShippingCharges, type ShippingFeeSettings } from "../shipping-fee.ts";
-import { discountErrorMessage, type DiscountResolution, type ResolvedDiscount } from "../discount-rules.ts";
+import { discountErrorMessage, discountSnapshotLabel, type DiscountResolution, type ResolvedDiscount } from "../discount-rules.ts";
 
 /**
  * Faz 32 — SİPARİŞ TUTARI (tek tanım; saf, testli). Önizleme
@@ -41,7 +41,7 @@ export function orderAmountsFromQuote(quote: CheckoutQuote) {
   return {
     subtotal: quote.subtotal,
     discount_amount: quote.discount?.amount ?? 0,
-    discount_code: quote.discount?.code ?? null,
+    discount_code: discountSnapshotLabel(quote.discount),
     applied_discount_id: quote.discount?.id ?? null,
     shipping_fee: quote.charges.shippingFee,
     cod_fee: quote.charges.codFee,

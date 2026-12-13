@@ -236,3 +236,11 @@ test("yayımlanmış (eski) yasal metne Havale satırları render sırasında ek
   assert.doesNotMatch(noDiscount, /Havale/);
   assert.match(noDiscount, /\*\*Kapıda ödeme ücreti:\*\* ₺200,00/);
 });
+
+test("discountSnapshotLabel: kod → kod; hoş geldin → 'Hoş geldin %5'; diğer otomatik → null", async () => {
+  const { discountSnapshotLabel } = await import("../lib/commerce/discount-rules.ts");
+  assert.equal(discountSnapshotLabel({ code: "YAZ10", isWelcome: false, valueType: "percentage", value: 10 }), "YAZ10");
+  assert.equal(discountSnapshotLabel({ code: null, isWelcome: true, valueType: "percentage", value: 5 }), "Hoş geldin %5");
+  assert.equal(discountSnapshotLabel({ code: null, isWelcome: false, valueType: "percentage", value: 5 }), null);
+  assert.equal(discountSnapshotLabel(null), null);
+});
