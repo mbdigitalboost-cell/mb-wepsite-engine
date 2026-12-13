@@ -56,7 +56,7 @@ export function StorefrontHome({
           {/*
             Vitrin V2 — yeni hero: mobil (1080×1350) ve masaüstü (1920×1080) ayrı kadraj.
             <picture> + fetchPriority="high": LCP görseli ilk istekte, doğru boyutta iner.
-            Eski /images/hero/kydex-* dosyası silinmedi, yalnız burada kullanılmıyor.
+            Eski hero görseli artık kullanılmıyor (dosyası silinmedi).
           */}
           <picture>
             <source media="(max-width: 639px)" type="image/webp" srcSet="/images/taktikalp46/hero/t46-hero-mobile.webp" />
