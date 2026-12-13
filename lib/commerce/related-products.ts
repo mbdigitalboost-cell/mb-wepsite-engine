@@ -28,6 +28,33 @@ export function pickRelatedProducts<T extends { id: string }>(
   return { products, usedFallback: products.length > fromCategory };
 }
 
+/**
+ * Ürün sayfasındaki iki öneri bölümü birlikte seçilir (saf):
+ * - "Çok Satanlar" yalnız görüntülenen ürün hariç tam `limit` ürün varsa
+ *   gösterilir; azsa bölüm hiç çıkmaz (boş liste).
+ * - Gösterilen çok satanlar "Benzer Ürünler"de tekrar etmez. Bölüm gizliyse
+ *   çok satanlar Benzer Ürünler'in yedek kaynağı olarak kalır.
+ */
+export function pickProductPageRecommendations<T extends { id: string }>(
+  currentProductId: string,
+  bestSellers: readonly T[],
+  sameCategory: readonly T[],
+  fallbacks: ReadonlyArray<readonly T[]>,
+  limit: number,
+): { bestSellers: T[]; related: T[]; usedFallback: boolean } {
+  const candidates = bestSellers.filter((item) => item.id !== currentProductId).slice(0, limit);
+  const shownBestSellers = candidates.length >= limit ? candidates : [];
+  const shownIds = new Set(shownBestSellers.map((item) => item.id));
+  const withoutShown = (list: readonly T[]) => list.filter((item) => !shownIds.has(item.id));
+  const related = pickRelatedProducts(
+    currentProductId,
+    withoutShown(sameCategory),
+    fallbacks.map(withoutShown),
+    limit,
+  );
+  return { bestSellers: shownBestSellers, related: related.products, usedFallback: related.usedFallback };
+}
+
 export function relatedProductsHeading(usedFallback: boolean): string {
   return usedFallback ? "Bunlar da İlginizi Çekebilir" : "Benzer Ürünler";
 }

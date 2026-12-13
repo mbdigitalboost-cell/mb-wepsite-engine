@@ -26,7 +26,7 @@ import {
 } from "@/lib/commerce/public/products";
 import { toListingProducts } from "@/lib/commerce/public/listing";
 import { getPurchaseInfo } from "@/lib/commerce/public/purchase-info";
-import { pickRelatedProducts, relatedProductsHeading } from "@/lib/commerce/related-products";
+import { pickProductPageRecommendations, relatedProductsHeading } from "@/lib/commerce/related-products";
 import { getPublicCategories } from "@/lib/commerce/public/categories";
 import { StoreContainer } from "@/components/commerce/public/store-container";
 import { StorefrontCtaBand } from "@/components/commerce/public/storefront-cta-band";
@@ -171,10 +171,18 @@ export default async function StoreProductPage({
     getPublicProducts(store.id, { sort: "newest" }),
     getPurchaseInfo(store, shippingSettings),
   ]);
-  const bestSellers = bestSellersRaw.filter((p) => p.id !== product.id).slice(0, 4);
-  const related = pickRelatedProducts(product.id, sameCategoryRaw, [sameBrandRaw, bestSellersRaw, newestRaw], 4);
+  // Çok Satanlar 4'ten azsa gizlenir; gösterilenler Benzer Ürünler'de tekrar etmez.
+  const recommendations = pickProductPageRecommendations(
+    product.id,
+    bestSellersRaw,
+    sameCategoryRaw,
+    [sameBrandRaw, bestSellersRaw, newestRaw],
+    4,
+  );
+  const bestSellers = recommendations.bestSellers;
+  const related = { products: recommendations.related, usedFallback: recommendations.usedFallback };
   const listingById = new Map(
-    (await toListingProducts(store.id, [...bestSellers, ...related.products.filter((p) => !bestSellers.some((b) => b.id === p.id))])).map((p) => [p.id, p]),
+    (await toListingProducts(store.id, [...bestSellers, ...related.products])).map((p) => [p.id, p]),
   );
   const bestSellerCards = bestSellers.map((p) => listingById.get(p.id)).filter((p) => p !== undefined);
   const relatedCards = related.products.map((p) => listingById.get(p.id)).filter((p) => p !== undefined);
