@@ -107,7 +107,7 @@ export const SITES: readonly SiteDefinition[] = [
     // showcase.tsx → storefront-home.tsx / brand-assets.ts (+ görseller), lib/fonts/store-fonts.ts
     // (next/font/local) → lib/fonts/store/*.woff2, lib/commerce/public/category-fallback-images.ts →
     // /images/categories/** adresleri.
-    sharedBuildInputs: ["lib/sites/taktikalp46/**", "lib/fonts/store/**", "public/images/taktikalp46/**", "public/images/categories/**", "public/images/hero/kydex-*"],
+    sharedBuildInputs: ["lib/sites/taktikalp46/**", "lib/fonts/store/**", "public/images/taktikalp46/**", "public/images/categories/**"],
   },
   {
     // Petra'nın GERÇEK production'ı ayrı, dondurulmuş `petra-production`
