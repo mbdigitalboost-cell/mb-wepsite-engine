@@ -258,18 +258,14 @@ export function ProductDetailClient({
                 {selectionLabel ? `${selectionLabel} için fotoğraf henüz eklenmedi` : "Görsel yok"}
               </div>
             )}
-            <div className="absolute left-3 top-3 flex flex-wrap gap-2">
-              {discountPercent !== null ? (
+            {/* Ana görselde yalnız indirim rozeti; "kendi üretim" metni aşağıdaki güven kutusunda gösterilir. */}
+            {discountPercent !== null ? (
+              <div className="absolute left-3 top-3 flex flex-wrap gap-2">
                 <span className={`${storefrontMonoClasses} rounded-md bg-(--store-accent) px-2.5 py-1 text-xs font-bold text-(--store-accent-ink)`}>
                   %{discountPercent} İNDİRİM
                 </span>
-              ) : null}
-              {ownProductionBadge ? (
-                <span className={`${storefrontMonoClasses} rounded-md border border-[#F5F5F5]/40 bg-[#0A0A0A]/70 px-2.5 py-1 text-xs font-semibold text-[#F5F5F5]`}>
-                  {ownProductionBadge.title.toLocaleUpperCase("tr-TR")}
-                </span>
-              ) : null}
-            </div>
+              </div>
+            ) : null}
           </div>
 
           {galleryImages.length > 1 ? (
