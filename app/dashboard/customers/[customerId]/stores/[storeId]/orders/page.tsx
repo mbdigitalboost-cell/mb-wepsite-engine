@@ -27,6 +27,7 @@ import { getShippingIntegrationSecrets } from "@/lib/integrations/store-shipping
 import type { OrderStatus, PaymentStatus, ShippingSyncStatus } from "@/lib/supabase/types";
 import { CARD_PAYMENT_METHOD } from "@/lib/validation/order";
 import { summarizeOrderItems, type OrderItemSummaryRow } from "@/lib/commerce/order-item-summary";
+import { patternLabel } from "@/lib/commerce/patterns";
 import {
   BANK_TRANSFER_METHOD,
   ORDERS_TABS,
@@ -218,16 +219,23 @@ export default async function StoreOrdersPage({
     rows.length > 0
       ? await supabase
           .from("order_items")
-          .select("order_id, product_name, variant_label, quantity, created_at")
+          .select("order_id, product_name, variant_label, pattern_name, quantity, created_at")
           .in(
             "order_id",
             rows.map((r) => r.id),
           )
           .eq("store_id", storeId)
           .order("created_at", { ascending: true })
-      : { data: [] as (OrderItemSummaryRow & { order_id: string })[] };
+      : { data: [] as (OrderItemSummaryRow & { order_id: string; pattern_name: string | null })[] };
   const itemsByOrder = new Map<string, OrderItemSummaryRow[]>();
-  for (const item of itemRows ?? []) itemsByOrder.set(item.order_id, [...(itemsByOrder.get(item.order_id) ?? []), item]);
+  // Desen seçici — desenli satırların "Desen: <ad>" etiketi; yalnız bu listede
+  // (kargo içerik adı summarizeOrderItems'ı kullanır ve desen İÇERMEZ).
+  const patternsByOrder = new Map<string, string[]>();
+  for (const item of itemRows ?? []) {
+    itemsByOrder.set(item.order_id, [...(itemsByOrder.get(item.order_id) ?? []), item]);
+    const label = patternLabel(item.pattern_name);
+    if (label) patternsByOrder.set(item.order_id, [...new Set([...(patternsByOrder.get(item.order_id) ?? []), label])]);
+  }
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   // Toplu işlemler: admin hangi durum sekmesini açmışsa, o akışın bir
@@ -533,6 +541,11 @@ export default async function StoreOrdersPage({
                         </td>
                         <td className="max-w-[280px] px-3 py-3 text-xs text-[var(--admin-muted)]">
                           {itemsByOrder.has(order.id) ? summarizeOrderItems(itemsByOrder.get(order.id) ?? [], 140) : "—"}
+                          {patternsByOrder.has(order.id) ? (
+                            <span data-order-list-pattern className="mt-0.5 block font-medium text-[var(--admin-text)]">
+                              {(patternsByOrder.get(order.id) ?? []).join(", ")}
+                            </span>
+                          ) : null}
                         </td>
                         <td className="px-3 py-3">
                           <span className="block text-xs text-[var(--admin-muted)]">{order.payment_method ?? "—"}</span>
