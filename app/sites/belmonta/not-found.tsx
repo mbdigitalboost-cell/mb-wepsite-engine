@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 /** [belmonta] Markalı 404 — segmentin catch-all'ı notFound() atınca render edilir. */
 export default function BelmontaNotFound() {
   return (
@@ -13,9 +15,9 @@ export default function BelmontaNotFound() {
         </svg>
         <h1>Aradığınız sayfa bulunamadı</h1>
         <p>Aradığınız mülk satılmış ya da sayfa taşınmış olabilir. Portföyümüz sizi bekliyor.</p>
-        <a className="btn btn-terra" href="/">
+        <Link href="/" className="btn btn-terra">
           Ana Sayfaya Dön
-        </a>
+        </Link>
       </div>
     </div>
   );
