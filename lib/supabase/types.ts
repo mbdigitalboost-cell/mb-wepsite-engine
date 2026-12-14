@@ -871,6 +871,8 @@ export type Database = {
           created_at: string;
           updated_at: string;
           is_personalized_non_returnable: boolean;
+          /** Migration 0080 — YouTube bağlantısı (temizlenmiş); null: video yok. */
+          video_url: string | null;
         };
         Insert: {
           id?: string;
@@ -895,6 +897,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           is_personalized_non_returnable?: boolean;
+          video_url?: string | null;
         };
         Update: {
           id?: string;
@@ -919,6 +922,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           is_personalized_non_returnable?: boolean;
+          video_url?: string | null;
         };
         Relationships: [
           {

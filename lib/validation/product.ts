@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { INVALID_YOUTUBE_URL_MESSAGE, parseYouTubeUrl } from "../commerce/youtube.ts";
 
 /**
  * FAZ 2A — Product (store_editor+ writes; permanent delete is
@@ -73,6 +74,24 @@ export const productFormSchema = z
     sortOrder: z.coerce.number().int().min(0, "Sıra 0 veya daha büyük olmalı.").default(0),
     seoTitle: z.string().trim().max(200).optional().or(z.literal("")),
     seoDescription: z.string().trim().max(300).optional().or(z.literal("")),
+    /**
+     * Ürün videosu (migration 0080) — yalnız YouTube bağlantısı. Boşsa "" (video yok);
+     * geçerliyse temizlenmiş tam bağlantıya çevrilir (lib/commerce/youtube.ts).
+     */
+    videoUrl: z
+      .string()
+      .trim()
+      .max(500)
+      .optional()
+      .transform((value, ctx) => {
+        if (!value) return "";
+        const video = parseYouTubeUrl(value);
+        if (!video) {
+          ctx.addIssue({ code: "custom", message: INVALID_YOUTUBE_URL_MESSAGE });
+          return z.NEVER;
+        }
+        return video.url;
+      }),
   })
   .refine((data) => data.compareAtPrice === undefined || data.compareAtPrice >= data.price, {
     message: "Karşılaştırma fiyatı, satış fiyatından düşük olamaz.",

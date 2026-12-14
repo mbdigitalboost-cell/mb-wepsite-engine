@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { ReactNode } from "react";
-import { ImageOff } from "lucide-react";
+import { ImageOff, Play } from "lucide-react";
 import { storeBase } from "@/lib/sites/store-href";
 import type { ListingProduct } from "@/lib/commerce/public/listing";
 import { productQualifiesForFreeShipping, type ShippingFeeSettings } from "@/lib/commerce/shipping-fee";
@@ -89,6 +89,18 @@ export function ProductCard({
             {discountPercent !== null ? <Badge tone="accent">%{discountPercent}</Badge> : null}
             {freeShipping && !soldOut ? <Badge tone="outline">Ücretsiz Kargo</Badge> : null}
           </div>
+        ) : null}
+
+        {/* Ürün videosu işareti: yalnız bilgi; kartın tamamı zaten ürün sayfasına gider. */}
+        {product.video ? (
+          <span
+            data-video-indicator
+            title="Bu ürünün videosu var"
+            className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/65 text-white ring-1 ring-white/20"
+          >
+            <Play size={12} fill="currentColor" aria-hidden="true" />
+            <span className="sr-only">Videolu ürün</span>
+          </span>
         ) : null}
       </div>
 

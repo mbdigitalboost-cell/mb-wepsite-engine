@@ -287,6 +287,7 @@ export default async function StoreProductPage({
           shippingSettings={shippingSettings}
           purchaseInfo={purchaseInfo}
           returnsHref={returnsHref}
+          video={product.video}
         />
 
         {/*

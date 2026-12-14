@@ -1,5 +1,6 @@
 import "server-only";
 
+import { parseYouTubeUrl, type YouTubeVideo } from "@/lib/commerce/youtube";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { PRODUCT_IMAGES_BUCKET } from "@/lib/commerce/product-image-constants";
@@ -54,6 +55,8 @@ export interface PublicProduct {
   sortOrder: number;
   seoTitle: string | null;
   seoDescription: string | null;
+  /** Ürün videosu (migration 0080): YouTube kimliği + Shorts bilgisi; video yoksa ya da kayıt bozuksa null. */
+  video: YouTubeVideo | null;
 }
 
 /** FAZ 1 (mağaza sepeti/configurator) — a single selectable value within an option group (e.g. "Kırmızı"). */
@@ -132,7 +135,7 @@ export interface PermanentImageUrlOptions {
 }
 
 const PRODUCT_COLUMNS =
-  "id, store_id, category_id, brand_id, models, name, slug, short_description, description, price, compare_at_price, is_active, sort_order, seo_title, seo_description";
+  "id, store_id, category_id, brand_id, models, name, slug, short_description, description, price, compare_at_price, is_active, sort_order, seo_title, seo_description, video_url";
 
 type MappedProduct = Omit<PublicProduct, "brand" | "display">;
 
@@ -152,6 +155,7 @@ function mapProduct(row: {
   sort_order: number;
   seo_title: string | null;
   seo_description: string | null;
+  video_url: string | null;
 }): MappedProduct {
   return {
     id: row.id,
@@ -169,6 +173,7 @@ function mapProduct(row: {
     sortOrder: row.sort_order,
     seoTitle: row.seo_title,
     seoDescription: row.seo_description,
+    video: parseYouTubeUrl(row.video_url),
   };
 }
 

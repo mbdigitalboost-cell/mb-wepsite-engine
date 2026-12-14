@@ -5,7 +5,9 @@ import type { OwnProductionBadge } from "@/lib/commerce/storefront-texts";
 import { useEffect, useMemo, useState } from "react";
 import { trackAddToCart, trackViewItem } from "@/lib/tracking/store-events";
 import Image from "next/image";
-import { Check, ImageOff, Minus, Plus, ShoppingCart } from "lucide-react";
+import { Check, ImageOff, Minus, Play, Plus, ShoppingCart } from "lucide-react";
+import { ProductVideoDialog } from "@/components/commerce/public/product-video-dialog";
+import { youtubeThumbnailUrl, type YouTubeVideo } from "@/lib/commerce/youtube";
 import { formatPrice } from "@/lib/utils/format-price";
 import { computeConfiguredPrice, displayPriceFor, resolveRequiredAddonIds } from "@/lib/commerce/pricing";
 import { FreeShippingProgress } from "@/components/commerce/public/cart/free-shipping-progress";
@@ -50,6 +52,8 @@ interface ProductDetailClientProps {
   purchaseInfo: PurchaseInfo;
   /** İade ve Cayma Koşulları sayfası. */
   returnsHref: string;
+  /** Ürün videosu (YouTube). null: video yok. Oynatıcı yalnız tıklanınca yüklenir. */
+  video: YouTubeVideo | null;
 }
 
 /**
@@ -95,6 +99,7 @@ export function ProductDetailClient({
   shippingSettings,
   purchaseInfo,
   returnsHref,
+  video,
 }: ProductDetailClientProps) {
   const { addItem, subtotal: cartSubtotal } = useCart();
 
@@ -103,6 +108,7 @@ export function ProductDetailClient({
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
   const [activeImageId, setActiveImageId] = useState<string | null>(null);
+  const [videoOpen, setVideoOpen] = useState(false);
 
   const requiredAddonIds = useMemo(() => new Set(resolveRequiredAddonIds(addons)), [addons]);
 
@@ -268,11 +274,41 @@ export function ProductDetailClient({
                 </span>
               </div>
             ) : null}
+            {video ? (
+              <button
+                type="button"
+                onClick={() => setVideoOpen(true)}
+                data-video-trigger="badge"
+                className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-full bg-black/65 px-3.5 py-2 text-sm font-semibold text-white ring-1 ring-white/20 backdrop-blur-sm transition-colors hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <Play size={16} fill="currentColor" aria-hidden="true" />
+                Videoyu İzle
+              </button>
+            ) : null}
           </div>
 
-          {galleryImages.length > 1 ? (
+          {galleryImages.length > 1 || (video && galleryImages.length > 0) ? (
             // Vitrin V1 — mobilde küçük resimler yatay kaydırılır; sm+ ızgara.
             <ul className="-mx-1 mt-3 flex snap-x gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:grid sm:grid-cols-6 sm:overflow-visible sm:px-0 sm:pb-0">
+              {video ? (
+                <li className="w-16 shrink-0 snap-start sm:w-auto">
+                  <button
+                    type="button"
+                    onClick={() => setVideoOpen(true)}
+                    aria-label={`${productName} videosunu izle`}
+                    data-video-trigger="thumbnail"
+                    className="relative block aspect-square w-full overflow-hidden rounded-lg border-[1.5px] border-[#292929] bg-[#171717] transition-colors hover:border-[#6B6B6B]"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- YouTube küçük resmi (i.ytimg.com); next.config görsel izni gerektirmesin, oynatıcı yüklenmez. */}
+                    <img src={youtubeThumbnailUrl(video.id)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/35">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/70 text-white ring-1 ring-white/30">
+                        <Play size={14} fill="currentColor" aria-hidden="true" />
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ) : null}
               {galleryImages.map((image, index) => (
                 <li key={image.id} className="w-16 shrink-0 snap-start sm:w-auto">
                   <button
@@ -294,6 +330,8 @@ export function ProductDetailClient({
             </ul>
           ) : null}
         </div>
+
+        {video ? <ProductVideoDialog video={video} title={productName} open={videoOpen} onClose={() => setVideoOpen(false)} /> : null}
 
         {/* ================= SATIN ALMA KUTUSU ================= */}
         <div>
