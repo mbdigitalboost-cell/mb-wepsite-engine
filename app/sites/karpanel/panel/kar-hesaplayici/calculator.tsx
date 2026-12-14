@@ -275,7 +275,7 @@ export function ProfitCalculator() {
                   <i>₺</i>
                 </span>
               </label>
-              <p className="kp-exp-hint">Müşterinin ödediği tutarı yaz; KDV'yi motor ayırır.</p>
+              <p className="kp-exp-hint">Müşterinin ödediği tutarı yaz; KDV&apos;yi motor ayırır.</p>
             </>
           )}
         </div>

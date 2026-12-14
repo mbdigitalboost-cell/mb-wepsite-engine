@@ -68,7 +68,7 @@ export default async function KarpanelMarketRadarPage() {
         Rakibinin sitesini ya da aklındaki ürünün adresini ver, <b>hangi pazarda bakacağımızı seç</b> — Türkiye, ABD ya da
         Avrupa. O pazarın reklam kütüphanesini, siteyi ve rakipleri tarayıp sana tek sayfalık bir karar raporu hazırlıyoruz:
         <b>girmeye değer mi, rakip ne yapıyor, sen nasıl kazanırsın.</b> Hesaplar o pazarın parasıyla ve vergi/kargo modeliyle
-        yapılır. Sonunda çekime hazır kreatifler de veriyoruz — hook'lar, video senaryoları, reklam metinleri.
+        yapılır. Sonunda çekime hazır kreatifler de veriyoruz — hook&apos;lar, video senaryoları, reklam metinleri.
       </p>
 
       <div className="kp-kpis">

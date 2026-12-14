@@ -57,7 +57,7 @@ const STEPS: { title: string; detail: string }[] = [
   {
     title: "Mağazanı bağla",
     detail:
-      "Shopify'da Ayarlar → Bildirimler → Webhook'lar'a panelin verdiği adresi yapıştır. API anahtarı yok, uygulama kurulumu yok. Siparişler o andan sonra kendiliğinden düşer.",
+      "Shopify'da Ayarlar → Bildirimler → Webhook&apos;lar'a panelin verdiği adresi yapıştır. API anahtarı yok, uygulama kurulumu yok. Siparişler o andan sonra kendiliğinden düşer.",
   },
   {
     title: "Kargo ve reklamı tak",
@@ -234,11 +234,11 @@ export default async function KarpanelLandingPage() {
             </div>
             <div>
               <b>Reklam günlük, kâr sipariş bazlı</b>
-              <p>Meta'da harcama görürsün, panelde sipariş. İkisini elle eşleştirmeye çalışmak gün alır.</p>
+              <p>Meta&apos;da harcama görürsün, panelde sipariş. İkisini elle eşleştirmeye çalışmak gün alır.</p>
             </div>
           </div>
           <p className="kp-sec-note">
-            Kârdayım bu üçünü de hesaba katar. Teslim edilmemiş siparişin kârını "~" ile tahmini gösterir, kesinleşince günceller.
+            Kârdayım bu üçünü de hesaba katar. Teslim edilmemiş siparişin kârını &quot;~&quot; ile tahmini gösterir, kesinleşince günceller.
           </p>
         </div>
       </section>
@@ -358,7 +358,7 @@ export default async function KarpanelLandingPage() {
               <ul>
                 <li>8-10 hook — ilk 3 saniyenin cümlesi</li>
                 <li>3 video senaryosu, sahne sahne</li>
-                <li>3 reklam metni + 2 görsel brief'i</li>
+                <li>3 reklam metni + 2 görsel brief&apos;i</li>
                 <li>Rakibin hiç işlemediği boş açılar</li>
               </ul>
             </div>
@@ -407,7 +407,7 @@ export default async function KarpanelLandingPage() {
             </table>
           </div>
           <p className="kp-sec-note">
-            Yabancı fiyatlar Aralık 2026'da kendi sitelerinde yazan başlangıç paketleridir; dolar kuruyla bizim fiyatımızın
+            Yabancı fiyatlar Aralık 2026&apos;da kendi sitelerinde yazan başlangıç paketleridir; dolar kuruyla bizim fiyatımızın
             birkaç katına denk gelir.
           </p>
         </div>

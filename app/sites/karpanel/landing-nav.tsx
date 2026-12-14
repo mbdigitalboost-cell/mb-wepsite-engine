@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 /**
@@ -22,13 +23,13 @@ export function LandingNav({ signedIn }: { signedIn: boolean }) {
 
   return (
     <header className={`kp-lnav ${scrolled ? "on" : ""}`}>
-      <a className="kp-lnav-brand" href="/">
+      <Link href="/" className="kp-lnav-brand">
         <span className="kp-dot">K</span>
         <span>
           <b>Kârdayım</b>
           <small>e-ticaretin kâr paneli</small>
         </span>
-      </a>
+      </Link>
 
       <nav className="kp-lnav-links">
         <a className="kp-lnav-anchor" href="#nasil">Nasıl çalışır</a>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 /** [karpanel] Faz 1 — markalı 404 (store not-found modeli). */
 export const metadata: Metadata = {
@@ -15,9 +16,9 @@ export default function KarpanelNotFound() {
           <div className="kp-brandname">Kârdayım</div>
         </div>
         <p style={{ margin: 0 }}>Aradığın sayfa yok ya da taşınmış.</p>
-        <a className="kp-btn kp-pri" href="/">
+        <Link href="/" className="kp-btn kp-pri">
           Giriş ekranına dön
-        </a>
+        </Link>
       </div>
     </div>
   );

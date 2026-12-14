@@ -40,7 +40,7 @@ export function OptoutForm() {
   return (
     <form action={formAction} style={{ display: "grid", gap: 10 }}>
       <div className="kp-formgrid" style={{ gridTemplateColumns: "minmax(170px, 1fr) max-content", alignItems: "end" }}>
-        <label className="kp-f" htmlFor={`${id}-phone`}>"Bana yazmayın" diyen numara
+        <label className="kp-f" htmlFor={`${id}-phone`}>&quot;Bana yazmayın&quot; diyen numara
           <input id={`${id}-phone`} name="phone" maxLength={24} placeholder="05xx…" required />
         </label>
         <button className="kp-btn" type="submit" disabled={pending}>{pending ? "…" : "Listeden çıkar"}</button>
