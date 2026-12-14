@@ -50,7 +50,7 @@ export default async function StoreSearchPage({
   const query = normalizeSearchQuery(q);
   const rawValue = (Array.isArray(q) ? q[0] : q)?.slice(0, SEARCH_MAX_LENGTH) ?? "";
   const [results, shippingSettings] = await Promise.all([
-    query ? searchPublicProducts(store.id, query).then((products) => toListingProducts(store.id, products)) : Promise.resolve([]),
+    query ? searchPublicProducts(store.id, query).then((products) => toListingProducts(store, products)) : Promise.resolve([]),
     getShippingFeeSettings(store.id),
   ]);
   const base = storeBase(storeSlug);

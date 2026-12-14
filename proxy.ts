@@ -43,6 +43,9 @@ export async function proxy(request: NextRequest) {
       // oturum çerezi de yenilenir (sepet/hesap/ödeme bu yoldan gelir).
       const target = new URL(decision.target, request.url);
       target.search = request.nextUrl.search;
+      // Vitrin V4 — kalıcı ürün görselleri oturuma dokunmaz: Set-Cookie
+      // taşıyan yanıtı CDN önbelleğe almaz (bir yıllık immutable önbellek).
+      if (request.nextUrl.pathname.startsWith("/gorsel/")) return NextResponse.rewrite(target);
       return updateSupabaseSession(request, target);
     }
     case "notFound":

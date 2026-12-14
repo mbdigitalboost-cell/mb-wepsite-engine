@@ -11,6 +11,9 @@ export interface PublicStoreProfile {
   email: string | null;
   address: string | null;
   socialLinks: Record<string, unknown>;
+  /** Vitrin V4 B.3 — ana sayfa <title>/description (store_profiles.seo_*); boşsa null. */
+  seoTitle: string | null;
+  seoDescription: string | null;
 }
 
 /**
@@ -26,7 +29,7 @@ export async function getPublicStoreProfile(storeId: string): Promise<PublicStor
 
   const { data, error } = await client
     .from("store_profiles")
-    .select("display_name, description, logo_url, favicon_url, phone, email, address, social_links")
+    .select("display_name, description, logo_url, favicon_url, phone, email, address, social_links, seo_title, seo_description")
     .eq("store_id", storeId)
     .maybeSingle();
 
@@ -46,5 +49,7 @@ export async function getPublicStoreProfile(storeId: string): Promise<PublicStor
     email: data.email,
     address: data.address,
     socialLinks: (data.social_links as Record<string, unknown>) ?? {},
+    seoTitle: data.seo_title?.trim() || null,
+    seoDescription: data.seo_description?.trim() || null,
   };
 }

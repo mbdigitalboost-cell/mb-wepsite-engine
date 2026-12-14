@@ -25,6 +25,7 @@ import {
   getPublicBestSellingProducts,
 } from "@/lib/commerce/public/products";
 import { toListingProducts } from "@/lib/commerce/public/listing";
+import { galleryImages } from "@/lib/commerce/gallery-selection";
 import { getPurchaseInfo } from "@/lib/commerce/public/purchase-info";
 import { getStorefrontShowcase } from "@/lib/commerce/public/storefront-showcases";
 import { getWelcomeDiscountPercent } from "@/lib/commerce/welcome-discount";
@@ -141,10 +142,10 @@ export default async function StoreProductPage({
     notFound();
   }
 
-  // Faz 25 — TÜM görseller (her varyantınki dahil) burada, sunucuda imzalanır;
-  // galeri seçimi client'ta yapılır ama client asla imza üretmez.
+  // Vitrin V4 B.1 — TÜM görseller kalıcı mağaza adresiyle (/gorsel/urun/<id>/<ad>);
+  // imza yok. Galeri seçimi client'ta yapılır (lib/commerce/gallery-selection.ts).
   const [images, optionGroups, variants, addons, categories, inventory, shippingSettings, storefrontTexts] = await Promise.all([
-    getPublicProductImages(store.id, product.id),
+    getPublicProductImages(store.id, product.id, { base: storeBase(storeSlug), productSlug: product.slug }),
     getPublicProductOptions(store.id, product.id),
     getPublicProductVariants(store.id, product.id),
     getPublicProductAddons(store.id, product.id),
@@ -208,7 +209,7 @@ export default async function StoreProductPage({
   const bestSellers = recommendations.bestSellers;
   const related = { products: recommendations.related, usedFallback: recommendations.usedFallback };
   const listingById = new Map(
-    (await toListingProducts(store.id, [...bestSellers, ...related.products])).map((p) => [p.id, p]),
+    (await toListingProducts(store, [...bestSellers, ...related.products])).map((p) => [p.id, p]),
   );
   const bestSellerCards = bestSellers.map((p) => listingById.get(p.id)).filter((p) => p !== undefined);
   const relatedCards = related.products.map((p) => listingById.get(p.id)).filter((p) => p !== undefined);
@@ -219,18 +220,27 @@ export default async function StoreProductPage({
   const productUrl = storePageUrl(storeSlug, `/urun/${product.slug}`);
   const effectivePrices = variants.map((variant) => variantEffectivePrice(product.price, product.compareAtPrice, variant).price);
   const inStock = variants.length > 0 ? variants.some((variant) => variant.inStock) : !inventory?.trackInventory || (inventory?.stock ?? 0) > 0;
+  // Vitrin V4 B.2 — görseller kalıcı mutlak adresler (birincil önce); marka/üretici = mağaza
+  // (ürünler mağazanın kendi üretimi; uyumlu silah markası "Marka" satırında kalır);
+  // iade süresi yayımlanmış İade ve Cayma metninden, kargo mağazanın ayarından.
+  const base = storeBase(storeSlug);
+  const structuredImages = galleryImages(images)
+    .map((image) => (image.url ? storePageUrl(storeSlug, image.url.slice(base.length)) : null))
+    .filter((url): url is string => url !== null);
   const productStructured = productJsonLd({
     name: product.name,
-    description: product.seoDescription ?? product.shortDescription,
+    description: product.description ?? product.seoDescription ?? product.shortDescription,
     url: productUrl,
-    image: storePageUrl(storeSlug, `/paylasim/urun/${product.slug}?v=${shareImageVersion(product.name, product.display.price, product.display.compareAtPrice)}`),
+    images: structuredImages,
     sku: inventory?.sku ?? null,
     barcode: inventory?.barcode ?? null,
-    brandName: product.brand?.name ?? null,
+    brandName: store.name,
     price: product.display.price,
     highPrice: effectivePrices.length > 0 ? Math.max(...effectivePrices) : null,
     inStock,
     sellerName: store.name,
+    returnDays: purchaseInfo.returns?.withdrawalDays ?? null,
+    shipping: { fee: shippingSettings.shippingFee, freeShippingThreshold: shippingSettings.freeShippingThreshold },
   });
   const breadcrumb = breadcrumbJsonLd([
     { name: "Ana Sayfa", url: storePageUrl(storeSlug, "") },

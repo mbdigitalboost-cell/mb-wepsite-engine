@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { buildStorePageMetadata, storePageUrl } from "@/lib/sites/store-metadata";
-import { onlineStoreJsonLd } from "@/lib/seo/store-structured-data";
+import { onlineStoreJsonLd, webSiteJsonLd } from "@/lib/seo/store-structured-data";
 import { getReturnsEnabled } from "@/lib/commerce/returns/service";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getSellerIdentity } from "@/lib/legal/store-legal";
@@ -27,14 +27,17 @@ import { StorefrontCtaBand } from "@/components/commerce/public/storefront-cta-b
 /** Faz 28 — mutlak canonical + OG url (lib/sites/store-metadata.ts). */
 export async function generateMetadata({ params }: { params: Promise<{ storeSlug: string }> }): Promise<Metadata> {
   const { storeSlug } = await params;
-  // Faz 37 — açıklama admin → Profil'deki mağaza açıklamasından; boşsa mağaza adıyla kısa, uydurmasız bir cümle.
+  // Vitrin V4 B.3 — başlık/açıklama mağazanın SEO ayarından (store_profiles.seo_*; admin → Profil).
+  // Başlık mağaza adını zaten içeriyorsa tekrar eklenmez (buildStorePageMetadata).
+  // Açıklama yedeği: Faz 37 — profil açıklaması; o da boşsa mağaza adıyla kısa, uydurmasız bir cümle.
   const store = await getStoreBySlug(storeSlug);
   const profile = store ? await getPublicStoreProfile(store.id) : null;
   return buildStorePageMetadata({
     storeSlug,
     path: "",
     storeName: store?.name,
-    description: profile?.description?.trim() || (store ? `${store.name} çevrimiçi mağazası.` : null),
+    ...(profile?.seoTitle ? { title: profile.seoTitle } : {}),
+    description: profile?.seoDescription || profile?.description?.trim() || (store ? `${store.name} çevrimiçi mağazası.` : null),
     imagePath: "/paylasim",
   });
 }
@@ -107,7 +110,7 @@ export default async function StoreHomePage({ params }: { params: Promise<{ stor
       if (!listingSource.some((item) => item.id === product.id)) listingSource.push(product);
     }
   }
-  const listingById = new Map((await toListingProducts(store.id, listingSource)).map((product) => [product.id, product]));
+  const listingById = new Map((await toListingProducts(store, listingSource)).map((product) => [product.id, product]));
   const featuredProductsWithImages = featuredSource.map((product) => listingById.get(product.id)).filter((product) => product !== undefined);
   const categoryShelves = shelfSource.map((shelf) => ({
     ...shelf,
@@ -132,10 +135,17 @@ export default async function StoreHomePage({ params }: { params: Promise<{ stor
     address: seller?.address ?? profile?.address ?? null,
     sameAs: instagramUrl ? [instagramUrl] : [],
   });
+  // Vitrin V4 B.3 — WebSite + site içi arama (/ara?q=).
+  const siteJsonLd = webSiteJsonLd({
+    name: store.name,
+    url: homeUrl,
+    searchUrlTemplate: `${storePageUrl(storeSlug, "/ara")}?q={search_term_string}`,
+  });
 
   return (
     <div>
       <JsonLd data={storeJsonLd} />
+      <JsonLd data={siteJsonLd} />
       {mainNav.length > 0 ? (
         <StoreContainer className="py-6">
           <nav className="flex flex-wrap gap-4 text-sm">

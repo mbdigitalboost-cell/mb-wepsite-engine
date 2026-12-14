@@ -3,6 +3,7 @@ import "server-only";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { PRODUCT_IMAGES_BUCKET } from "@/lib/commerce/product-image-constants";
+import { productImageFileName, productImagePath } from "@/lib/commerce/product-image-path";
 import type { PublicBrand } from "./brands";
 import { displayPriceFor, type DisplayPrice } from "@/lib/commerce/pricing";
 
@@ -110,11 +111,24 @@ export interface PublicProductImage {
   id: string;
   productId: string;
   variantId: string | null;
+  /** Vitrin V4 A — görselin bağlı olduğu seçenek değeri (ör. Renk: Siyah); null = genel görsel. */
+  optionValueId: string | null;
   altText: string | null;
   sortOrder: number;
   isPrimary: boolean;
-  /** Resolved via a short-lived signed URL — `storage_path` itself is never returned to the caller. `null` if signing failed. */
+  /**
+   * `permanent` verilmişse kalıcı mağaza adresi (/gorsel/urun/<id>/<ad>, B.1);
+   * verilmemişse kısa ömürlü imzalı adres (sunucu içi kullanım: paylaşım
+   * görseli, sepet). `storage_path` hiçbir zaman dönmez. İmzalama düşerse null.
+   */
   url: string | null;
+}
+
+/** Kalıcı adres üretimi için (getPublicProductImages'ın `permanent` seçeneği). */
+export interface PermanentImageUrlOptions {
+  /** storeBase(storeSlug): "" ya da "/store/<slug>". */
+  base: string;
+  productSlug: string;
 }
 
 const PRODUCT_COLUMNS =
@@ -432,12 +446,16 @@ export async function getPublicProductInventory(storeId: string, productId: stri
  * `storage_path` that came from an already-authorized row, never signs an
  * arbitrary caller-supplied path.
  */
-export async function getPublicProductImages(storeId: string, productId: string): Promise<PublicProductImage[]> {
+export async function getPublicProductImages(
+  storeId: string,
+  productId: string,
+  permanent?: PermanentImageUrlOptions,
+): Promise<PublicProductImage[]> {
   const client = createSupabasePublicClient();
 
   const { data, error } = await client
     .from("product_images")
-    .select("id, product_id, variant_id, storage_path, alt_text, sort_order, is_primary")
+    .select("id, product_id, variant_id, option_value_id, storage_path, alt_text, sort_order, is_primary")
     .eq("store_id", storeId)
     .eq("product_id", productId)
     .order("sort_order", { ascending: true });
@@ -449,6 +467,25 @@ export async function getPublicProductImages(storeId: string, productId: string)
 
   const rows = data ?? [];
   if (rows.length === 0) return [];
+
+  // Vitrin V4 B.1 — kalıcı adres: imzalama YOK; dosya adına seçenek değeri (renk) eklenir.
+  if (permanent) {
+    const labelById = await getOptionValueLabels(storeId, rows.map((row) => row.option_value_id));
+    return rows.map((row) => ({
+      id: row.id,
+      productId: row.product_id,
+      variantId: row.variant_id,
+      optionValueId: row.option_value_id,
+      altText: row.alt_text,
+      sortOrder: row.sort_order,
+      isPrimary: row.is_primary,
+      url: productImagePath(
+        permanent.base,
+        row.id,
+        productImageFileName(permanent.productSlug, row.option_value_id ? labelById.get(row.option_value_id) : null),
+      ),
+    }));
+  }
 
   const admin = createSupabaseAdminClient();
 
@@ -466,6 +503,7 @@ export async function getPublicProductImages(storeId: string, productId: string)
         id: row.id,
         productId: row.product_id,
         variantId: row.variant_id,
+        optionValueId: row.option_value_id,
         altText: row.alt_text,
         sortOrder: row.sort_order,
         isPrimary: row.is_primary,
@@ -473,6 +511,64 @@ export async function getPublicProductImages(storeId: string, productId: string)
       };
     }),
   );
+}
+
+/**
+ * Vitrin V4 — görsellerin bağlı olduğu seçenek değerlerinin adları (dosya
+ * adı ve alt metin için). Tek sorgu; okunamazsa boş harita (adres yine
+ * üretilir, yalnız renk eki düşer).
+ */
+export async function getOptionValueLabels(storeId: string, ids: ReadonlyArray<string | null>): Promise<Map<string, string>> {
+  const valueIds = [...new Set(ids.filter((id): id is string => Boolean(id)))];
+  const labelById = new Map<string, string>();
+  if (valueIds.length === 0) return labelById;
+  const { data, error } = await createSupabasePublicClient()
+    .from("option_values")
+    .select("id, value")
+    .eq("store_id", storeId)
+    .in("id", valueIds);
+  if (error) console.error("[commerce/public] getOptionValueLabels failed:", error.message);
+  for (const value of data ?? []) labelById.set(value.id, value.value);
+  return labelById;
+}
+
+/**
+ * Vitrin V4 B.1 — kalıcı görsel rotasının okuması. Görsel satırı ANON
+ * istemciyle okunur (RLS: ürün aktif, mağaza yayında) VE mağaza filtresi
+ * taşır; yalnız o satırın `storage_path`'i service-role ile indirilir.
+ * Başka mağazanın ya da pasif ürünün görseli → null (rota 404).
+ */
+export async function readPublicProductImage(
+  storeId: string,
+  imageId: string,
+): Promise<{ body: ArrayBuffer; contentType: string } | null> {
+  const client = createSupabasePublicClient();
+  const { data: row, error } = await client
+    .from("product_images")
+    .select("id, product_id, storage_path")
+    .eq("store_id", storeId)
+    .eq("id", imageId)
+    .maybeSingle();
+  if (error || !row) return null;
+
+  // RLS'e ek olarak açık kontrol: ürün bu mağazanın ve yayında.
+  const { data: product } = await client
+    .from("products")
+    .select("id")
+    .eq("store_id", storeId)
+    .eq("id", row.product_id)
+    .eq("is_active", true)
+    .maybeSingle();
+  if (!product) return null;
+
+  const admin = createSupabaseAdminClient();
+  const { data: blob, error: downloadError } = await admin.storage.from(PRODUCT_IMAGES_BUCKET).download(row.storage_path);
+  if (downloadError || !blob) {
+    console.error("[commerce/public] readPublicProductImage download failed:", imageId, downloadError?.message);
+    return null;
+  }
+  const contentType = blob.type && blob.type.startsWith("image/") ? blob.type : "application/octet-stream";
+  return { body: await blob.arrayBuffer(), contentType };
 }
 
 /**

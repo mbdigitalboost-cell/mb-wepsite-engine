@@ -61,6 +61,7 @@ const MATRIX: Array<[string, string, RouteDecision]> = [
   ["taktikalp46", "/ara", rewrite("/store/taktikalp46/ara")],
   // Faz 29 Kısım C — paylaşım görselleri de temiz adreste.
   ["taktikalp46", "/paylasim/urun/canik", rewrite("/store/taktikalp46/paylasim/urun/canik")],
+  ["taktikalp46", "/gorsel/urun/0b6c9f4e-1d1a-4c55-9f3e-2a7f0d3c1b11/canik", rewrite("/store/taktikalp46/gorsel/urun/0b6c9f4e-1d1a-4c55-9f3e-2a7f0d3c1b11/canik")],
   // Eski /store/<kendi slug'ı> adresleri → temiz adrese kalıcı.
   ["taktikalp46", "/store/taktikalp46", redirect("/", 308)],
   ["taktikalp46", "/store/taktikalp46/kategoriler", redirect("/kategoriler", 308)],
