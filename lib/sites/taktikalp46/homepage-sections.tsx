@@ -4,7 +4,7 @@ import { Truck, ShieldCheck, RotateCcw, Headphones } from "lucide-react";
 import type { ListingProduct } from "@/lib/commerce/public/listing";
 import type { CategoryShelf } from "@/lib/commerce/public/category-shelves-rules";
 import type { ShippingFeeSettings } from "@/lib/commerce/shipping-fee";
-import { storefrontDisplayClasses } from "@/lib/utils/storefront-typography";
+import { storefrontDisplayClasses, storefrontMonoClasses } from "@/lib/utils/storefront-typography";
 import { StoreContainer as Container } from "@/components/commerce/public/store-container";
 import { ProductCard, ProductCardGrid } from "@/components/commerce/public/product-card";
 
@@ -197,25 +197,90 @@ export function TrustBadgesSection({ freeShippingClaim, returnsEnabled }: { free
   );
 }
 
-/** 9. Instagram — sahte gönderi yok, sadece gerçek link varsa basit bir banner/buton. */
-export function InstagramSection({ instagramUrl, headingFont }: { instagramUrl: string; headingFont: string }) {
+/**
+ * 9. Instagram ızgarası — 6 kare (masaüstü tek sıra, mobil 3×2). Kareler
+ * mağazanın kendi Instagram görselleri (public/images/taktikalp46/instagram),
+ * her biri profile gider. Profil adresi koda yazılmaz: page.tsx'in
+ * store_profiles.social_links.instagram'dan okuduğu adres gelir; kullanıcı
+ * adı da o adresten çıkarılır.
+ */
+const INSTAGRAM_TILES = [
+  { src: "/images/taktikalp46/instagram/t46-ig-01-konfor-kilif.webp", alt: "Canik uyumlu Kydex konfor taşıma kılıfı" },
+  { src: "/images/taktikalp46/instagram/t46-ig-02-sar9-lv2.webp", alt: "Sarsılmaz SAR9 / SAR9 METE uyumlu LV2 alçak taşıma görev kılıfı" },
+  { src: "/images/taktikalp46/instagram/t46-ig-03-bicak-v3.webp", alt: "Taktikalp Bıçak V3 (Kılıflı)" },
+  { src: "/images/taktikalp46/instagram/t46-ig-04-ikili-sarjor.webp", alt: "Kydex 2'li şarjör kütüklüğü" },
+  { src: "/images/taktikalp46/instagram/t46-ig-05-palaska.webp", alt: "Palaska" },
+  { src: "/images/taktikalp46/instagram/t46-ig-06-atolye.webp", alt: "Atölyede üretimdeki Kydex kılıflar" },
+];
+
+/** "https://www.instagram.com/kullanici/" → "@kullanici"; çıkarılamazsa null. */
+function instagramHandle(url: string): string | null {
+  try {
+    const first = new URL(url).pathname.split("/").filter(Boolean)[0];
+    return first ? `@${first}` : null;
+  } catch {
+    return null;
+  }
+}
+
+function InstagramGlyph({ size }: { size: number }) {
+  // lucide-react 1.x marka ikonlarını (Instagram) kaldırdı; aynı çizgi stilinde sade glif.
   return (
-    <div className="bg-[#111111] py-14 text-center">
-      <Container className="flex flex-col items-center gap-4">
-        <h2 className={`${HEADING} ${headingFont} text-xl text-[#F5F5F5]`}>Taktikalp46&apos;yı Takip Et</h2>
-        <a
-          href={instagramUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`${headingFont} inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#3A3A3A] bg-[#171717] px-6 py-3 text-sm font-semibold text-[#F5F5F5] transition-colors hover:border-(--store-accent-text) hover:text-(--store-accent-text)`}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
-            <rect x="2" y="2" width="20" height="20" rx="5" />
-            <circle cx="12" cy="12" r="4.2" />
-            <circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none" />
-          </svg>
-          Bizi Instagram&apos;da Takip Et →
-        </a>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+      <rect x="2" y="2" width="20" height="20" rx="5" />
+      <circle cx="12" cy="12" r="4.2" />
+      <circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+export function InstagramSection({ instagramUrl, headingFont }: { instagramUrl: string; headingFont: string }) {
+  const handle = instagramHandle(instagramUrl);
+  return (
+    <div className="bg-[#111111] py-14">
+      <Container>
+        <div className="mb-6 flex items-end justify-between gap-4">
+          <div>
+            <p className={`${storefrontMonoClasses} text-[11px] uppercase tracking-[0.2em] text-(--store-accent-text)`}>Instagram</p>
+            {handle ? <h2 className={`${HEADING} ${headingFont} mt-1 text-xl text-[#F5F5F5] sm:text-2xl`}>{handle}</h2> : null}
+          </div>
+          <a
+            href={instagramUrl}
+            target="_blank"
+            rel="noopener"
+            className={`${headingFont} shrink-0 text-sm font-semibold text-[#F5F5F5] transition-colors hover:text-(--store-accent-text)`}
+          >
+            Takip Edin →
+          </a>
+        </div>
+        <ul className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-6">
+          {INSTAGRAM_TILES.map((tile) => (
+            <li key={tile.src}>
+              <a
+                href={instagramUrl}
+                target="_blank"
+                rel="noopener"
+                aria-label={`${tile.alt} — Instagram'da gör`}
+                className="group relative block aspect-square overflow-hidden rounded-md border border-[#292929] bg-[#171717]"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- hazır boyutlanmış 800px webp, sayfa sonunda tembel yüklenir; optimizasyon katmanı gereksiz. */}
+                <img
+                  src={tile.src}
+                  alt={tile.alt}
+                  width={800}
+                  height={800}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                />
+                <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/65 text-white opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+                  <InstagramGlyph size={22} />
+                  <span className={`${storefrontMonoClasses} text-[10px] uppercase tracking-[0.15em]`}>Instagram&apos;da Gör</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
       </Container>
     </div>
   );
