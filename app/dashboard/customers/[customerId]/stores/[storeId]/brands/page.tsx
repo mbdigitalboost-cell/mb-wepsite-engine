@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireStoreAccess } from "@/lib/auth/require-store-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getBrandModelsGroupedByBrand } from "@/lib/commerce/brand-models";
+import { storePageUrl } from "@/lib/sites/store-metadata";
 import {
   createBrandAction,
   updateBrandAction,
@@ -50,7 +51,7 @@ export default async function StoreBrandsPage({
   const supabase = await createSupabaseServerClient();
   const { data: store } = await supabase
     .from("stores")
-    .select("id, name")
+    .select("id, name, slug")
     .eq("id", storeId)
     .eq("customer_id", customerId)
     .maybeSingle();
@@ -117,7 +118,11 @@ export default async function StoreBrandsPage({
               const moveModelDownAction = moveBrandModelAction.bind(null, customerId, storeId, brand.id, "down");
               const uploadModelImageAction = uploadBrandModelImageAction.bind(null, customerId, storeId, brand.id);
               const clearModelImageAction = clearBrandModelImageAction.bind(null, customerId, storeId, brand.id);
-              const brandModels = modelsByBrand[brand.id] ?? [];
+              // Model görseli bir ürün görselinin kalıcı yolu ("/gorsel/urun/...") olabilir; panel önizlemesi için mağazanın kanonik adresine çevrilir.
+              const brandModels = (modelsByBrand[brand.id] ?? []).map((model) => ({
+                ...model,
+                imageUrl: model.imageUrl?.startsWith("/") ? storePageUrl(store.slug, model.imageUrl) : model.imageUrl,
+              }));
               const productCount = productCountByBrand.get(brand.id) ?? 0;
 
               return (
