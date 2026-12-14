@@ -89,10 +89,11 @@ export function buildStoreNav(base: string): NavItem[] {
       href: `${base}/products`,
       icon: "products",
       placement: "main",
-      matchPrefixes: [`${base}/products`, `${base}/categories`, `${base}/brands`],
+      matchPrefixes: [`${base}/products`, `${base}/categories`, `${base}/brands`, `${base}/patterns`],
       subs: [
         { label: "Kategoriler", href: `${base}/categories` },
         { label: "Markalar ve modeller", href: `${base}/brands` },
+        { label: "Desenler", href: `${base}/patterns` },
         { label: "Excel ile yükle", href: `${base}/products/import` },
       ],
     },

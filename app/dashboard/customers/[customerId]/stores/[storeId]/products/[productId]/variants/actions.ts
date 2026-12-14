@@ -305,6 +305,7 @@ export async function createOptionValueAction(
       option_group_id: parsed.data.optionGroupId,
       value: parsed.data.value,
       sort_order: parsed.data.sortOrder,
+      requires_pattern: formData.get("requiresPattern") === "on",
     })
     .select("id")
     .single();
@@ -400,6 +401,49 @@ export async function updateOptionValueAction(
  * THIS product" needs the group id up front, same reasoning as
  * assertOptionGroupBelongsToProduct above.
  */
+/**
+ * Migration 0081 — "Desen seçimi iste": bu değer seçilince vitrin müşteriye
+ * mağazanın desenlerinden birini seçtirir. store_editor+ (RLS:
+ * option_values_update_editor_tier). Değer bu ürünün grubunda olmalı.
+ */
+export async function setOptionValueRequiresPatternAction(
+  customerId: string,
+  storeId: string,
+  productId: string,
+  optionGroupId: string,
+  optionValueId: string,
+  formData: FormData,
+): Promise<void> {
+  const { user } = await requireStoreEditorAccess(storeId, customerId);
+
+  const validGroup = await assertOptionGroupBelongsToProduct(optionGroupId, productId, storeId);
+  if (!validGroup) return;
+
+  const requiresPattern = formData.get("requiresPattern") === "on";
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase
+    .from("option_values")
+    .update({ requires_pattern: requiresPattern })
+    .eq("id", optionValueId)
+    .eq("option_group_id", optionGroupId)
+    .eq("store_id", storeId);
+  if (error) {
+    console.error("[dashboard/variants] requires_pattern update failed:", error.message);
+    return;
+  }
+
+  await logAuditEvent({
+    userId: user.id,
+    customerId,
+    action: "option_value.requires_pattern",
+    entityType: "option_value",
+    entityId: optionValueId,
+    metadata: { productId, optionGroupId, requiresPattern },
+  });
+
+  revalidateVariantsSurface(customerId, storeId, productId);
+}
+
 export async function deleteOptionValueAction(
   customerId: string,
   storeId: string,

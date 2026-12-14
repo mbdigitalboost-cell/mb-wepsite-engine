@@ -56,6 +56,11 @@ export function OptionValueForm({ optionGroupId, initialValues = EMPTY_VALUES, a
         />
       </div>
 
+      <label className="flex items-center gap-1.5 text-xs text-foreground/70">
+        <input type="checkbox" name="requiresPattern" className="h-3.5 w-3.5" />
+        Desen seçimi iste
+      </label>
+
       {state.error ? (
         <p role="alert" className="w-full text-xs text-red-600">
           {state.error}

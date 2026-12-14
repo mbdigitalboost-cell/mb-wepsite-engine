@@ -4,6 +4,7 @@ import Link from "next/link";
 import { requireStoreEditorAccess } from "@/lib/auth/require-store-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatPrice } from "@/lib/utils/format-price";
+import { storePageUrl } from "@/lib/sites/store-metadata";
 import {
   updateOrderStatusAction,
   updateOrderPaymentStatusAction,
@@ -38,6 +39,8 @@ interface OrderItemRow {
   id: string;
   product_name: string;
   variant_label: string | null;
+  pattern_id: string | null;
+  pattern_name: string | null;
   unit_price: number;
   quantity: number;
   line_total: number;
@@ -90,7 +93,7 @@ export default async function StoreOrderDetailPage({
   const supabase = await createSupabaseServerClient();
 
   const [{ data: store }, { data: order }] = await Promise.all([
-    supabase.from("stores").select("id, name").eq("id", storeId).eq("customer_id", customerId).maybeSingle(),
+    supabase.from("stores").select("id, name, slug").eq("id", storeId).eq("customer_id", customerId).maybeSingle(),
     supabase.from("orders").select("*").eq("id", orderId).eq("store_id", storeId).maybeSingle(),
   ]);
 
@@ -106,11 +109,25 @@ export default async function StoreOrderDetailPage({
 
   const { data: itemsData } = await supabase
     .from("order_items")
-    .select("id, product_name, variant_label, unit_price, quantity, line_total")
+    .select("id, product_name, variant_label, pattern_id, pattern_name, unit_price, quantity, line_total")
     .eq("order_id", orderId)
     .eq("store_id", storeId)
     .order("created_at", { ascending: true });
   const items = (itemsData ?? []) as OrderItemRow[];
+
+  // Özel desen (migration 0081): atölyede doğru baskı için adın yanında küçük görsel.
+  // Ad siparişteki kopyadır; görsel desen kaydından (pasif olsa da) okunur.
+  const patternIds = [...new Set(items.map((i) => i.pattern_id).filter((id): id is string => Boolean(id)))];
+  const { data: patternRows } =
+    patternIds.length > 0
+      ? await supabase.from("store_patterns").select("id, image_url, thumb_url").eq("store_id", storeId).in("id", patternIds)
+      : { data: [] as Array<{ id: string; image_url: string; thumb_url: string | null }> };
+  const patternImageById = new Map(
+    (patternRows ?? []).map((row) => {
+      const url = row.thumb_url ?? row.image_url;
+      return [row.id, url.startsWith("/") ? storePageUrl(store.slug, url) : url] as const;
+    }),
+  );
 
   const itemIds = items.map((i) => i.id);
   const { data: addonsData } =
@@ -204,6 +221,19 @@ export default async function StoreOrderDetailPage({
                     <div className="min-w-0 flex-1">
                       <p className="font-medium text-[var(--admin-text)]">{item.product_name}</p>
                       {item.variant_label ? <p className="mt-0.5 text-xs text-[var(--admin-muted)]">{item.variant_label}</p> : null}
+                      {item.pattern_name ? (
+                        <div data-order-item-pattern className="mt-1.5 flex items-center gap-2">
+                          {item.pattern_id && patternImageById.get(item.pattern_id) ? (
+                            // eslint-disable-next-line @next/next/no-img-element -- desen görseli statik dosya ya da store-branding kovası; küçük önizleme.
+                            <img
+                              src={patternImageById.get(item.pattern_id)}
+                              alt={item.pattern_name}
+                              className="h-12 w-12 shrink-0 rounded-md border border-[var(--admin-border)] object-cover"
+                            />
+                          ) : null}
+                          <p className="text-xs font-semibold text-[var(--admin-text)]">Desen: {item.pattern_name}</p>
+                        </div>
+                      ) : null}
                       {itemAddons.length > 0 ? (
                         <p className="mt-0.5 text-xs text-[var(--admin-muted)]">{itemAddons.map((a) => `${a.addon_name} (+${formatPrice(Number(a.price_delta))})`).join(", ")}</p>
                       ) : null}

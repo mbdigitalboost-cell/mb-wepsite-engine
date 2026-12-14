@@ -7,6 +7,7 @@ import {
   deleteOptionGroupAction,
   createOptionValueAction,
   deleteOptionValueAction,
+  setOptionValueRequiresPatternAction,
   createProductVariantAction,
   updateProductVariantAction,
   deleteProductVariantAction,
@@ -20,6 +21,7 @@ import { VariantOptionAssignmentForm } from "./variants/variant-option-assignmen
 import { DeleteOptionGroupButton } from "./variants/delete-option-group-button";
 import { DeleteVariantButton } from "./variants/delete-variant-button";
 import { VariantColorPanel } from "./variants/variant-color-panel";
+import { RequiresPatternToggle } from "./variants/requires-pattern-toggle";
 
 interface OptionGroupRow {
   id: string;
@@ -32,6 +34,7 @@ interface OptionValueRow {
   option_group_id: string;
   value: string;
   sort_order: number;
+  requires_pattern: boolean;
 }
 
 interface ProductVariantRow {
@@ -89,7 +92,7 @@ export async function VariantsTab({
     groupIds.length > 0
       ? await supabase
           .from("option_values")
-          .select("id, option_group_id, value, sort_order")
+          .select("id, option_group_id, value, sort_order, requires_pattern")
           .in("option_group_id", groupIds)
           .eq("store_id", storeId)
           .order("sort_order", { ascending: true })
@@ -192,6 +195,11 @@ export async function VariantsTab({
                             className="flex items-center gap-1.5 rounded-full border border-black/10 px-3 py-1 text-xs text-foreground/80"
                           >
                             {v.value}
+                            <RequiresPatternToggle
+                              valueLabel={v.value}
+                              checked={v.requires_pattern}
+                              action={setOptionValueRequiresPatternAction.bind(null, customerId, storeId, productId, group.id, v.id)}
+                            />
                             <form action={deleteValueAction}>
                               <button
                                 type="submit"
