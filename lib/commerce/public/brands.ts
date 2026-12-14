@@ -300,6 +300,11 @@ export async function getPublicBrandModelCards(storeId: string, brandId: string,
     return [];
   }
 
-  const models = (modelsResult.data ?? []).map((row) => ({ name: row.name, imageUrl: row.image_url }));
+  // image_url: yüklenmiş dosyanın tam adresi ya da bir ürün görselinin kalıcı yolu ("/gorsel/urun/..."). Göreli yol
+  // mağaza tabanıyla birleştirilir: temiz alan adında "" + yol, /store/<slug> erişiminde "/store/<slug>" + yol.
+  const models = (modelsResult.data ?? []).map((row) => ({
+    name: row.name,
+    imageUrl: row.image_url?.startsWith("/") ? `${base}${row.image_url}` : row.image_url,
+  }));
   return buildModelCards(models, productImages.products, productImages.primaryImageByProduct);
 }
