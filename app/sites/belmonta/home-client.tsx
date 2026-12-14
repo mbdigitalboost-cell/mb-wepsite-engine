@@ -202,7 +202,7 @@ export default function HomeClient({ listings }: { listings: readonly BelmontLis
       <header className="hero" id="top">
         <div className="hero-scene" aria-hidden="true">
           {/* Fotogerçek villa drone turu — Google Flow (2026-12-07), Belmont imza villası.
-              Dosya: public/sites/belmonta/hero-villa.mp4 (720p, 10 sn, h264).
+              Dosya: public/sites/belmonta/hero-villa.mp4 (1080p yükseltilmiş, 10 sn, h264, sessiz).
               Temiz adres /hero-villa.mp4 proxy'de içeriye rewrite edilir. */}
           <video
             autoPlay
