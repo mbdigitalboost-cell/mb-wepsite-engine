@@ -17,7 +17,8 @@ import { verifyImageSignature } from "@/lib/commerce/product-image-signature";
  * ön ekine bakıyor, tam dosya adını kısıtlamıyor — bu yüzden yeni bir
  * bucket/migration GEREKMEDİ, aynı altyapı genişletildi.
  */
-export type StoreBrandingAssetType = "logo" | "favicon" | `brands/${string}`;
+/** `brand-models/${modelId}`: Silahını Seç model kartı görseli (migration 0079, brand_models.image_url). */
+export type StoreBrandingAssetType = "logo" | "favicon" | `brands/${string}` | `brand-models/${string}`;
 
 export interface UploadStoreBrandingAssetResult {
   publicUrl?: string;

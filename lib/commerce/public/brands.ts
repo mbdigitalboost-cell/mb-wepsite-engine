@@ -1,6 +1,8 @@
 import "server-only";
 
 import { createSupabasePublicClient } from "@/lib/supabase/public";
+import { buildModelCards, pickBrandCovers, type CardProduct, type ModelCard } from "@/lib/commerce/silahini-sec-cards";
+import { getListingImages } from "./listing";
 
 /**
  * FAZ 2C STEP 33 — public read model, brands. Deliberately narrower than
@@ -233,4 +235,71 @@ export async function getPublicBrandsWithProductCounts(storeId: string): Promise
   }
 
   return (brandRows ?? []).map((row) => ({ ...mapBrand(row), productCount: countByBrandId.get(row.id) ?? 0 }));
+}
+
+/**
+ * Silahını Seç — vitrin sırasıyla (sort_order) aktif ürünler ve her birinin
+ * birincil görseli (kalıcı /gorsel adresi). İki sorgu + ad etiketleri;
+ * ürün sayısından bağımsız. `brandId` verilirse yalnız o marka.
+ */
+async function getSilahiniSecProductImages(
+  storeId: string,
+  base: string,
+  brandId?: string,
+): Promise<{ products: CardProduct[]; primaryImageByProduct: Map<string, string | null> }> {
+  const client = createSupabasePublicClient();
+  let query = client
+    .from("products")
+    .select("id, slug, brand_id, models")
+    .eq("store_id", storeId)
+    .eq("is_active", true)
+    .not("brand_id", "is", null);
+  if (brandId) query = query.eq("brand_id", brandId);
+  const { data, error } = await query.order("sort_order", { ascending: true }).order("name", { ascending: true });
+
+  if (error) {
+    console.error("[commerce/public] getSilahiniSecProductImages failed:", error.message);
+    return { products: [], primaryImageByProduct: new Map() };
+  }
+
+  const rows = data ?? [];
+  const images = await getListingImages(storeId, rows, base);
+  const primaryImageByProduct = new Map<string, string | null>();
+  for (const [productId, image] of images) primaryImageByProduct.set(productId, image.primary);
+  return {
+    products: rows.map((row) => ({ id: row.id, brandId: row.brand_id, models: row.models })),
+    primaryImageByProduct,
+  };
+}
+
+/** Marka kartı arka planları: marka id -> o markanın görseli olan ilk aktif ürününün birincil görseli. */
+export async function getPublicBrandCoverImages(storeId: string, base: string): Promise<Map<string, string>> {
+  const { products, primaryImageByProduct } = await getSilahiniSecProductImages(storeId, base);
+  return pickBrandCovers(products, primaryImageByProduct);
+}
+
+/**
+ * Model kartları (görselli). Görsel önce brand_models.image_url, yoksa modeli
+ * içeren ilk aktif ürünün birincil görseli. Aktif ürünü olmayan model
+ * listelenmez (veri silinmez). Hata olursa [] döner.
+ */
+export async function getPublicBrandModelCards(storeId: string, brandId: string, base: string): Promise<ModelCard[]> {
+  const client = createSupabasePublicClient();
+  const [modelsResult, productImages] = await Promise.all([
+    client
+      .from("brand_models")
+      .select("name, image_url")
+      .eq("store_id", storeId)
+      .eq("brand_id", brandId)
+      .order("sort_order", { ascending: true }),
+    getSilahiniSecProductImages(storeId, base, brandId),
+  ]);
+
+  if (modelsResult.error) {
+    console.error("[commerce/public] getPublicBrandModelCards failed:", modelsResult.error.message);
+    return [];
+  }
+
+  const models = (modelsResult.data ?? []).map((row) => ({ name: row.name, imageUrl: row.image_url }));
+  return buildModelCards(models, productImages.products, productImages.primaryImageByProduct);
 }

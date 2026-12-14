@@ -2,15 +2,16 @@ import { storeBase } from "@/lib/sites/store-href";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { buildStorePageMetadata } from "@/lib/sites/store-metadata";
+import Image from "next/image";
 import Link from "next/link";
 import { getStoreBySlug } from "@/lib/commerce/public/store";
-import { getPublicBrandBySlug, getPublicBrandModels } from "@/lib/commerce/public/brands";
+import { getPublicBrandBySlug, getPublicBrandModelCards } from "@/lib/commerce/public/brands";
 import { getPublicProducts } from "@/lib/commerce/public/products";
 import { StoreContainer } from "@/components/commerce/public/store-container";
 import { SilahiniSecBreadcrumb, SelectedBrandChip } from "@/components/commerce/public/silahini-sec-progress";
 import { StorefrontCtaBand } from "@/components/commerce/public/storefront-cta-band";
 import { storefrontButtonClasses } from "@/lib/utils/storefront-button-classes";
-import { storefrontDisplayClasses } from "@/lib/utils/storefront-typography";
+import { storefrontDisplayClasses, storefrontMonoClasses } from "@/lib/utils/storefront-typography";
 
 /** Faz 28 — mutlak canonical + OG url (lib/sites/store-metadata.ts). */
 export async function generateMetadata({ params }: { params: Promise<{ storeSlug: string; brandSlug: string }> }): Promise<Metadata> {
@@ -52,7 +53,8 @@ export default async function StoreChooseWeaponBrandPage({
   if (!brand) notFound();
 
   const [models, products] = await Promise.all([
-    getPublicBrandModels(store.id, brand.id),
+    // Görselli model kartları (tek toplu okuma); aktif ürünü olmayan model listelenmez.
+    getPublicBrandModelCards(store.id, brand.id, storeBase(storeSlug)),
     getPublicProducts(store.id, { brandId: brand.id }),
   ]);
 
@@ -101,12 +103,35 @@ export default async function StoreChooseWeaponBrandPage({
             <p className="mt-1 text-sm text-[#A3A3A3]">Bir model seçin.</p>
             <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {models.map((model) => (
-                <li key={model}>
+                <li key={model.name}>
                   <Link
-                    href={`${storeBase(storeSlug)}/silahini-sec/${brandSlug}/sonuclar?model=${encodeURIComponent(model)}`}
-                    className={`${storefrontDisplayClasses} flex h-20 items-center justify-center rounded-[14px] border border-[#292929] bg-[#171717] p-4 text-center text-sm font-semibold text-[#F5F5F5] transition-colors hover:border-(--store-accent-text)`}
+                    href={`${storeBase(storeSlug)}/silahini-sec/${brandSlug}/sonuclar?model=${encodeURIComponent(model.name)}`}
+                    className={
+                      model.imageUrl
+                        ? "group flex h-full flex-col overflow-hidden rounded-[14px] border border-[#292929] bg-[#171717] transition-colors hover:border-(--store-accent-text)"
+                        : `${storefrontDisplayClasses} flex h-20 items-center justify-center rounded-[14px] border border-[#292929] bg-[#171717] p-4 text-center text-sm font-semibold text-[#F5F5F5] transition-colors hover:border-(--store-accent-text)`
+                    }
                   >
-                    {model}
+                    {model.imageUrl ? (
+                      <>
+                        <span className="relative block aspect-square overflow-hidden bg-[#0F0F0F]">
+                          <Image
+                            src={model.imageUrl}
+                            alt={`${brand.name} ${model.name}`}
+                            fill
+                            unoptimized
+                            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+                            className="object-cover transition-transform duration-500 group-hover:scale-105"
+                          />
+                        </span>
+                        <span className="flex flex-col gap-0.5 px-3 py-3">
+                          <span className={`${storefrontDisplayClasses} text-sm font-semibold text-[#F5F5F5]`}>{model.name}</span>
+                          <span className={`${storefrontMonoClasses} text-[11px] text-[#A3A3A3]`}>{model.productCount} ürün</span>
+                        </span>
+                      </>
+                    ) : (
+                      model.name
+                    )}
                   </Link>
                 </li>
               ))}

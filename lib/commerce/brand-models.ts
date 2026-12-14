@@ -6,6 +6,8 @@ export interface BrandModelRow {
   id: string;
   name: string;
   sortOrder: number;
+  /** Migration 0079 — Silahını Seç model kartı görseli; null ise vitrin ilk uyumlu ürünün görselini kullanır. */
+  imageUrl: string | null;
 }
 
 /**
@@ -23,7 +25,7 @@ export async function getBrandModelsGroupedByBrand(storeId: string): Promise<Rec
 
   const { data, error } = await supabase
     .from("brand_models")
-    .select("id, brand_id, name, sort_order")
+    .select("id, brand_id, name, sort_order, image_url")
     .eq("store_id", storeId)
     .order("sort_order", { ascending: true });
 
@@ -35,7 +37,7 @@ export async function getBrandModelsGroupedByBrand(storeId: string): Promise<Rec
   const result: Record<string, BrandModelRow[]> = {};
   for (const row of data ?? []) {
     const list = result[row.brand_id] ?? [];
-    list.push({ id: row.id, name: row.name, sortOrder: row.sort_order });
+    list.push({ id: row.id, name: row.name, sortOrder: row.sort_order, imageUrl: row.image_url });
     result[row.brand_id] = list;
   }
   return result;

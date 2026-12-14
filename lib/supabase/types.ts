@@ -806,6 +806,8 @@ export type Database = {
           name: string;
           sort_order: number;
           created_at: string;
+          /** Migration 0079 — Silahını Seç model kartı görseli (store-branding public URL). null: ilk uyumlu ürünün görseli kullanılır. */
+          image_url: string | null;
         };
         Insert: {
           id?: string;
@@ -814,6 +816,7 @@ export type Database = {
           name: string;
           sort_order?: number;
           created_at?: string;
+          image_url?: string | null;
         };
         Update: {
           id?: string;
@@ -822,6 +825,7 @@ export type Database = {
           name?: string;
           sort_order?: number;
           created_at?: string;
+          image_url?: string | null;
         };
         Relationships: [
           {
