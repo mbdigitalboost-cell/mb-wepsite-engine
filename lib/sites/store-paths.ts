@@ -33,7 +33,8 @@ export function buildStoreHref(cleanSlug: string | undefined, storeSlug: string,
 /** Temiz adres olarak sunulan kök yollar (mağaza sitesinde iç yola rewrite edilir).
  * "/paylasim": paylaşım görselleri (Faz 29 Kısım C, app/store/[storeSlug]/paylasim/**).
  * Faz 33: yasal sayfalar ve mağazanın kendi /iletisim'i (lib/legal/links.ts ile aynı liste).
- * Vitrin V1: "/ara" ürün araması (noindex, sitemap'e girmez). */
+ * Vitrin V1: "/ara" ürün araması (noindex, sitemap'e girmez).
+ * Vitrin V4: "/gorsel" kalıcı ürün görselleri (app/store/[storeSlug]/gorsel/**). */
 export const CLEAN_STORE_PREFIXES = [
   "/urun",
   "/kategori",
@@ -51,6 +52,7 @@ export const CLEAN_STORE_PREFIXES = [
   "/cerez-politikasi",
   "/iletisim",
   "/ara",
+  "/gorsel",
 ] as const;
 
 function matchesPrefix(pathname: string, prefix: string): boolean {

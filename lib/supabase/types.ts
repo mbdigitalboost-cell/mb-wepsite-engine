@@ -363,6 +363,9 @@ export type Database = {
           address: string | null;
           social_links: Json;
           business_info: Json;
+          /** Vitrin V4, migration 0078 — ana sayfa başlığı/açıklaması (mağaza SEO ayarı). */
+          seo_title: string | null;
+          seo_description: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -377,6 +380,8 @@ export type Database = {
           address?: string | null;
           social_links?: Json;
           business_info?: Json;
+          seo_title?: string | null;
+          seo_description?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -391,6 +396,8 @@ export type Database = {
           address?: string | null;
           social_links?: Json;
           business_info?: Json;
+          seo_title?: string | null;
+          seo_description?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1005,6 +1012,8 @@ export type Database = {
           store_id: string;
           product_id: string;
           variant_id: string | null;
+          /** Vitrin V4, migration 0078 — görselin bağlı olduğu seçenek değeri (on delete set null). */
+          option_value_id: string | null;
           storage_path: string;
           alt_text: string | null;
           sort_order: number;
@@ -1016,6 +1025,7 @@ export type Database = {
           store_id: string;
           product_id: string;
           variant_id?: string | null;
+          option_value_id?: string | null;
           storage_path: string;
           alt_text?: string | null;
           sort_order?: number;
@@ -1027,6 +1037,7 @@ export type Database = {
           store_id?: string;
           product_id?: string;
           variant_id?: string | null;
+          option_value_id?: string | null;
           storage_path?: string;
           alt_text?: string | null;
           sort_order?: number;

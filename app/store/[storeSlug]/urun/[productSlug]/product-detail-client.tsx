@@ -16,6 +16,7 @@ import { useCart, makeCartLineId } from "@/components/commerce/public/cart/cart-
 import { storefrontDisplayClasses, storefrontMonoClasses } from "@/lib/utils/storefront-typography";
 import { getColorSwatch } from "@/lib/utils/color-swatch-map";
 import { useWhatsAppProduct } from "@/components/commerce/public/whatsapp/whatsapp-button";
+import { activeGalleryImage, galleryImageAlt, galleryImages as buildGallery, imageIdForSelection } from "@/lib/commerce/gallery-selection";
 import type {
   PublicOptionGroup,
   PublicProductAddon,
@@ -33,7 +34,7 @@ interface ProductDetailClientProps {
   shortDescription: string | null;
   productPrice: number;
   productCompareAtPrice: number | null;
-  /** Sunucuda (sayfa render'ında) TÜM varyantların görselleri imzalanmış hâlde gelir — client asla imza üretmez/saklamaz. */
+  /** Ürünün TÜM görselleri, kalıcı mağaza adresiyle (Vitrin V4 B.1); galeri bunların hepsini gösterir. */
   images: PublicProductImage[];
   optionGroups: PublicOptionGroup[];
   variants: PublicProductVariant[];
@@ -51,32 +52,25 @@ interface ProductDetailClientProps {
   returnsHref: string;
 }
 
-function sortImages(images: PublicProductImage[]): PublicProductImage[] {
-  return [...images].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary) || a.sortOrder - b.sortOrder);
-}
-
 /**
  * Faz 25 — Ürün sayfası v4: galeri + satın alma kutusu TEK client bileşende,
  * çünkü ikisi de aynı seçim durumuna bağlı (renk değişince galeri, fiyat,
  * indirim rozeti ve stok satırı birlikte güncellenir).
  *
- * GALERİ KURALI (rapordaki ile aynı):
- *  1. Tam seçim bir varyanta eşleşti VE o varyanta bağlı görsel var → yalnız onlar.
- *  2. Aksi hâlde hiçbir varyanta bağlanmamış (genel) görseller.
- *  3. Seçili varyantın da, genel görselin de hiç olmadığı durumda: "Bu renk
- *     için fotoğraf henüz eklenmedi" yer tutucusu — başka bir rengin
- *     fotoğrafını o renkmiş gibi göstermek yanıltıcı olur.
- *  Seçim yokken: genel görseller; hiç genel görsel yoksa tüm görseller.
- *  Seçim değişince küçük şerit ve ana görsel ilk görsele döner.
+ * GALERİ KURALI (Vitrin V4 A.2, lib/commerce/gallery-selection.ts + testleri):
+ *  - Galeri HER ZAMAN ürünün bütün görsellerini gösterir; seçim daraltmaz.
+ *  - Değer seçilince ana görsel o seçime bağlı ilk görsele atlar (önce tam
+ *    varyant eşleşmesi — eski variant_id bağı —, sonra seçilen değerin
+ *    option_value_id bağı); bağlı görsel yoksa hiçbir şey değişmez.
+ *  - Galeri yalnız ürünün hiç görseli yoksa boştur ("Görsel yok").
  *
  * FİYAT/STOK: computeConfiguredPrice (pricing.ts) değişmedi — varyantın
  * kendi price'ı varsa o, yoksa ürünün; compareAtPrice aynı kaynaktan.
  * Stok satırı: track_inventory kapalıysa hiç yok; eşleşen varyant varsa
  * varyant stoğu, yoksa ürün stoğu. Uydurma aciliyet ifadesi yok.
  *
- * İMZALI URL: images[].url sayfa render'ında sunucuda imzalandı (1 saat);
- * burada yalnızca seçim yapılır, localStorage'a görsel URL'i yazılmaz
- * (sepet zaten resolveCartProductImages ile tazeliyor — Faz 7.3 #13).
+ * GÖRSEL ADRESİ: images[].url kalıcı mağaza adresidir (/gorsel/urun/<id>/<ad>);
+ * sepet yine de resolveCartProductImages ile tazeliyor (Faz 7.3 #13).
  *
  * MODELLER: products.models uyumluluk bilgisi olarak hap şeklinde
  * gösteriliyor, SEÇİLEBİLİR DEĞİL — siparişte model kaydedecek bir alan
@@ -108,7 +102,7 @@ export function ProductDetailClient({
   const [selectedAddonIds, setSelectedAddonIds] = useState<string[]>(() => resolveRequiredAddonIds(addons));
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
-  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [activeImageId, setActiveImageId] = useState<string | null>(null);
 
   const requiredAddonIds = useMemo(() => new Set(resolveRequiredAddonIds(addons)), [addons]);
 
@@ -174,22 +168,29 @@ export function ProductDetailClient({
       .filter((value): value is string => value !== null),
   );
 
-  // ---- Galeri ----
-  const generalImages = useMemo(() => sortImages(images.filter((image) => !image.variantId && image.url)), [images]);
-  const galleryImages = useMemo(() => {
-    if (matchedVariant) {
-      const own = sortImages(images.filter((image) => image.variantId === matchedVariant.id && image.url));
-      if (own.length > 0) return own;
-      return generalImages;
-    }
-    if (generalImages.length > 0) return generalImages;
-    return allGroupsSelected && optionGroups.length > 0 ? [] : sortImages(images.filter((image) => image.url));
-  }, [images, matchedVariant, generalImages, allGroupsSelected, optionGroups.length]);
-  const activeImage = galleryImages[Math.min(activeImageIndex, galleryImages.length - 1)] ?? null;
+  // ---- Galeri ---- (Vitrin V4 A.2: daima bütün görseller; seçim yalnız ana görseli atlatır)
+  const galleryImages = useMemo(() => buildGallery(images), [images]);
+  const activeImage = activeGalleryImage(galleryImages, activeImageId);
+  const valueLabelById = useMemo(
+    () => new Map(optionGroups.flatMap((group) => group.values.map((value) => [value.id, formatOptionValue(value.value)] as const))),
+    [optionGroups],
+  );
 
   function selectOptionValue(groupId: string, valueId: string) {
-    setSelectedOptionValueIdByGroup((prev) => ({ ...prev, [groupId]: valueId }));
-    setActiveImageIndex(0);
+    const nextSelection = { ...selectedOptionValueIdByGroup, [groupId]: valueId };
+    setSelectedOptionValueIdByGroup(nextSelection);
+    // Yeni seçimin eşleştiği varyant (fiyat motoruyla aynı kural) — eski variant_id bağı için.
+    const nextVariant = computeConfiguredPrice({
+      productPrice,
+      productCompareAtPrice,
+      optionGroups,
+      variants,
+      addons,
+      selectedOptionValueIdByGroup: nextSelection,
+      selectedAddonIds,
+    }).matchedVariant;
+    const jumpTo = imageIdForSelection(galleryImages, { matchedVariantId: nextVariant?.id ?? null, changedOptionValueId: valueId });
+    if (jumpTo) setActiveImageId(jumpTo);
     setJustAdded(false);
   }
 
@@ -209,7 +210,7 @@ export function ProductDetailClient({
         productId,
         productSlug,
         productName,
-        imageUrl: galleryImages[0]?.url ?? generalImages[0]?.url ?? null,
+        imageUrl: activeImage?.url ?? galleryImages[0]?.url ?? null,
         variantId,
         variantLabel: selectionLabel,
         addonIds: [...selectedAddonIds],
@@ -244,8 +245,9 @@ export function ProductDetailClient({
             {activeImage?.url ? (
               <Image
                 key={activeImage.id}
+                data-image-id={activeImage.id}
                 src={activeImage.url}
-                alt={activeImage.altText ?? productName}
+                alt={galleryImageAlt(productName, activeImage, valueLabelById)}
                 fill
                 unoptimized
                 priority
@@ -255,7 +257,7 @@ export function ProductDetailClient({
             ) : (
               <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-sm text-[#A3A3A3]">
                 <ImageOff size={28} aria-hidden="true" />
-                {selectionLabel ? `${selectionLabel} için fotoğraf henüz eklenmedi` : "Görsel yok"}
+                Görsel yok
               </div>
             )}
             {/* Ana görselde yalnız indirim rozeti; "kendi üretim" metni aşağıdaki güven kutusunda gösterilir. */}
@@ -275,11 +277,12 @@ export function ProductDetailClient({
                 <li key={image.id} className="w-16 shrink-0 snap-start sm:w-auto">
                   <button
                     type="button"
-                    onClick={() => setActiveImageIndex(index)}
-                    aria-label={`Görsel ${index + 1}`}
-                    aria-current={index === activeImageIndex}
+                    onClick={() => setActiveImageId(image.id)}
+                    aria-label={`Görsel ${index + 1}: ${galleryImageAlt(productName, image, valueLabelById)}`}
+                    aria-current={image.id === activeImage?.id}
+                    data-image-id={image.id}
                     className={`relative block aspect-square w-full overflow-hidden rounded-lg border-[1.5px] bg-[#171717] transition-colors ${
-                      index === activeImageIndex ? "border-(--store-accent-text)" : "border-[#292929] hover:border-[#6B6B6B]"
+                      image.id === activeImage?.id ? "border-(--store-accent-text)" : "border-[#292929] hover:border-[#6B6B6B]"
                     }`}
                   >
                     {image.url ? (

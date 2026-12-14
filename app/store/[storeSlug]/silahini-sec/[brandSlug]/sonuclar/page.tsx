@@ -46,7 +46,7 @@ export default async function StoreChooseWeaponResultsPage({
 
   // Vitrin V1 — ortak ProductCard; görseller tek sorgu + tek toplu imzalama (toListingProducts).
   const [products, shippingSettings] = await Promise.all([
-    getPublicProducts(store.id, { brandId: brand.id, model: model || undefined }).then((list) => toListingProducts(store.id, list)),
+    getPublicProducts(store.id, { brandId: brand.id, model: model || undefined }).then((list) => toListingProducts(store, list)),
     getShippingFeeSettings(store.id),
   ]);
 

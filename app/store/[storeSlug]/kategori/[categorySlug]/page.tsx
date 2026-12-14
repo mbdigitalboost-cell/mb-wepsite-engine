@@ -5,7 +5,7 @@ import { resolveSlugRedirect } from "@/lib/commerce/public/slug-redirect-server"
 import type { Metadata } from "next";
 import { buildStorePageMetadata, shareImageVersion, storePageUrl } from "@/lib/sites/store-metadata";
 import { getCategoriesWithActiveProducts } from "@/lib/seo/category-coverage-server";
-import { breadcrumbJsonLd, fallbackDescription } from "@/lib/seo/store-structured-data";
+import { breadcrumbJsonLd, fallbackDescription, itemListJsonLd } from "@/lib/seo/store-structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
 import Link from "next/link";
 import Image from "next/image";
@@ -97,7 +97,7 @@ export async function generateMetadata({ params }: { params: Promise<{ storeSlug
  *
  * Vitrin V1 — kartlar ortak ProductCard (gerçek görsel + hover görseli,
  * eşit yükseklik, 2/3/4 sütun). Görseller toListingProducts ile TEK
- * product_images sorgusu + TEK toplu imzalama (createSignedUrls) ile gelir;
+ * product_images sorgusu ile gelir (Vitrin V4: kalıcı adres, imza yok);
  * ürün başına imza yok. Alt kategori çipleri yalnız aktif ürünü olan
  * kategorileri gösterir (menü/footer/sitemap ile aynı kural).
  */
@@ -143,7 +143,7 @@ export default async function StoreCategoryPage({
         }),
   ]);
   const visibleSubcategories = filterFilledCategories(subcategories, filledCategoryIds);
-  const listingProducts = await toListingProducts(store.id, products);
+  const listingProducts = await toListingProducts(store, products);
 
   // Faz 37 — BreadcrumbList (Ana Sayfa → Kategoriler → kategori).
   const breadcrumb = breadcrumbJsonLd([
@@ -151,10 +151,17 @@ export default async function StoreCategoryPage({
     { name: "Kategoriler", url: storePageUrl(storeSlug, "/kategoriler") },
     { name: category.name, url: storePageUrl(storeSlug, `/kategori/${category.slug}`) },
   ]);
+  // Vitrin V4 B.4 — sayfadaki ürünlerin listesi (aynı sıra).
+  const itemList = itemListJsonLd({
+    name: category.name,
+    url: storePageUrl(storeSlug, `/kategori/${category.slug}`),
+    items: listingProducts.map((product) => ({ name: product.name, url: storePageUrl(storeSlug, `/urun/${product.slug}`) })),
+  });
 
   return (
     <div className="min-h-screen bg-[#0A0A0A]">
       <JsonLd data={breadcrumb} />
+      {listingProducts.length > 0 ? <JsonLd data={itemList} /> : null}
       <StoreContainer className="py-10">
         {/*
           Tasarım kanvası (Kategori.dc.html) — görsel varsa başlık/açıklama

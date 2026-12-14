@@ -11,6 +11,8 @@ export interface SitemapRecord {
   slug: string;
   isActive: boolean;
   updatedAt: string | null;
+  /** Vitrin V4 B.6 — yalnız ürünlerde: kalıcı görsel yolları ("/gorsel/urun/<id>/<ad>"), birincil önce. */
+  imagePaths?: string[];
 }
 
 export interface StoreSitemapInput {
@@ -29,6 +31,8 @@ export interface StoreSitemapEntry {
   lastModified?: Date;
   changeFrequency: "daily" | "weekly" | "monthly";
   priority: number;
+  /** Vitrin V4 B.6 — <image:image> girdileri (mutlak adres). */
+  images?: string[];
 }
 
 function toDate(value: string | null): Date | undefined {
@@ -62,12 +66,16 @@ export function buildStoreSitemap(input: StoreSitemapInput): StoreSitemapEntry[]
       changeFrequency: "weekly" as const,
       priority: 0.8,
     })),
-    ...products.map((p) => ({
-      url: `${base}/urun/${encodeURIComponent(p.slug)}`,
-      lastModified: toDate(p.updatedAt),
-      changeFrequency: "weekly" as const,
-      priority: 0.9,
-    })),
+    ...products.map((p) => {
+      const images = (p.imagePaths ?? []).filter((path) => path.startsWith("/gorsel/")).map((path) => `${base}${path}`);
+      return {
+        url: `${base}/urun/${encodeURIComponent(p.slug)}`,
+        lastModified: toDate(p.updatedAt),
+        changeFrequency: "weekly" as const,
+        priority: 0.9,
+        ...(images.length > 0 ? { images } : {}),
+      };
+    }),
   ];
 
   if (brands.length > 0) {
