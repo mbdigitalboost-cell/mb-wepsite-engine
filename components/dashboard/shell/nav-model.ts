@@ -151,6 +151,7 @@ export function buildAgencyNav(isAdmin: boolean): NavItem[] {
     { key: "agency-customers", label: "Müşteriler", href: "/dashboard/customers", icon: "agency-customers", placement: "main", matchPrefixes: ["/dashboard/customers"], subs: [] },
     { key: "agency-stores", label: "Mağazalar", href: "/dashboard/stores", icon: "agency-stores", placement: "main", matchPrefixes: ["/dashboard/stores"], subs: [] },
     { key: "agency-websites", label: "Web Siteleri", href: "/dashboard/websites", icon: "agency-websites", placement: "main", matchPrefixes: ["/dashboard/websites"], subs: [] },
+    { key: "agency-belmonta", label: "Belmont ilanları", href: "/dashboard/belmonta", icon: "agency-websites", placement: "main", matchPrefixes: ["/dashboard/belmonta"], subs: [] },
     { key: "agency-users", label: "Kullanıcılar", href: "/dashboard/users", icon: "agency-users", placement: "main", matchPrefixes: ["/dashboard/users"], subs: [] },
     settings,
   ];
