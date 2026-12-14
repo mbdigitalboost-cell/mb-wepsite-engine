@@ -4,6 +4,7 @@ import { getPublicStoreProfile } from "@/lib/commerce/public/profile";
 import { getStorefrontTexts } from "@/lib/commerce/public/storefront-texts";
 import { storefrontDisplayClasses } from "@/lib/utils/storefront-typography";
 import { StoreContainer } from "@/components/commerce/public/store-container";
+import { getStorefrontShowcase } from "@/lib/commerce/public/storefront-showcases";
 
 /**
  * Faz 12 devamı (B), Faz 12 devamı (bu tur, Part A) — tam genişlikte turuncu
@@ -46,9 +47,33 @@ export async function StorefrontCtaBand({ storeId, storeSlug }: { storeId: strin
       : null;
 
   const ctaClassName = `${storefrontDisplayClasses} inline-flex h-12 items-center justify-center rounded-full border-2 border-[#0A0A0A] bg-[#0A0A0A] px-7 text-sm font-semibold text-(--store-cta-button-text) transition-colors hover:bg-transparent hover:text-(--store-cta-ink)`;
+  // Vitrin V3 — vitrin bir arka plan fotoğrafı tanımladıysa (yol, filtre ve
+  // katman mağazanın kendi klasöründen) gradyanın yerine o kullanılır.
+  // Sayfanın altında olduğu için tembel yüklenir.
+  const background = getStorefrontShowcase(storeSlug)?.ctaBandBackground ?? null;
 
   return (
-    <div style={{ background: "linear-gradient(135deg, var(--store-cta-from) 0%, var(--store-cta-to) 100%)" }}>
+    <div
+      className={background ? "relative isolate overflow-hidden bg-[#0A0A0A]" : undefined}
+      style={background ? undefined : { background: "linear-gradient(135deg, var(--store-cta-from) 0%, var(--store-cta-to) 100%)" }}
+    >
+      {background ? (
+        <>
+          <picture>
+            <source type="image/webp" srcSet={background.webp} />
+            <img
+              src={background.jpg}
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 -z-10 h-full w-full object-cover object-center"
+              style={{ filter: background.filter }}
+            />
+          </picture>
+          <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ background: background.overlay }} />
+        </>
+      ) : null}
       <StoreContainer className="flex flex-col items-center gap-4 py-14 text-center">
         <h2 className={`${storefrontDisplayClasses} max-w-2xl text-2xl font-bold leading-tight text-(--store-cta-ink) sm:text-3xl`}>
           {texts.ctaBandTitle}

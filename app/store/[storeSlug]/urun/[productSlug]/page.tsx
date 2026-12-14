@@ -26,12 +26,17 @@ import {
 } from "@/lib/commerce/public/products";
 import { toListingProducts } from "@/lib/commerce/public/listing";
 import { getPurchaseInfo } from "@/lib/commerce/public/purchase-info";
+import { getStorefrontShowcase } from "@/lib/commerce/public/storefront-showcases";
+import { getWelcomeDiscountPercent } from "@/lib/commerce/welcome-discount";
+import { buildCampaignBanners } from "@/lib/commerce/campaign-banners";
+import { createSupabaseStorefrontServerClient } from "@/lib/supabase/storefront-server";
 import { pickProductPageRecommendations, relatedProductsHeading } from "@/lib/commerce/related-products";
 import { getPublicCategories } from "@/lib/commerce/public/categories";
 import { StoreContainer } from "@/components/commerce/public/store-container";
 import { StorefrontCtaBand } from "@/components/commerce/public/storefront-cta-band";
 import { ProductCardSection } from "@/components/commerce/public/product-card";
 import { PurchaseInfoDetails } from "@/components/commerce/public/purchase-info-boxes";
+import { CampaignBanners } from "@/components/commerce/public/campaign-banners";
 import { ProductDetailClient } from "./product-detail-client";
 import { ProductDescriptionTabs } from "./product-description-tabs";
 
@@ -164,13 +169,34 @@ export default async function StoreProductPage({
   // aynı marka → Çok Satanlar → en yeni aktif ürünlerle tamamlanır
   // (pickRelatedProducts); başlık yedeğe göre değişir. Kart görselleri iki
   // liste için TEK okumayla (toListingProducts: 1 sorgu + 1 toplu imzalama).
-  const [bestSellersRaw, sameCategoryRaw, sameBrandRaw, newestRaw, purchaseInfo] = await Promise.all([
+  // Vitrin V3 — kampanya kartları yalnız vitrini bunu açan mağazada. Sayılar
+  // ayardan: havale = purchaseInfo (Havale/EFT hesap bilgisi yoksa 0), hoş
+  // geldin = store_settings, kargo = store_shipping_fee_settings. Hoş geldin
+  // kartı oturum açmış ziyaretçiye gösterilmez (layout'la aynı oturum okuması).
+  const showCampaignBanners = getStorefrontShowcase(storeSlug)?.campaignBanners === true;
+  const [bestSellersRaw, sameCategoryRaw, sameBrandRaw, newestRaw, purchaseInfo, welcomeDiscountPercent, isLoggedIn] = await Promise.all([
     getPublicBestSellingProducts(store.id, 5),
     product.categoryId ? getPublicProducts(store.id, { categoryId: product.categoryId }) : Promise.resolve([]),
     product.brandId ? getPublicProducts(store.id, { brandId: product.brandId }) : Promise.resolve([]),
     getPublicProducts(store.id, { sort: "newest" }),
     getPurchaseInfo(store, shippingSettings),
+    showCampaignBanners ? getWelcomeDiscountPercent(store.id) : Promise.resolve(0),
+    showCampaignBanners
+      ? createSupabaseStorefrontServerClient()
+          .then((supabase) => supabase.auth.getUser())
+          .then(({ data }) => Boolean(data.user))
+          .catch(() => false)
+      : Promise.resolve(false),
   ]);
+  const campaignBanners = showCampaignBanners
+    ? buildCampaignBanners({
+        bankTransferDiscountPercent: purchaseInfo.payments.bankTransferDiscountPercent,
+        welcomeDiscountPercent,
+        isLoggedIn,
+        freeShippingThreshold: shippingSettings.freeShippingThreshold,
+        shippingFee: shippingSettings.shippingFee,
+      })
+    : [];
   // Çok Satanlar 4'ten azsa gizlenir; gösterilenler Benzer Ürünler'de tekrar etmez.
   const recommendations = pickProductPageRecommendations(
     product.id,
@@ -315,6 +341,9 @@ export default async function StoreProductPage({
               : []),
           ]}
         />
+
+        {/* Vitrin V3 — kampanya kartları: açıklama sekmelerinin altı, ürün önerilerinin üstü. */}
+        <CampaignBanners storeSlug={storeSlug} banners={campaignBanners} className="mt-12" />
 
         {/* Ürün bilgisinin ALTINA, StorefrontCtaBand'in ÜSTÜNE — bant sayfanın kapanışı olarak en altta kalıyor. */}
         <ProductCardSection storeSlug={storeSlug} heading="Çok Satanlar" products={bestSellerCards} shippingSettings={shippingSettings} />

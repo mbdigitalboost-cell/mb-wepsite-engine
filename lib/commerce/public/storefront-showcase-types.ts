@@ -49,6 +49,25 @@ export interface StorefrontHomeProps {
   /** Kargo ayarından türeyen ücretsiz kargo iddiası; yoksa null. */
   freeShippingClaim: string | null;
   returnsEnabled: boolean;
+  /**
+   * Vitrin V3 — ortak CTA bandı (StorefrontCtaBand), ana sayfada nereye
+   * konacağına vitrin karar versin diye hazır düğüm olarak gelir. Bandın
+   * başlığı ayarlarda boşsa bileşen kendi içinde null döner.
+   */
+  ctaBand: ReactNode;
+}
+
+/**
+ * Vitrin V3 — CTA bandının arka plan fotoğrafı. Yollar mağazanın kendi
+ * public/ klasöründen; filtre ve katman CSS değerleri vitrinin kendi tasarımı.
+ */
+export interface StoreCtaBandBackground {
+  webp: string;
+  jpg: string;
+  /** CSS filter, ör. "grayscale(.6) brightness(.75)". */
+  filter: string;
+  /** Fotoğrafın üstündeki renk katmanı (CSS background), metnin okunması için. */
+  overlay: string;
 }
 
 export interface StorefrontShowcase {
@@ -59,4 +78,8 @@ export interface StorefrontShowcase {
   brandFallback: StoreBrandFallback | null;
   /** Vitrin V2 — mağazanın vurgu rengi teması; yoksa varsayılan (globals.css). */
   theme?: StoreTheme | null;
+  /** Vitrin V3 — CTA bandının arka plan fotoğrafı; yoksa düz tema gradyanı. */
+  ctaBandBackground?: StoreCtaBandBackground | null;
+  /** Vitrin V3 — ürün sayfasında kampanya kartları (havale / hoş geldin / kargo) gösterilsin mi. */
+  campaignBanners?: boolean;
 }

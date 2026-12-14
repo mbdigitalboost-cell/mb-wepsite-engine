@@ -22,6 +22,7 @@ import { getPublicProducts } from "@/lib/commerce/public/products";
 import { getPublicBrandsWithProductCounts } from "@/lib/commerce/public/brands";
 import { StoreHomepageSections } from "@/components/commerce/public/homepage-sections/store-homepage-sections";
 import { StoreContainer } from "@/components/commerce/public/store-container";
+import { StorefrontCtaBand } from "@/components/commerce/public/storefront-cta-band";
 
 /** Faz 28 — mutlak canonical + OG url (lib/sites/store-metadata.ts). */
 export async function generateMetadata({ params }: { params: Promise<{ storeSlug: string }> }): Promise<Metadata> {
@@ -161,6 +162,7 @@ export default async function StoreHomePage({ params }: { params: Promise<{ stor
           instagramUrl={instagramUrl}
           freeShippingClaim={freeShippingClaim(shippingSettings)}
           returnsEnabled={returnsEnabled}
+          ctaBand={<StorefrontCtaBand storeId={store.id} storeSlug={storeSlug} />}
         />
       ) : allProducts.length > 0 ? (
         <StoreContainer className="py-10">

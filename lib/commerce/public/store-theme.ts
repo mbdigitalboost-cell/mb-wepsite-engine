@@ -18,6 +18,7 @@ import type { CSSProperties } from "react";
  *  - accentInk: accent zemin üstündeki metin
  *  - accentSoft: hafif vurgulu zemin (bilgi kutusu, seçili satır)
  *  - ctaFrom/ctaTo: CTA bandı gradyanı; ctaInk: bant metni; ctaButtonText: banttaki siyah butonun metni
+ *  - ctaInkMuted (Vitrin V3, isteğe bağlı): ctaFrom→ctaTo dolu kart üstündeki küçük ikincil metin
  */
 export interface StoreTheme {
   accent: string;
@@ -31,6 +32,7 @@ export interface StoreTheme {
   ctaTo: string;
   ctaInk: string;
   ctaButtonText: string;
+  ctaInkMuted?: string;
 }
 
 /** Tema → layout sarmalayıcısına yazılacak CSS değişkenleri. Tema yoksa boş (globals.css varsayılanı geçerli). */
@@ -48,5 +50,6 @@ export function storeThemeStyle(theme: StoreTheme | null | undefined): CSSProper
     "--store-cta-to": theme.ctaTo,
     "--store-cta-ink": theme.ctaInk,
     "--store-cta-button-text": theme.ctaButtonText,
+    ...(theme.ctaInkMuted ? { "--store-cta-ink-muted": theme.ctaInkMuted } : {}),
   } as CSSProperties;
 }

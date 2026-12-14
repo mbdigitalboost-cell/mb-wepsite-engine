@@ -28,6 +28,7 @@
   --store-cta-to: #D95F00;
   --store-cta-ink: #0A0A0A;
   --store-cta-button-text: #D95F00;
+  --store-cta-ink-muted: rgba(10, 10, 10, 0.72);
 }
 
 @theme inline {
