@@ -50,6 +50,15 @@ export async function updateStoreProfileAction(
     return { error: parsed.error.issues[0]?.message ?? "Geçersiz form." };
   }
 
+  // Vitrin V4 B.3 — ana sayfa SEO başlığı/açıklaması (store_profiles.seo_*, migration 0078).
+  // Alan formda yoksa dokunulmaz; boş bırakılırsa null (vitrin profil açıklamasına düşer).
+  const seoTitleRaw = formData.get("seoTitle");
+  const seoDescriptionRaw = formData.get("seoDescription");
+  const seoTitle = typeof seoTitleRaw === "string" ? seoTitleRaw.trim() : undefined;
+  const seoDescription = typeof seoDescriptionRaw === "string" ? seoDescriptionRaw.trim() : undefined;
+  if (seoTitle !== undefined && seoTitle.length > 120) return { error: "SEO başlığı en fazla 120 karakter olabilir." };
+  if (seoDescription !== undefined && seoDescription.length > 320) return { error: "SEO açıklaması en fazla 320 karakter olabilir." };
+
   // FAZ 10 — a File is only present in formData when the admin actually
   // chose a new one this submission (an empty <input type="file"> yields
   // no File entry, or a zero-size one). `logoUrl`/`faviconUrl` stay
@@ -88,6 +97,8 @@ export async function updateStoreProfileAction(
       address: parsed.data.address || null,
       social_links: parsed.data.socialLinks,
       business_info: parsed.data.businessInfo,
+      ...(seoTitle !== undefined ? { seo_title: seoTitle || null } : {}),
+      ...(seoDescription !== undefined ? { seo_description: seoDescription || null } : {}),
     })
     .eq("store_id", storeId);
 
