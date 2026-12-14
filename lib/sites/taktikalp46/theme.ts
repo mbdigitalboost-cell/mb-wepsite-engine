@@ -1,4 +1,5 @@
 import type { StoreTheme } from "@/lib/commerce/public/store-theme";
+import type { StoreCtaBandBackground } from "@/lib/commerce/public/storefront-showcase-types";
 
 /**
  * Vitrin V2 — Taktikalp46 vurgu rengi: bordo. Turuncu (varsayılan tema)
@@ -17,4 +18,18 @@ export const theme: StoreTheme = {
   ctaTo: "#4D0619",
   ctaInk: "#FFFFFF",
   ctaButtonText: "#FFFFFF",
+  // Vitrin V3 — dolu bordo kampanya kartındaki küçük alt yazı.
+  ctaInkMuted: "#F0C9D2",
+};
+
+/**
+ * Vitrin V3 — "Her Kydex parça kendi atölyemizde…" bandının arka planı:
+ * kendi atölye fotoğraflarımız (T46-007'nin 3 görseli birleştirildi),
+ * gri-koyu filtre + koyu bordo katman; metin beyaz okunur.
+ */
+export const ctaBandBackground: StoreCtaBandBackground = {
+  webp: "/images/taktikalp46/band/t46-atolye-band.webp",
+  jpg: "/images/taktikalp46/band/t46-atolye-band.jpg",
+  filter: "grayscale(.6) brightness(.75) contrast(1.1)",
+  overlay: "linear-gradient(90deg, rgba(40,3,13,.94), rgba(110,9,38,.80) 50%, rgba(40,3,13,.94))",
 };

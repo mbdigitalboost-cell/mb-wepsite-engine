@@ -29,7 +29,7 @@ import {
  * - İstatistik şeridi BİLEREK yok (uydurma sayı yasağı).
  * - Güven şeridi hero'nun hemen altında (tasarım kanvasındaki konumu).
  * - Bölüm sırası: öne çıkan ürünler → kategori rafları → marka cümlesi →
- *   Instagram. "Neden Kydex?", Kydex koleksiyonu, Tüm Ürünler, Taktikal
+ *   atölye bandı → Instagram. "Neden Kydex?", Kydex koleksiyonu, Tüm Ürünler, Taktikal
  *   Ekipman ızgaraları ve "Silahını Seç" marka kartları kaldırıldı; Silahını
  *   Seç'e header ve hero butonlarından gidilir.
  *   Verisi olmayan bölüm kendi içinde null döner; Instagram, profilde adres
@@ -43,6 +43,7 @@ export function StorefrontHome({
   instagramUrl,
   freeShippingClaim,
   returnsEnabled,
+  ctaBand,
 }: StorefrontHomeProps) {
   return (
     <>
@@ -122,6 +123,8 @@ export function StorefrontHome({
         {/* Vitrin V2 — kategori rafları; "Kydex Koleksiyonu", "Tüm Ürünler" ve "Taktikal Ekipman" kart ızgaraları kaldırıldı. */}
         <CategoryShelvesSection storeSlug={storeSlug} shelves={categoryShelves} shippingSettings={shippingSettings} headingFont={storefrontDisplayClasses} />
         <BrandStatementSection headingFont={storefrontDisplayClasses} />
+        {/* Vitrin V3 — atölye bandı (ortak CTA bandı; arka planı vitrinin ctaBandBackground'u). */}
+        {ctaBand}
         {instagramUrl ? <InstagramSection instagramUrl={instagramUrl} headingFont={storefrontDisplayClasses} /> : null}
       </div>
     </>
