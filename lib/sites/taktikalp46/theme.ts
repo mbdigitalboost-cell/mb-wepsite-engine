@@ -31,5 +31,6 @@ export const ctaBandBackground: StoreCtaBandBackground = {
   webp: "/images/taktikalp46/band/t46-atolye-band.webp",
   jpg: "/images/taktikalp46/band/t46-atolye-band.jpg",
   filter: "grayscale(.6) brightness(.75) contrast(1.1)",
-  overlay: "linear-gradient(90deg, rgba(40,3,13,.94), rgba(110,9,38,.80) 50%, rgba(40,3,13,.94))",
+  // Ortadaki açık duvar parçası .80'de pembe kaldı (preview'da görüldü) → .88.
+  overlay: "linear-gradient(90deg, rgba(40,3,13,.94), rgba(110,9,38,.88) 50%, rgba(40,3,13,.94))",
 };
