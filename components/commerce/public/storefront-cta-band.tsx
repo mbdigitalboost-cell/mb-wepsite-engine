@@ -28,7 +28,8 @@ import { getStorefrontShowcase } from "@/lib/commerce/public/storefront-showcase
  * hero'sunda zaten onaylanmış AYNI cümle ("Kydex'in hassasiyeti. Sahaya
  * hazır performans.") burada tekrar kullanılıyor.
  *
- * CTA HEDEFİ — store_profiles.social_links.instagram doluysa (Taktikalp46
+ * CTA HEDEFİ — vitrin `ctaBandLink` tanımladıysa buton o mağaza içi yola
+ * gider (yazısı da oradan). Tanımlı değilse: store_profiles.social_links.instagram doluysa (Taktikalp46
  * için Faz 7.3'te zaten dolduruldu: https://www.instagram.com/taktikalp46)
  * ORAYA, yoksa /silahini-sec'e (diğer markalara göz at) yönlendirir. Bu
  * karar HER SAYFA YÜKLEMESİNDE canlı DB satırından okunuyor, hardcoded
@@ -50,7 +51,10 @@ export async function StorefrontCtaBand({ storeId, storeSlug }: { storeId: strin
   // Vitrin V3 — vitrin bir arka plan fotoğrafı tanımladıysa (yol, filtre ve
   // katman mağazanın kendi klasöründen) gradyanın yerine o kullanılır.
   // Sayfanın altında olduğu için tembel yüklenir.
-  const background = getStorefrontShowcase(storeSlug)?.ctaBandBackground ?? null;
+  const showcase = getStorefrontShowcase(storeSlug);
+  const background = showcase?.ctaBandBackground ?? null;
+  // Vitrin bandın butonu için mağaza içi bir hedef tanımladıysa o kullanılır.
+  const ctaLink = showcase?.ctaBandLink ?? null;
 
   return (
     <div
@@ -79,7 +83,11 @@ export async function StorefrontCtaBand({ storeId, storeSlug }: { storeId: strin
           {texts.ctaBandTitle}
         </h2>
         {texts.ctaBandSubtitle ? <p className="max-w-lg text-sm text-(--store-cta-ink)">{texts.ctaBandSubtitle}</p> : null}
-        {instagramUrl ? (
+        {ctaLink ? (
+          <Link href={`${storeBase(storeSlug)}${ctaLink.path}`} className={ctaClassName}>
+            {ctaLink.label}
+          </Link>
+        ) : instagramUrl ? (
           <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className={ctaClassName}>
             Bizi Instagram&apos;da Takip Et →
           </a>

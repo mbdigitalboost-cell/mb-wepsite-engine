@@ -82,4 +82,16 @@ export interface StorefrontShowcase {
   ctaBandBackground?: StoreCtaBandBackground | null;
   /** Vitrin V3 — ürün sayfasında kampanya kartları (havale / hoş geldin / kargo) gösterilsin mi. */
   campaignBanners?: boolean;
+  /**
+   * CTA bandının butonu. Tanımlıysa buton mağaza içindeki bu yola gider
+   * (Instagram'a değil); yoksa eski davranış: Instagram adresi, o da yoksa /silahini-sec.
+   */
+  ctaBandLink?: StoreCtaBandLink | null;
+}
+
+/** CTA bandı butonunun yazısı ve mağaza içi yolu (ör. "/kategoriler"). */
+export interface StoreCtaBandLink {
+  label: string;
+  /** Mağaza kökünden itibaren yol; "/" ile başlar. */
+  path: string;
 }
