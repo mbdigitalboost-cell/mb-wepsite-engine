@@ -17,3 +17,10 @@ export interface BrandModelFormState {
 }
 
 export const initialBrandModelFormState: BrandModelFormState = { error: null };
+
+/** Silahını Seç model kartı görseli yüklemesi (migration 0079). */
+export interface BrandModelImageFormState {
+  error: string | null;
+}
+
+export const initialBrandModelImageFormState: BrandModelImageFormState = { error: null };

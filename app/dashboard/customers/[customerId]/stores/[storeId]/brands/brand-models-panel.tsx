@@ -3,7 +3,8 @@
 import { useActionState, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { inputClasses } from "@/lib/utils/input-classes";
-import { initialBrandModelFormState, type BrandModelFormState } from "./form-state";
+import { initialBrandModelFormState, type BrandModelFormState, type BrandModelImageFormState } from "./form-state";
+import { BrandModelImageForm } from "./brand-model-image-form";
 import type { BrandModelRow } from "@/lib/commerce/brand-models";
 
 /**
@@ -21,12 +22,17 @@ export function BrandModelsPanel({
   deleteAction,
   moveUpAction,
   moveDownAction,
+  uploadImageAction,
+  clearImageAction,
 }: {
   models: BrandModelRow[];
   addAction: (prevState: BrandModelFormState, formData: FormData) => Promise<BrandModelFormState>;
   deleteAction: (modelId: string) => Promise<void>;
   moveUpAction: (modelId: string) => Promise<void>;
   moveDownAction: (modelId: string) => Promise<void>;
+  /** Silahını Seç model kartı görseli — çağıran customerId/storeId/brandId'ye kadar bind eder, burada modelId bind edilir. */
+  uploadImageAction: (modelId: string, prevState: BrandModelImageFormState, formData: FormData) => Promise<BrandModelImageFormState>;
+  clearImageAction: (modelId: string) => Promise<void>;
 }) {
   const [state, formAction, pending] = useActionState(addAction, initialBrandModelFormState);
   const formId = useId();
@@ -78,6 +84,27 @@ export function BrandModelsPanel({
           ))}
         </ul>
       )}
+
+      {models.length > 0 ? (
+        <div className="mt-3">
+          <p className="text-xs font-medium text-foreground/70">Model görselleri (Silahını Seç kartları)</p>
+          <p className="mt-0.5 text-[11px] text-foreground/50">
+            Görsel yüklenmezse kart, bu modeli içeren ilk aktif ürünün ana görselini gösterir. Aktif ürünü olmayan model vitrinde görünmez.
+          </p>
+          <ul className="mt-1.5 space-y-1.5">
+            {models.map((model) => (
+              <li key={model.id}>
+                <BrandModelImageForm
+                  modelName={model.name}
+                  currentImageUrl={model.imageUrl}
+                  uploadAction={uploadImageAction.bind(null, model.id)}
+                  clearAction={clearImageAction.bind(null, model.id)}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <form action={formAction} className="mt-2 flex gap-2">
         <input

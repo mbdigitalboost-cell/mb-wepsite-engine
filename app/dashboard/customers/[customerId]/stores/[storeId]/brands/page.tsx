@@ -11,6 +11,8 @@ import {
   addBrandModelAction,
   deleteBrandModelAction,
   moveBrandModelAction,
+  uploadBrandModelImageAction,
+  clearBrandModelImageAction,
 } from "./actions";
 import { BrandForm } from "./brand-form";
 import { BrandLogoForm } from "./brand-logo-form";
@@ -113,6 +115,8 @@ export default async function StoreBrandsPage({
               // canlıda BrandModelsPanel'i (use client) kıran gerçek hata buydu).
               const moveModelUpAction = moveBrandModelAction.bind(null, customerId, storeId, brand.id, "up");
               const moveModelDownAction = moveBrandModelAction.bind(null, customerId, storeId, brand.id, "down");
+              const uploadModelImageAction = uploadBrandModelImageAction.bind(null, customerId, storeId, brand.id);
+              const clearModelImageAction = clearBrandModelImageAction.bind(null, customerId, storeId, brand.id);
               const brandModels = modelsByBrand[brand.id] ?? [];
               const productCount = productCountByBrand.get(brand.id) ?? 0;
 
@@ -170,6 +174,8 @@ export default async function StoreBrandsPage({
                             deleteAction={deleteModelAction}
                             moveUpAction={moveModelUpAction}
                             moveDownAction={moveModelDownAction}
+                            uploadImageAction={uploadModelImageAction}
+                            clearImageAction={clearModelImageAction}
                           />
                         </div>
                       </div>

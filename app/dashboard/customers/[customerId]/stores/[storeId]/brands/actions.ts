@@ -7,7 +7,7 @@ import { brandFormSchema } from "@/lib/validation/brand";
 import { storeBrandsTag } from "@/lib/commerce/cache-tags";
 import { logAuditEvent } from "@/lib/auth/audit-log";
 import { uploadStoreBrandingAsset } from "@/lib/commerce/upload-store-branding-asset";
-import type { BrandFormState, BrandLogoFormState, BrandModelFormState } from "./form-state";
+import type { BrandFormState, BrandLogoFormState, BrandModelFormState, BrandModelImageFormState } from "./form-state";
 
 const DUPLICATE_SLUG_MESSAGE = "Bu slug bu mağazada zaten kullanılıyor.";
 
@@ -354,6 +354,96 @@ export async function moveBrandModelAction(
     supabase.from("brand_models").update({ sort_order: neighbor.sort_order }).eq("id", current.id).eq("store_id", storeId),
     supabase.from("brand_models").update({ sort_order: current.sort_order }).eq("id", neighbor.id).eq("store_id", storeId),
   ]);
+
+  revalidatePath(`/dashboard/customers/${customerId}/stores/${storeId}/brands`);
+  revalidateTag(storeBrandsTag(storeId), "max");
+}
+
+/**
+ * Silahını Seç model kartı görseli (migration 0079). Logo yüklemeyle aynı
+ * altyapı ve aynı yetki: store-branding bucket'ına yalnız store_admin+
+ * yazabildiği için requireStoreAdminAccess. Sabit yol + upsert olduğundan
+ * aynı adrese yeni dosya gelir; tarayıcı/CDN eski kopyayı göstermesin diye
+ * kayıtlı adrese sürüm eki (?v=) yazılır.
+ */
+export async function uploadBrandModelImageAction(
+  customerId: string,
+  storeId: string,
+  brandId: string,
+  modelId: string,
+  _prevState: BrandModelImageFormState,
+  formData: FormData,
+): Promise<BrandModelImageFormState> {
+  const { user } = await requireStoreAdminAccess(storeId, customerId);
+
+  const file = formData.get("modelImageFile");
+  if (!(file instanceof File) || file.size === 0) {
+    return { error: "Bir dosya seçin." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data: model } = await supabase
+    .from("brand_models")
+    .select("id")
+    .eq("id", modelId)
+    .eq("brand_id", brandId)
+    .eq("store_id", storeId)
+    .maybeSingle();
+  if (!model) return { error: "Model bulunamadı." };
+
+  const uploadResult = await uploadStoreBrandingAsset({ storeId, assetType: `brand-models/${modelId}`, file });
+  if (uploadResult.error || !uploadResult.publicUrl) return { error: uploadResult.error ?? "Yükleme başarısız." };
+
+  const { error } = await supabase
+    .from("brand_models")
+    .update({ image_url: `${uploadResult.publicUrl}?v=${Date.now()}` })
+    .eq("id", modelId)
+    .eq("store_id", storeId);
+  if (error) return { error: `Kaydedilemedi: ${error.message}` };
+
+  await logAuditEvent({
+    userId: user.id,
+    customerId,
+    action: "brand.update",
+    entityType: "brand",
+    entityId: brandId,
+    metadata: { modelImageUploaded: modelId },
+  });
+
+  revalidatePath(`/dashboard/customers/${customerId}/stores/${storeId}/brands`);
+  revalidateTag(storeBrandsTag(storeId), "max");
+  return { error: null };
+}
+
+/** Model görselini kaldırır (kolon null olur, vitrin ilk uyumlu ürünün görseline döner). Dosya bucket'ta kalır; bir sonraki yükleme aynı yolun üstüne yazar. */
+export async function clearBrandModelImageAction(
+  customerId: string,
+  storeId: string,
+  brandId: string,
+  modelId: string,
+): Promise<void> {
+  const { user } = await requireStoreEditorAccess(storeId, customerId);
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase
+    .from("brand_models")
+    .update({ image_url: null })
+    .eq("id", modelId)
+    .eq("brand_id", brandId)
+    .eq("store_id", storeId);
+  if (error) {
+    console.error("[brands] failed to clear brand model image:", error.message);
+    return;
+  }
+
+  await logAuditEvent({
+    userId: user.id,
+    customerId,
+    action: "brand.update",
+    entityType: "brand",
+    entityId: brandId,
+    metadata: { modelImageCleared: modelId },
+  });
 
   revalidatePath(`/dashboard/customers/${customerId}/stores/${storeId}/brands`);
   revalidateTag(storeBrandsTag(storeId), "max");
