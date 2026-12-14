@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/require-admin";
-import { createBelmontaAdminClient, GIZLI_BUCKET, photoPreviewUrl, type BelmontaListingRow, type BelmontaPhotoRow } from "../../belmonta-db";
+import { createBelmontaAdminClient, GIZLI_BUCKET, photoPreviewUrl, loadLegacyBase, type BelmontaListingRow, type BelmontaPhotoRow } from "../../belmonta-db";
 import { PrintButton } from "./print-button";
 
 /** Portföy numarasıyla yazdırılabilir broşür: tarayıcıdan “PDF olarak kaydet”. Fiyat yok. */
@@ -8,6 +8,7 @@ export default async function BrosurPage({ params }: { params: Promise<{ id: str
   await requireAdmin();
   const { id } = await params;
   const db = createBelmontaAdminClient();
+  const legacyBase = await loadLegacyBase(db);
   const { data } = await db.from("belmonta_listings").select("*").eq("id", id).maybeSingle();
   if (!data) notFound();
   const l = data as BelmontaListingRow;
@@ -17,7 +18,7 @@ export default async function BrosurPage({ params }: { params: Promise<{ id: str
   for (const p of photos) {
     let signed: string | undefined;
     if (l.hidden && p.source === "storage") signed = (await db.storage.from(GIZLI_BUCKET).createSignedUrl(p.path, 3600)).data?.signedUrl;
-    const u = photoPreviewUrl(p, l.hidden, signed);
+    const u = photoPreviewUrl(p, l.hidden, signed, legacyBase);
     if (u) urls.push(u);
   }
   return (

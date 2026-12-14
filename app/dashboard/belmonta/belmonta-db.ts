@@ -55,13 +55,20 @@ export const GIZLI_BUCKET = "belmonta-gizli";
 export const GIZLI_CODE_KEY = "gizli_portfoy_kodu";
 
 /** Panelde önizleme adresi. Açık eski foto: repodaki public dosyası. Gizli eski foto: panelde gösterilmez. */
-export function photoPreviewUrl(photo: BelmontaPhotoRow, hidden: boolean, signed?: string): string | null {
+export function photoPreviewUrl(photo: BelmontaPhotoRow, hidden: boolean, signed?: string, legacyBase?: string): string | null {
   if (photo.source === "legacy") {
-    if (hidden) return null;
-    return `/sites/belmonta/${photo.path}.jpg`.replace(/\/ilan\/([^/]+)\.jpg\.jpg$/, "/ilan/$1.jpg");
+    // Eski foto adresi site dosyasına bağlanmaz; canlı sitenin görsel kökü veritabanı ayarından (legacy_photo_base) gelir.
+    if (hidden || !legacyBase) return null;
+    return `${legacyBase}${photo.path}.jpg`.replace(/\/ilan\/([^/]+)\.jpg\.jpg$/, "/ilan/$1.jpg");
   }
   if (hidden) return signed ?? null;
   return `${publicEnv.supabaseUrl}/storage/v1/object/public/${PUBLIC_BUCKET}/${photo.path}`;
+}
+
+/** Eski (kodla gelen) fotoğrafların önizleme kökü. */
+export async function loadLegacyBase(db: ReturnType<typeof createBelmontaAdminClient>): Promise<string | undefined> {
+  const { data } = await db.from("belmonta_settings").select("value").eq("key", "legacy_photo_base").maybeSingle();
+  return data?.value ?? undefined;
 }
 
 /** 8 haneli, karışması zor harflerden kod: ABCD-2345. */

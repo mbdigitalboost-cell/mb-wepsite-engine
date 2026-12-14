@@ -5,6 +5,7 @@ import {
   createBelmontaAdminClient,
   GIZLI_BUCKET,
   photoPreviewUrl,
+  loadLegacyBase,
   type BelmontaListingRow,
   type BelmontaPhotoRow,
 } from "../belmonta-db";
@@ -17,6 +18,7 @@ export default async function BelmontaListingPage({ params }: { params: Promise<
   await requireAdmin();
   const { id } = await params;
   const db = createBelmontaAdminClient();
+  const legacyBase = await loadLegacyBase(db);
   const { data: listing } = await db.from("belmonta_listings").select("*").eq("id", id).maybeSingle();
   if (!listing) notFound();
   const l = listing as BelmontaListingRow;
@@ -58,7 +60,7 @@ export default async function BelmontaListingPage({ params }: { params: Promise<
       <UploadForm action={uploadPhotosAction.bind(null, id)} />
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
         {photos.map((p) => {
-          const url = photoPreviewUrl(p, l.hidden, signed.get(p.id));
+          const url = photoPreviewUrl(p, l.hidden, signed.get(p.id), legacyBase);
           return (
             <li key={p.id} className="rounded-lg border border-black/10 p-2 text-xs">
               <div className="aspect-[4/3] overflow-hidden rounded bg-black/5">
