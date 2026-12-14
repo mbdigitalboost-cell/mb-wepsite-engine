@@ -4,7 +4,6 @@ import { storefrontDisplayClasses } from "@/lib/utils/storefront-typography";
 import { StoreContainer as Container } from "@/components/commerce/public/store-container";
 import type { StorefrontHomeProps } from "@/lib/commerce/public/storefront-showcase-types";
 import {
-  SilahiniSecBridgeSection,
   FeaturedProductsSection,
   CategoryShelvesSection,
   BrandStatementSection,
@@ -29,15 +28,15 @@ import {
  *   tek <h1>'idir.
  * - İstatistik şeridi BİLEREK yok (uydurma sayı yasağı).
  * - Güven şeridi hero'nun hemen altında (tasarım kanvasındaki konumu).
- * - Bölüm sırası (Vitrin V2): öne çıkan ürünler → Silahını Seç köprüsü →
- *   kategori rafları → marka cümlesi → Instagram. "Neden Kydex?", Kydex
- *   koleksiyonu, Tüm Ürünler ve Taktikal Ekipman ızgaraları kaldırıldı.
+ * - Bölüm sırası: öne çıkan ürünler → kategori rafları → marka cümlesi →
+ *   Instagram. "Neden Kydex?", Kydex koleksiyonu, Tüm Ürünler, Taktikal
+ *   Ekipman ızgaraları ve "Silahını Seç" marka kartları kaldırıldı; Silahını
+ *   Seç'e header ve hero butonlarından gidilir.
  *   Verisi olmayan bölüm kendi içinde null döner; Instagram, profilde adres
  *   yoksa hiç çağrılmaz (linksiz render edilmeyi desteklemez).
  */
 export function StorefrontHome({
   storeSlug,
-  brands,
   featuredProducts,
   categoryShelves,
   shippingSettings,
@@ -120,7 +119,6 @@ export function StorefrontHome({
       <div>
         {/* Vitrin V2 — "Neden Kydex?" kaldırıldı; Öne Çıkan Ürünler güven şeridinin hemen altında. */}
         <FeaturedProductsSection storeSlug={storeSlug} products={featuredProducts} shippingSettings={shippingSettings} headingFont={storefrontDisplayClasses} />
-        <SilahiniSecBridgeSection storeSlug={storeSlug} brands={brands} headingFont={storefrontDisplayClasses} />
         {/* Vitrin V2 — kategori rafları; "Kydex Koleksiyonu", "Tüm Ürünler" ve "Taktikal Ekipman" kart ızgaraları kaldırıldı. */}
         <CategoryShelvesSection storeSlug={storeSlug} shelves={categoryShelves} shippingSettings={shippingSettings} headingFont={storefrontDisplayClasses} />
         <BrandStatementSection headingFont={storefrontDisplayClasses} />

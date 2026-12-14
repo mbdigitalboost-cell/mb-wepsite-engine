@@ -1,14 +1,12 @@
 import { storeBase } from "@/lib/sites/store-href";
 import Link from "next/link";
 import { Truck, ShieldCheck, RotateCcw, Headphones } from "lucide-react";
-import type { PublicBrand, PublicBrandWithCount } from "@/lib/commerce/public/brands";
 import type { ListingProduct } from "@/lib/commerce/public/listing";
 import type { CategoryShelf } from "@/lib/commerce/public/category-shelves-rules";
 import type { ShippingFeeSettings } from "@/lib/commerce/shipping-fee";
-import { storefrontDisplayClasses, storefrontMonoClasses } from "@/lib/utils/storefront-typography";
+import { storefrontDisplayClasses } from "@/lib/utils/storefront-typography";
 import { StoreContainer as Container } from "@/components/commerce/public/store-container";
 import { ProductCard, ProductCardGrid } from "@/components/commerce/public/product-card";
-import { BrandAvatar } from "@/components/commerce/public/brand-avatar";
 
 /**
  * FAZ 7.3 follow-up — Taktikalp46'nın v2 ana sayfa bölümleri (hero'nun
@@ -32,130 +30,6 @@ import { BrandAvatar } from "@/components/commerce/public/brand-avatar";
 /** `headingFont` çağıranlardan storefrontDisplayClasses geliyor (uppercase/tracking-wide zaten onun içinde) — burada SADECE kalınlık ekleniyor, çakışan bir ikinci uppercase/tracking class'ı YOK. */
 const HEADING = "font-bold";
 
-
-/**
- * Site Tasarımı v3 + Silahını Seç Sistemi devir metni, Kısım A — YENİ
- * bölüm, kategori ızgarasından (Kydex Koleksiyonu) ÖNCE: "Silahını Seç"
- * akışını tanıtan görsel bir panel. GERÇEK markalar + GERÇEK ürün
- * sayıları (getPublicBrandsWithProductCounts, Kısım A/B için eklendi) —
- * uydurma sayı/marka yok. CANİK (productCount > 0): aktif/tıklanabilir
- * kart, turuncu border, "AKTİF KATALOG" rozeti. SARSILMAZ/GLOCK
- * (productCount === 0, bugünkü gerçek durum): donuk/dashed kart,
- * "Yakında" rozeti, BİLEREK Link DEĞİL (devir metninin kendi "tıklanabilir
- * de olmamalı" tercihi) — düz <div>, tıklanamaz.
- */
-export function SilahiniSecBridgeSection({
-  storeSlug,
-  brands,
-  headingFont,
-}: {
-  storeSlug: string;
-  brands: PublicBrandWithCount[];
-  headingFont: string;
-}) {
-  if (brands.length === 0) return null;
-
-  return (
-    <div className="bg-[#0A0A0A] py-14">
-      <Container>
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 className={`${HEADING} ${headingFont} text-[26px] text-[#F5F5F5]`}>Silahını Seç</h2>
-            <p className="mt-2 text-[13px] text-[#A3A3A3]">Markanı seç, sana tam uyumlu kılıf ve ekipmanı birlikte bulalım.</p>
-          </div>
-          <Link
-            href={`${storeBase(storeSlug)}/silahini-sec`}
-            className={`${headingFont} flex items-center gap-1.5 text-xs font-semibold text-(--store-accent-text) hover:text-(--store-accent-text-hover)`}
-          >
-            Tüm Markalar →
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          {brands.slice(0, 3).map((brand) =>
-            brand.productCount > 0 ? (
-              <Link
-                key={brand.id}
-                href={`${storeBase(storeSlug)}/silahini-sec/${brand.slug}`}
-                className="group relative overflow-hidden rounded-[14px] border border-(--store-accent-text)/50 bg-[#171717] p-6 transition-transform duration-200 hover:-translate-y-0.5 hover:border-(--store-accent-text)"
-              >
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0"
-                  style={{ background: "radial-gradient(240px 160px at 85% -10%, var(--store-accent-soft), transparent 70%)" }}
-                />
-                <span
-                  className={`${storefrontMonoClasses} relative inline-block rounded-full bg-(--store-accent) px-2.5 py-0.5 text-[10px] font-bold text-(--store-accent-ink)`}
-                >
-                  AKTİF KATALOG
-                </span>
-                <div className="relative mt-4 flex items-center gap-3">
-                  <BrandAvatar name={brand.name} logoUrl={brand.logoUrl} />
-                  <div>
-                    <p className={`${headingFont} text-base font-bold text-[#F5F5F5]`}>{brand.name}</p>
-                    <p className={`${storefrontMonoClasses} text-xs text-[#A3A3A3]`}>{brand.productCount} ürün</p>
-                  </div>
-                </div>
-              </Link>
-            ) : (
-              <div
-                key={brand.id}
-                className="relative rounded-[14px] border border-dashed border-[#292929] bg-[#171717]/50 p-6 opacity-60"
-              >
-                <span className="inline-block rounded-full border border-[#3A3A3A] px-2.5 py-0.5 text-[10px] font-semibold text-[#6B6B6B]">
-                  Yakında
-                </span>
-                <div className="mt-4 flex items-center gap-3">
-                  <BrandAvatar name={brand.name} logoUrl={brand.logoUrl} />
-                  <p className={`${headingFont} text-base font-bold text-[#A3A3A3]`}>{brand.name}</p>
-                </div>
-              </div>
-            ),
-          )}
-        </div>
-      </Container>
-    </div>
-  );
-}
-
-/** 3. Silahına Uygun Kılıfı Bul — gerçek marka listesi, ilk 3 (veya kaç tane varsa). Marka yoksa render edilmez. */
-export function BrandFinderSection({
-  storeSlug,
-  brands,
-  headingFont,
-}: {
-  storeSlug: string;
-  brands: PublicBrand[];
-  headingFont: string;
-}) {
-  if (brands.length === 0) return null;
-
-  return (
-    <div className="bg-[#111111] py-14">
-      <Container>
-        <div className="text-center">
-          <h2 className={`${HEADING} ${headingFont} text-[26px] text-[#F5F5F5]`}>Silahına Uygun Kılıfı Bul</h2>
-          <p className="mt-2 text-[13px] text-[#A3A3A3]">Marka → Model → Kılıf</p>
-        </div>
-        <div className="mt-7 flex flex-wrap justify-center gap-3">
-          {brands.slice(0, 3).map((brand, index) => (
-            <Link
-              key={brand.id}
-              href={`${storeBase(storeSlug)}/silahini-sec/${brand.slug}`}
-              className={`${headingFont} rounded-full px-7 py-3 text-sm font-semibold transition-transform duration-200 hover:-translate-y-0.5 ${
-                index === 0
-                  ? "bg-(--store-accent) text-(--store-accent-ink) hover:bg-(--store-accent-hover)"
-                  : "border-[1.5px] border-[#3A3A3A] bg-[#171717] text-[#F5F5F5] hover:border-(--store-accent-text)"
-              }`}
-            >
-              {brand.name.toLocaleUpperCase("tr")}
-            </Link>
-          ))}
-        </div>
-      </Container>
-    </div>
-  );
-}
 
 /**
  * 4. Öne Çıkan Kydex Ürünler — gerçek ürünler (page.tsx en fazla 4
