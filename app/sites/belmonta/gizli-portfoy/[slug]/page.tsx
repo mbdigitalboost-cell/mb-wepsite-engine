@@ -4,8 +4,10 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import ListingGallery from "../../ilan/[slug]/gallery-client";
-import { GIZLI_LISTINGS, gizliGalleryImages } from "@/lib/sites/belmonta/gizli-ilanlar";
-import { GIZLI_COOKIE, isUnlocked } from "@/lib/sites/belmonta/gizli-portfoy";
+import { gizliGalleryImages } from "@/lib/sites/belmonta/gizli-ilanlar";
+import { GIZLI_COOKIE } from "@/lib/sites/belmonta/gizli-portfoy";
+import { gizliAccess } from "@/lib/sites/belmonta/gizli-access";
+import { getGizliListings } from "@/lib/sites/belmonta/db";
 import { BELMONT_WHATSAPP_DISPLAY, waLink } from "@/lib/sites/belmonta/listings";
 
 /* [belmonta] Gizli portföy ilan detayı — kod çerezi yoksa giriş sayfasına döner; aramaya KAPALI.
@@ -18,8 +20,9 @@ export const metadata: Metadata = {
 
 export default async function GizliIlanPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  if (!isUnlocked((await cookies()).get(GIZLI_COOKIE)?.value)) redirect("/gizli-portfoy");
-  const listing = GIZLI_LISTINGS.find((l) => l.slug === slug);
+  const access = await gizliAccess((await cookies()).get(GIZLI_COOKIE)?.value);
+  if (!access.ok) redirect("/gizli-portfoy");
+  const listing = (await getGizliListings(access.dbCode)).find((l) => l.slug === slug);
   if (!listing) notFound();
   const photos = [listing.cover, ...gizliGalleryImages(listing)];
 

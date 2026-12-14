@@ -10,24 +10,25 @@ import {
   BELMONT_WHATSAPP,
   BELMONT_WHATSAPP_DISPLAY,
   LATIN_NAME_PARTS,
-  LISTINGS,
-  findListing,
   galleryImages,
   sahibindenLink,
 } from "@/lib/sites/belmonta/listings";
+import { getOpenListing, getOpenListings } from "@/lib/sites/belmonta/db";
 import { LISTINGS_EN } from "@/lib/sites/belmonta/listings-en";
 import { BELMONT_ORIGIN, alternateLanguages, breadcrumbJsonLd, jsonLdString, trimDescription } from "@/lib/sites/belmonta/seo";
 
 /* [belmonta] Listing detail (EN) — /en/listing/<slug>. NO PRICES. */
 
-export function generateStaticParams() {
-  return LISTINGS.map((l) => ({ slug: l.slug }));
+export const revalidate = 60;
+
+export async function generateStaticParams() {
+  return (await getOpenListings()).map((l) => ({ slug: l.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const listing = findListing(slug);
-  const en = LISTINGS_EN[slug];
+  const listing = await getOpenListing(slug);
+  const en = listing?.en ?? LISTINGS_EN[slug];
   if (!listing || !en) return {};
   const place = listing.district.replace(" · ", ", ");
   const title = `${en.title} for Sale in ${place} | Belmont Real Estate`;
@@ -52,8 +53,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ListingDetailPageEn({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const listing = findListing(slug);
-  const en = LISTINGS_EN[slug];
+  const listing = await getOpenListing(slug);
+  const en = listing?.en ?? LISTINGS_EN[slug];
   if (!listing || !en) notFound();
 
   const photos = [listing.cover, ...galleryImages(listing)];

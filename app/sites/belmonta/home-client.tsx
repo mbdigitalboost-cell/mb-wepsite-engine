@@ -20,7 +20,6 @@ import {
   BELMONT_WHATSAPP,
   BELMONT_WHATSAPP_DISPLAY,
   LATIN_NAME_PARTS,
-  LISTINGS,
   listingDistricts,
   listingType,
   PROPERTY_TYPES,
@@ -141,7 +140,8 @@ function ListingCard({ listing }: { listing: BelmontListing }) {
 
 type Filter = "all" | ListingStatus;
 
-export default function HomeClient() {
+export default function HomeClient({ listings }: { listings: readonly BelmontListing[] }) {
+  const LISTINGS = listings;
   const [filter, setFilter] = useState<Filter>("all");
   const [district, setDistrict] = useState<string>("all");
   const [ptype, setPtype] = useState<"all" | PropertyType>("all");
@@ -298,7 +298,7 @@ export default function HomeClient() {
                 <span>Bölge</span>
                 <select value={qDistrict} onChange={(e) => setQDistrict(e.target.value)}>
                   <option value="all">Tüm Bölgeler</option>
-                  {listingDistricts().map((d) => (
+                  {listingDistricts(LISTINGS).map((d) => (
                     <option key={d} value={d}>
                       {d}
                     </option>
@@ -355,7 +355,7 @@ export default function HomeClient() {
                 aria-label="Bölgeye göre filtrele"
               >
                 <option value="all">Tüm Bölgeler</option>
-                {listingDistricts().map((d) => (
+                {listingDistricts(LISTINGS).map((d) => (
                   <option key={d} value={d}>
                     {d}
                   </option>

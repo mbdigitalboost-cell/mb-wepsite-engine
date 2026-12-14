@@ -4,7 +4,8 @@ import Link from "next/link";
 import { PageFooter, PageNav, WaIcon } from "../chrome";
 import { MiniCard } from "../page-parts";
 import { GUIDES_EN } from "@/lib/sites/belmonta/guides";
-import { BELMONT_WHATSAPP, LISTINGS } from "@/lib/sites/belmonta/listings";
+import { BELMONT_WHATSAPP } from "@/lib/sites/belmonta/listings";
+import { getOpenListings } from "@/lib/sites/belmonta/db";
 import { REGIONS } from "@/lib/sites/belmonta/regions";
 import { BELMONT_OG_IMAGE, BELMONT_ORIGIN, alternateLanguages, jsonLdString } from "@/lib/sites/belmonta/seo";
 
@@ -43,7 +44,10 @@ const KICKERS: Record<string, string> = {
   fenerburnu: "Sea and views",
 };
 
-export default function BelmontaEnglishHome() {
+export const revalidate = 60;
+
+export default async function BelmontaEnglishHome() {
+  const LISTINGS = await getOpenListings();
   const wa = `https://wa.me/${BELMONT_WHATSAPP}?text=${encodeURIComponent("Hello, I would like information about your properties in Çeşme.")}`;
   const websiteLd = {
     "@context": "https://schema.org",

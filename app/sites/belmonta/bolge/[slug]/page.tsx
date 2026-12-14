@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { getOpenListings } from "@/lib/sites/belmonta/db";
 import { RegionView } from "../../region-view";
 import { REGIONS, findRegion } from "@/lib/sites/belmonta/regions";
 import { BELMONT_OG_IMAGE, alternateLanguages } from "@/lib/sites/belmonta/seo";
 
 /* [belmonta] Bölge sayfası (TR) — /bolge/<slug>. */
+
+export const revalidate = 60;
 
 export function generateStaticParams() {
   return REGIONS.map((r) => ({ slug: r.slug }));
@@ -38,5 +41,5 @@ export default async function RegionPage({ params }: { params: Promise<{ slug: s
   const { slug } = await params;
   const region = findRegion(slug);
   if (!region) notFound();
-  return <RegionView region={region} lang="tr" />;
+  return <RegionView region={region} lang="tr" listings={await getOpenListings()} />;
 }

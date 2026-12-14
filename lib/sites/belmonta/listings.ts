@@ -37,6 +37,10 @@ export interface BelmontListing {
   ilanNo?: string;
   /** İlanın doğrudan sahibinden linki (panelden girilecek; şimdilik null). */
   sahibindenUrl: string | null;
+  /** Panelden (veritabanından) gelen ilanda galeri adresleri (kapak hariç). Yoksa galleryCount'tan türetilir. */
+  photos?: readonly string[];
+  /** Panelden gelen İngilizce metin; yoksa listings-en.ts'e bakılır. */
+  en?: { title: string; tag: string; specs: readonly string[]; intro: string; highlights: readonly string[] };
   /** Detay sayfası açıklama paragrafları (kullanıcının ilan metninden). */
   description: readonly string[];
   /** Detay sayfası özellik listesi (çipler). */
@@ -76,6 +80,7 @@ const COVER = (slug: string) => `/sites/belmonta/ilan/${slug}.jpg`;
 
 /** Detay galerisi yolları (kapak + 01..NN). */
 export function galleryImages(listing: BelmontListing): string[] {
+  if (listing.photos) return [...listing.photos];
   return Array.from({ length: listing.galleryCount }, (_, i) =>
     `/sites/belmonta/ilan/${listing.slug}/${String(i + 1).padStart(2, "0")}.jpg`,
   );
@@ -86,8 +91,8 @@ export function findListing(slug: string): BelmontListing | undefined {
 }
 
 /** Portföy filtresi için bölge listesi (district'in ilk parçası). */
-export function listingDistricts(): string[] {
-  return [...new Set(LISTINGS.map((l) => l.district.split("·")[0].trim()))];
+export function listingDistricts(list: readonly BelmontListing[] = LISTINGS): string[] {
+  return [...new Set(list.map((l) => l.district.split("·")[0].trim()))];
 }
 
 export const LISTINGS: readonly BelmontListing[] = [

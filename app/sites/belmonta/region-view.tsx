@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PageFooter, PageNav, WaIcon, type Lang } from "./chrome";
 import { Faq, MiniCard } from "./page-parts";
 import { faqJsonLd } from "@/lib/sites/belmonta/faq";
-import { BELMONT_WHATSAPP } from "@/lib/sites/belmonta/listings";
+import { BELMONT_WHATSAPP, type BelmontListing } from "@/lib/sites/belmonta/listings";
 import { REGIONS, listingsOfRegion, type Region } from "@/lib/sites/belmonta/regions";
 import { breadcrumbJsonLd, jsonLdString } from "@/lib/sites/belmonta/seo";
 
@@ -58,10 +58,10 @@ const L = {
   },
 } as const;
 
-export function RegionView({ region, lang }: { region: Region; lang: Lang }) {
+export function RegionView({ region, lang, listings }: { region: Region; lang: Lang; listings?: readonly BelmontListing[] }) {
   const t = L[lang];
   const c = lang === "tr" ? region.tr : region.en;
-  const items = listingsOfRegion(region);
+  const items = listingsOfRegion(region, listings);
   const faqs = [...c.faqs, { q: t.commonFaq, a: t.commonFaqA }];
   const wa = `https://wa.me/${BELMONT_WHATSAPP}?text=${encodeURIComponent(t.waText(region.name))}`;
 

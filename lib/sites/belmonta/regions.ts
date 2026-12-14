@@ -676,6 +676,6 @@ export function regionOfListing(l: BelmontListing): Region | undefined {
   return REGIONS.find((r) => l.district.startsWith(r.name));
 }
 
-export function listingsOfRegion(region: Region): BelmontListing[] {
-  return LISTINGS.filter((l) => (region.match ? l.district.includes(region.match) : l.district.startsWith(region.name)));
+export function listingsOfRegion(region: Region, list: readonly BelmontListing[] = LISTINGS): BelmontListing[] {
+  return list.filter((l) => (region.match ? l.district.includes(region.match) : l.district.startsWith(region.name)));
 }

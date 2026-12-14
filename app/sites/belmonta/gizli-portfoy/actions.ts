@@ -9,8 +9,8 @@ import {
   GIZLI_COOKIE_MAX_AGE,
   isBlocked,
   recordFail,
-  tokenIfCodeValid,
 } from "@/lib/sites/belmonta/gizli-portfoy";
+import { cookieValueForCode } from "@/lib/sites/belmonta/gizli-access";
 
 /* [belmonta] Gizli portföy kod doğrulaması (sunucu eylemi). */
 
@@ -24,7 +24,7 @@ export async function unlockAction(_prev: UnlockState, formData: FormData): Prom
   if (isBlocked(ip)) return { error: "Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar deneyin." };
 
   const input = String(formData.get("kod") ?? "").slice(0, 40);
-  const token = tokenIfCodeValid(input);
+  const token = await cookieValueForCode(input);
   if (!token) {
     recordFail(ip);
     await new Promise((r) => setTimeout(r, 700));

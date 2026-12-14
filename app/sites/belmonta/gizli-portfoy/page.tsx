@@ -7,8 +7,9 @@ import { MiniCard } from "../page-parts";
 import { lockAction } from "./actions";
 import KodForm from "./kod-form";
 import { BELMONT_WHATSAPP } from "@/lib/sites/belmonta/listings";
-import { GIZLI_COOKIE, isUnlocked } from "@/lib/sites/belmonta/gizli-portfoy";
-import { GIZLI_LISTINGS } from "@/lib/sites/belmonta/gizli-ilanlar";
+import { GIZLI_COOKIE } from "@/lib/sites/belmonta/gizli-portfoy";
+import { gizliAccess } from "@/lib/sites/belmonta/gizli-access";
+import { getGizliListings } from "@/lib/sites/belmonta/db";
 
 /* [belmonta] Gizli Portföy — kodlu giriş. Sayfa aramaya KAPALI; ilan verisi yalnız kod doğruysa
    sunucuda işlenip gönderilir. */
@@ -20,7 +21,9 @@ export const metadata: Metadata = {
 };
 
 export default async function GizliPortfoyPage() {
-  const open = isUnlocked((await cookies()).get(GIZLI_COOKIE)?.value);
+  const access = await gizliAccess((await cookies()).get(GIZLI_COOKIE)?.value);
+  const open = access.ok;
+  const GIZLI_LISTINGS = open ? await getGizliListings(access.dbCode) : [];
   const wa = `https://wa.me/${BELMONT_WHATSAPP}?text=${encodeURIComponent("Merhaba, gizli portföy için erişim kodu almak istiyorum.")}`;
 
   return (

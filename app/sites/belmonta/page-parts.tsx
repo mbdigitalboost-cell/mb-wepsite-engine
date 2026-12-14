@@ -14,7 +14,7 @@ export function listingHref(l: BelmontListing, lang: Lang): string {
 
 /** Fiyatsız mini ilan kartı: kapak, bölge, başlık, ilk üç özellik. */
 export function MiniCard({ listing, lang }: { listing: BelmontListing; lang: Lang }) {
-  const en = lang === "en" ? LISTINGS_EN[listing.slug] : undefined;
+  const en = lang === "en" ? (listing.en ?? LISTINGS_EN[listing.slug]) : undefined;
   const title = en?.title ?? listing.title;
   const specs = (en?.specs ?? listing.specs).slice(0, 3);
   const tag = en?.tag ?? listing.tag;

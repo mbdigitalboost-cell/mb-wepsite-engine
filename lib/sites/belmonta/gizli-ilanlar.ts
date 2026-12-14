@@ -10,6 +10,7 @@ import type { BelmontListing } from "./listings";
 export const gizliFotoUrl = (slug: string, file: string) => `/gizli-portfoy/foto/${slug}/${file}`;
 
 export function gizliGalleryImages(l: BelmontListing): string[] {
+  if (l.photos) return [...l.photos];
   return Array.from({ length: l.galleryCount }, (_, i) => gizliFotoUrl(l.slug, String(i + 1).padStart(2, "0")));
 }
 

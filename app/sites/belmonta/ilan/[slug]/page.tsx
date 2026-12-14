@@ -5,13 +5,12 @@ import { notFound } from "next/navigation";
 import ListingGallery from "./gallery-client";
 import {
   BELMONT_WHATSAPP_DISPLAY,
-  findListing,
   galleryImages,
   LATIN_NAME_PARTS,
-  LISTINGS,
   sahibindenLink,
   waLink,
 } from "@/lib/sites/belmonta/listings";
+import { getOpenListing, getOpenListings } from "@/lib/sites/belmonta/db";
 import { faqJsonLd, listingFaqTr } from "@/lib/sites/belmonta/faq";
 import { regionOfListing } from "@/lib/sites/belmonta/regions";
 import { alternateLanguages, jsonLdString, listingJsonLd, listingMetaDescription } from "@/lib/sites/belmonta/seo";
@@ -34,13 +33,15 @@ function DistrictText({ district }: { district: string }) {
   );
 }
 
-export function generateStaticParams() {
-  return LISTINGS.map((l) => ({ slug: l.slug }));
+export const revalidate = 60;
+
+export async function generateStaticParams() {
+  return (await getOpenListings()).map((l) => ({ slug: l.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const listing = findListing(slug);
+  const listing = await getOpenListing(slug);
   if (!listing) return {};
   const statusLabel = listing.status === "satilik" ? "Satılık" : "Kiralık";
   const title = `${statusLabel} ${listing.title} — ${listing.district}`;
@@ -75,7 +76,7 @@ function WaIcon() {
 
 export default async function ListingDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const listing = findListing(slug);
+  const listing = await getOpenListing(slug);
   if (!listing) notFound();
 
   // Kapak her zaman ilk kare; ardından galerinin tamamı.
