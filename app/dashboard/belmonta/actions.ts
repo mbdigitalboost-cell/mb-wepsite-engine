@@ -40,7 +40,7 @@ export async function importExistingAction(): Promise<ActionState> {
   const { user } = await requireAdmin();
   const db = createBelmontaAdminClient();
   let added = 0;
-  for (const row of seed as any[]) {
+  for (const row of seed as Array<Record<string, unknown> & { slug: string; gallery_count: number }>) {
     const { gallery_count, ...fields } = row;
     const { data: exists } = await db.from("belmonta_listings").select("id").eq("slug", fields.slug).maybeSingle();
     if (exists) continue;
