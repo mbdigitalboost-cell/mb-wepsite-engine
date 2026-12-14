@@ -9,6 +9,7 @@ import { gtinStatus } from "@/components/dashboard/products/product-checks";
 import { StatusPill } from "@/components/dashboard/ui/status-pill";
 import { adminButtonClasses } from "@/components/dashboard/ui/button-classes";
 import { NoticeBox } from "@/components/dashboard/ui/notice-box";
+import { INVALID_YOUTUBE_URL_MESSAGE, parseYouTubeUrl, youtubeThumbnailUrl } from "@/lib/commerce/youtube";
 
 /**
  * Faz 27 Kısım B — tek sayfa ürün formu (Shopify düzeni).
@@ -99,6 +100,56 @@ export function ProductFormRoot({
       <form id={formId} onSubmit={submitWithoutReset(formAction)} className="hidden" />
       {children}
     </ProductFormContext.Provider>
+  );
+}
+
+/**
+ * Ürün videosu — yalnız YouTube bağlantısı (video siteye yüklenmez). Sunucu
+ * (productFormSchema) aynı kuralla doğrular ve temiz bağlantıyı yazar; buradaki
+ * önizleme yalnız bilgi amaçlı. Videoyu kaldırmak için alan boşaltılıp kaydedilir.
+ */
+export function ProductVideoCard({ initialVideoUrl }: { initialVideoUrl: string }) {
+  const { formId } = useProductForm();
+  const [value, setValue] = useState(initialVideoUrl);
+  const video = parseYouTubeUrl(value);
+  const showError = value.trim() !== "" && !video;
+  return (
+    <ProductCard id="video" title="Video">
+      <label htmlFor={`${formId}-videoUrl`} className={labelClasses}>
+        YouTube video bağlantısı
+      </label>
+      <input
+        id={`${formId}-videoUrl`}
+        form={formId}
+        name="videoUrl"
+        type="text"
+        inputMode="url"
+        placeholder="https://www.youtube.com/watch?v=…"
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        aria-invalid={showError || undefined}
+        aria-describedby={`${formId}-videoUrl-help`}
+        className={fieldClasses}
+      />
+      <p id={`${formId}-videoUrl-help`} className="mt-1 text-xs text-[var(--admin-muted)]">
+        YouTube&apos;daki videonun adresini yapıştırın (normal video ya da Shorts).
+      </p>
+      {showError ? (
+        <p role="alert" className="mt-1 text-xs text-red-600">
+          {INVALID_YOUTUBE_URL_MESSAGE}
+        </p>
+      ) : null}
+      {video ? (
+        <div className="mt-3 flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element -- YouTube küçük resmi (i.ytimg.com), küçük panel önizlemesi; next.config görsel izni gerekmesin. */}
+          <img src={youtubeThumbnailUrl(video.id)} alt="" className="h-14 w-24 rounded-md border border-[var(--admin-border)] object-cover" />
+          <span className="text-sm text-[var(--admin-text)]">
+            Video bağlandı{video.isShort ? " (Shorts, dikey)" : ""}
+            <span className="block text-xs text-[var(--admin-muted)]">Kaldırmak için alanı boşaltıp kaydedin.</span>
+          </span>
+        </div>
+      ) : null}
+    </ProductCard>
   );
 }
 

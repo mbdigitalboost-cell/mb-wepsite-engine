@@ -16,6 +16,7 @@ import {
   ProductInventoryCard,
   ProductOrganizationCard,
   ProductPricingCard,
+  ProductVideoCard,
   ProductSeoCard,
   ProductStatusCard,
   ProductTitleBar,
@@ -121,6 +122,8 @@ export default async function EditProductPage({
             <ProductCard id="gorseller" title="Görseller" description="Birincil görsel kapak olur; liste sırası 'Sıra' ile belirlenir.">
               <ImagesTab customerId={customerId} storeId={storeId} productId={productId} />
             </ProductCard>
+
+            <ProductVideoCard initialVideoUrl={product.video_url ?? ""} />
 
             <ProductPricingCard
               initial={{ price: Number(product.price), compareAtPrice: product.compare_at_price === null ? "" : Number(product.compare_at_price) }}

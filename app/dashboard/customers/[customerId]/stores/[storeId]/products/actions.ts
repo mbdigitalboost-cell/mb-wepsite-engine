@@ -102,6 +102,8 @@ function readProductFormValues(formData: FormData) {
     sortOrder: formData.get("sortOrder") ?? 0,
     seoTitle: formData.get("seoTitle"),
     seoDescription: formData.get("seoDescription"),
+    // Ürün videosu (YouTube). Alan formda yoksa undefined: güncellemede mevcut değere dokunulmaz.
+    videoUrl: formData.get("videoUrl") ?? undefined,
   };
 }
 
@@ -179,6 +181,7 @@ export async function createProductAction(
       sort_order: parsed.data.sortOrder,
       seo_title: parsed.data.seoTitle || null,
       seo_description: parsed.data.seoDescription || null,
+      video_url: parsed.data.videoUrl || null,
     })
     .select("id")
     .single();
@@ -327,6 +330,7 @@ export async function updateProductAction(
       sort_order: parsed.data.sortOrder,
       seo_title: parsed.data.seoTitle || null,
       seo_description: parsed.data.seoDescription || null,
+      ...(formData.has("videoUrl") ? { video_url: parsed.data.videoUrl || null } : {}),
       // Faz 30 — yalnız tek sayfa formu gönderdiğinde (personalizedField işareti).
       ...(formData.get("personalizedField") === "1"
         ? { is_personalized_non_returnable: formData.get("isPersonalizedNonReturnable") === "on" }
@@ -565,7 +569,7 @@ export async function duplicateProductAction(customerId: string, storeId: string
   const { data: source, error: fetchError } = await supabase
     .from("products")
     .select(
-      "name, slug, sku, models, short_description, description, category_id, brand_id, price, compare_at_price, track_inventory, sort_order, seo_title, seo_description",
+      "name, slug, sku, models, short_description, description, category_id, brand_id, price, compare_at_price, track_inventory, sort_order, seo_title, seo_description, video_url",
     )
     .eq("id", productId)
     .eq("store_id", storeId)
@@ -607,6 +611,7 @@ export async function duplicateProductAction(customerId: string, storeId: string
         sort_order: src.sort_order,
         seo_title: src.seo_title,
         seo_description: src.seo_description,
+        video_url: src.video_url,
       })
       .select("id")
       .single();
