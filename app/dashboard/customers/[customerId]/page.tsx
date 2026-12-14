@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireCustomerAccess } from "@/lib/auth/require-customer-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -25,10 +25,13 @@ import { CustomerCmsNav } from "@/components/navigation/customer-cms-nav";
  */
 export default async function CustomerOverviewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ customerId: string }>;
+  searchParams: Promise<{ kayit?: string }>;
 }) {
   const { customerId } = await params;
+  const { kayit } = await searchParams;
   const { isAdmin } = await requireCustomerAccess(customerId);
 
   const supabase = await createSupabaseServerClient();
@@ -41,6 +44,9 @@ export default async function CustomerOverviewPage({
   if (!customer) {
     notFound();
   }
+
+  // Belmont'un çalışma alanı kendi ekranlarıdır (ilanlar, gizli portföy, bölgeler); genel müşteri kaydı ?kayit=1 ile açılır.
+  if (isAdmin && customer.slug === "belmont-gayrimenkul" && !kayit) redirect("/dashboard/belmonta");
 
   const { data: websites } = await supabase
     .from("websites")

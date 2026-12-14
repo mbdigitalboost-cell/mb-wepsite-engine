@@ -16,7 +16,7 @@ import seed from "./seed-data.json";
 
 /** Sitenin önbelleğini yenilemek için: ilan değişince site bir sonraki istekte güncel veriyi okur (site tarafında kısa revalidate). */
 function touch() {
-  revalidatePath("/dashboard/belmonta");
+  revalidatePath("/dashboard/belmonta", "layout");
 }
 
 const lines = (v: FormDataEntryValue | null) =>
@@ -150,7 +150,7 @@ export async function deleteListingAction(id: string): Promise<void> {
   await db.from("belmonta_listings").update({ published: false, updated_at: new Date().toISOString() }).eq("id", id);
   await logAuditEvent({ userId: user.id, customerId: null, action: "belmonta.listing.unpublish", entityType: "belmonta_listing", entityId: id, metadata: {} });
   touch();
-  redirect("/dashboard/belmonta");
+  redirect("/dashboard/belmonta/ilanlar");
 }
 
 export async function uploadPhotosAction(id: string, _prev: ActionState, formData: FormData): Promise<ActionState> {

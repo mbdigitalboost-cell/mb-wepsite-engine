@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -28,6 +28,7 @@ export default async function WebsiteDetailPage({
   if (!customer || !website) {
     notFound();
   }
+  if (website.slug === "belmonta") redirect("/dashboard/belmonta");
 
   const nextStatus = website.status === "active" ? "inactive" : "active";
   const toggleStatus = setWebsiteStatusAction.bind(null, customerId, websiteId, nextStatus);
@@ -64,15 +65,6 @@ export default async function WebsiteDetailPage({
           <dd>{website.slug}</dd>
         </div>
       </dl>
-
-      {website.slug === "belmonta" ? (
-        <Link
-          href="/dashboard/belmonta"
-          className="mt-4 inline-block rounded-md bg-brand-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90"
-        >
-          İlanları yönet →
-        </Link>
-      ) : null}
 
       <form action={toggleStatus} className="mt-4">
         <button

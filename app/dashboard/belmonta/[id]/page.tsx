@@ -42,7 +42,7 @@ export default async function BelmontaListingPage({ params }: { params: Promise<
 
   return (
     <div>
-      <Link href="/dashboard/belmonta" className="text-sm text-foreground/60 underline">← İlanlar</Link>
+      <Link href="/dashboard/belmonta/ilanlar" className="text-sm text-foreground/60 underline">← İlanlar</Link>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold tracking-tight">
           <span className="font-mono text-sm text-foreground/50">{l.portfolio_no}</span> {l.title}
