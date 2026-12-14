@@ -11,4 +11,6 @@ export const showcase: StorefrontShowcase = {
   theme,
   ctaBandBackground,
   campaignBanners: true,
+  // Atölye bandının butonu ürünlere götürür (Instagram'a giden yol ana sayfanın altındaki ızgarada).
+  ctaBandLink: { label: "Ürünleri İncele →", path: "/kategoriler" },
 };
