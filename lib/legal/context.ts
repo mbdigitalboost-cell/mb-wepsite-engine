@@ -56,6 +56,12 @@ export interface LegalOrderLine {
   addons: string[];
   quantity: number;
   lineTotal: number;
+  /**
+   * Kişiye özel (cayma dışı) satır mı — returns/eligibility.ts
+   * `isLinePersonalized` ile hesaplanır (tek kural). Doluysa cayma
+   * bölümündeki istisna cümlesinde adıyla sayılır.
+   */
+  personalized?: boolean;
 }
 
 export interface LegalOrderContext {
@@ -109,6 +115,17 @@ export function formatOrderLines(lines: LegalOrderLine[]): string {
     .join("\n");
 }
 
+/** Mesafeli Sözleşmeler Yönetmeliği md. 15/1-ç istisna cümlesi; kişiye özel satır yoksa null (satır düşer). */
+export function formatWithdrawalException(lines: LegalOrderLine[]): string | null {
+  const personalized = lines.filter((line) => line.personalized);
+  if (personalized.length === 0) return null;
+  const names = personalized.map((line) => {
+    const extras = [line.variant, line.pattern?.trim() ? `Desen: ${line.pattern.trim()}` : null].filter((part): part is string => Boolean(part && part.trim()));
+    return extras.length > 0 ? `${line.name} (${extras.join(", ")})` : line.name;
+  });
+  return `Bu siparişteki şu ürünler alıcının isteği doğrultusunda kişiye özel üretildiğinden, Mesafeli Sözleşmeler Yönetmeliği md. 15/1-ç uyarınca cayma hakkı kapsamı dışındadır: ${names.join("; ")}.`;
+}
+
 export function buildLegalValues(store: LegalStoreContext, order?: LegalOrderContext | null, now: Date = new Date()): LegalValues {
   const seller = store.seller;
   const shipping = store.shipping;
@@ -149,6 +166,7 @@ export function buildLegalValues(store: LegalStoreContext, order?: LegalOrderCon
     values["siparis.no"] = order.orderNumber !== null ? `#${order.orderNumber}` : null;
     values["siparis.tarih"] = formatTrDateTime(order.date);
     values["siparis.urunler"] = order.lines.length > 0 ? formatOrderLines(order.lines) : null;
+    values["siparis.cayma_istisnasi"] = formatWithdrawalException(order.lines);
     values["siparis.ara_toplam"] = formatTry(order.subtotal);
     values["siparis.indirim"] = order.discountAmount > 0 ? formatTry(order.discountAmount) : null;
     values["siparis.indirim_kodu"] = order.discountAmount > 0 ? clean(order.discountCode) : null;

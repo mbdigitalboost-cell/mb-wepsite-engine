@@ -28,6 +28,7 @@ import { PROVINCES, ProvinceDistrictSelect, findProvinceByName } from "@/compone
 import { createOrderAction, previewCheckoutAction } from "./actions";
 import { initialCheckoutFormState, type CheckoutFormState, type CompletedOrderItem } from "./form-state";
 import { patternLabel } from "@/lib/commerce/patterns";
+import { isLinePersonalized, PERSONALIZED_NO_WITHDRAWAL_NOTE } from "@/lib/commerce/returns/eligibility";
 import { CheckoutLegalConsent } from "./checkout-legal";
 import { trackBeginCheckout, trackPurchase } from "@/lib/tracking/store-events";
 
@@ -1106,6 +1107,7 @@ export function CheckoutForm({
                       {item.productName}
                       {item.variantLabel ? ` (${item.variantLabel})` : ""}
                       {item.patternName ? ` · ${patternLabel(item.patternName)}` : ""} × {item.quantity}
+                      {isLinePersonalized(false, [], item.patternName) ? <span data-personalized-note className="block text-xs">{PERSONALIZED_NO_WITHDRAWAL_NOTE}</span> : null}
                     </span>
                     <span className={`${storefrontMonoClasses} whitespace-nowrap text-[#F5F5F5]`}>{formatPrice(item.unitPrice * item.quantity)}</span>
                   </li>

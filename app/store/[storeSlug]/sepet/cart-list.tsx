@@ -10,6 +10,7 @@ import { storefrontMonoClasses } from "@/lib/utils/storefront-typography";
 import { storefrontButtonClasses } from "@/lib/utils/storefront-button-classes";
 import { useCart } from "@/components/commerce/public/cart/cart-context";
 import { patternLabel } from "@/lib/commerce/patterns";
+import { isLinePersonalized, PERSONALIZED_NO_WITHDRAWAL_NOTE } from "@/lib/commerce/returns/eligibility";
 import { refreshCartPricesAction, resolveCartProductImages } from "./actions";
 import { planCartRefresh, priceChangeNote, removalNote } from "@/lib/commerce/cart-refresh";
 import { FreeShippingProgress } from "@/components/commerce/public/cart/free-shipping-progress";
@@ -212,6 +213,7 @@ export function CartList({
                   </Link>
                   {item.variantLabel ? <p className="mt-0.5 text-xs text-[#A3A3A3]">{item.variantLabel}</p> : null}
                   {item.patternName ? <p className="mt-0.5 text-xs text-[#A3A3A3]">{patternLabel(item.patternName)}</p> : null}
+                  {isLinePersonalized(false, [], item.patternName) ? <p data-personalized-note className="mt-0.5 text-xs text-[#A3A3A3]">{PERSONALIZED_NO_WITHDRAWAL_NOTE}</p> : null}
                   {item.addonLabels.length > 0 ? (
                     <p className="mt-0.5 text-xs text-[#A3A3A3]">{item.addonLabels.join(", ")}</p>
                   ) : null}

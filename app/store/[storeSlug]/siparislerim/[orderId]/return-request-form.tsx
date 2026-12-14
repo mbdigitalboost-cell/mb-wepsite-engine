@@ -1,6 +1,7 @@
 "use client";
 
 import { storefrontSelectOptionClasses } from "@/lib/utils/storefront-input-classes";
+import { PERSONALIZED_RETURN_REASON } from "@/lib/commerce/returns/eligibility";
 import { useActionState, useState } from "react";
 import { initialReturnRequestFormState, type ReturnRequestFormState } from "./form-state";
 
@@ -67,7 +68,7 @@ export function ReturnRequestForm({
             <label key={line.id} className="flex items-center justify-between gap-3 rounded-md border border-[#292929] px-3 py-2 text-sm text-[#F5F5F5]">
               <span className="min-w-0">
                 {line.label}
-                {line.personalized ? <span className="mt-0.5 block text-xs text-[#A3A3A3]">Kişiye özel hazırlandığı için cayma kapsamı dışında.</span> : null}
+                {line.personalized ? <span data-personalized-reason className="mt-0.5 block text-xs text-[#A3A3A3]">{PERSONALIZED_RETURN_REASON}</span> : null}
               </span>
               <select
                 name={`qty:${line.id}`}

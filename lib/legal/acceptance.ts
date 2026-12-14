@@ -1,4 +1,5 @@
 import type { LegalOrderContext, LegalOrderLine } from "./context.ts";
+import { isLinePersonalized } from "../commerce/returns/eligibility.ts";
 
 /**
  * Faz 33 — ödeme adımındaki onaylar (saf; testli).
@@ -83,6 +84,8 @@ export function legalOrderFromCheckout(input: CheckoutLegalInput): LegalOrderCon
     addons: line.addons.map((addon) => addon.addonName),
     quantity: line.quantity,
     lineTotal: line.lineTotal,
+    // Ödeme anında yalnız desen bilinir (ürün/ek ürün işaretleri genel istisna maddesinde zaten yazar).
+    personalized: isLinePersonalized(false, [], line.patternName),
   }));
   return {
     orderNumber: input.orderNumber,

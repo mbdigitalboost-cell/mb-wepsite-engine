@@ -45,6 +45,7 @@ export const LEGAL_VARIABLES: Record<string, string> = {
   "siparis.no": "Sipariş numarası (yalnız sipariş anında)",
   "siparis.tarih": "Sipariş / onay tarihi",
   "siparis.urunler": "Ürün listesi (ad, seçenek, adet, tutar)",
+  "siparis.cayma_istisnasi": "Siparişte kişiye özel (ör. desenli) ürün varsa md. 15/1-ç istisna cümlesi (yoksa satır çıkmaz)",
   "siparis.ara_toplam": "Ürünler toplamı",
   "siparis.indirim": "İndirim tutarı (yoksa boş)",
   "siparis.indirim_kodu": "Kullanılan indirim kodu (yoksa boş)",
@@ -122,6 +123,22 @@ const INFO_COD_LINE = /^(Kapıda ödeme seçildiğinde \{\{\s*kargo\.kapida_odem
 export const ORDER_PAYMENT_DISCOUNT_LINE = "**Havale/EFT indirimi ({{siparis.odeme_indirimi_yuzde|indirim}}):** −{{siparis.odeme_indirimi}}";
 export const INFO_PAYMENT_DISCOUNT_LINE = "Havale/EFT ile ödemede, indirimler sonrası ürün tutarına (kargo hariç) {{odeme.havale_indirimi}} indirim uygulanır.";
 
+/**
+ * Desen seçici — kişiye özel satır istisna cümlesi. Yayımlanmış metinler
+ * (veritabanındaki kopya) değiştirilmeden, cayma istisnaları listesinin
+ * ardındaki "Bu istisnalar, ürünün ayıplı…" paragrafından hemen önce
+ * render sırasında eklenir. Metinde değişken zaten varsa dokunulmaz; değer
+ * yoksa (sipariş dışı sayfa ya da kişiye özel satır yok) satır düşer.
+ */
+const WITHDRAWAL_EXCEPTIONS_FOOTER = /^(Bu istisnalar, ürünün ayıplı[^\n]*)$/m;
+export const ORDER_WITHDRAWAL_EXCEPTION_LINE = "**Bu siparişte:** {{siparis.cayma_istisnasi}}";
+
+export function withWithdrawalExceptionLine(body: string): string {
+  const out = body.replace(/\r\n/g, "\n");
+  if (/\{\{\s*siparis\.cayma_istisnasi\s*(\||\}\})/.test(out)) return out;
+  return out.replace(WITHDRAWAL_EXCEPTIONS_FOOTER, `${ORDER_WITHDRAWAL_EXCEPTION_LINE}\n\n$1`);
+}
+
 export function withPaymentDiscountLines(body: string): string {
   let out = body.replace(/\r\n/g, "\n");
   if (!/\{\{\s*siparis\.odeme_indirimi\s*(\||\}\})/.test(out)) out = out.replace(ORDER_COD_LINE, `${ORDER_PAYMENT_DISCOUNT_LINE}\n$1`);
@@ -134,7 +151,7 @@ export function withPaymentDiscountLines(body: string): string {
  * Çok satırlı değerler (ör. ürün listesi) olduğu gibi yerleşir.
  */
 export function renderLegalTemplate(body: string, values: LegalValues): string {
-  body = withPaymentDiscountLines(body);
+  body = withWithdrawalExceptionLine(withPaymentDiscountLines(body));
   const value = (name: string) => (name in LEGAL_VARIABLES ? values[name] : undefined);
   const out: string[] = [];
   let skipping = false;

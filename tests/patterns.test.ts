@@ -4,7 +4,10 @@ import { patternLabel, resolveLinePattern, selectionRequiresPattern } from "../l
 import { makeCartLineId } from "../lib/commerce/cart-line-id.ts";
 import { orderCartLineSchema } from "../lib/validation/order.ts";
 import { renderOrderConfirmation, type EmailOrder, type EmailStore } from "../lib/commerce/order-emails/templates.ts";
-import { formatOrderLines } from "../lib/legal/context.ts";
+import { formatOrderLines, formatWithdrawalException } from "../lib/legal/context.ts";
+import { isLinePersonalized, selectReturnLines } from "../lib/commerce/returns/eligibility.ts";
+import { renderLegalTemplate } from "../lib/legal/template.ts";
+import { legalOrderFromCheckout } from "../lib/legal/acceptance.ts";
 
 const GROUPS = [
   {
@@ -106,4 +109,79 @@ test("etiket, e-posta ve sözleşme satırında 'Desen: <ad>' yazar", () => {
 
   const legal = formatOrderLines([{ name: "Kılıf", variant: "Özel Desen", pattern: "Kamuflaj", addons: [], quantity: 1, lineTotal: 3500 }]);
   assert.match(legal, /Kılıf \(Özel Desen, Desen: Kamuflaj\)/);
+});
+
+// ── Desen seçici ek 1: desenli satır kişiye özel (cayma dışı) ──────────────
+
+test("desenli satır kişiye özel sayılır (tek kural: isLinePersonalized)", () => {
+  assert.equal(isLinePersonalized(false, [], "Kamuflaj"), true);
+  assert.equal(isLinePersonalized(false, [], "  "), false);
+  assert.equal(isLinePersonalized(false, [false], null), false);
+  assert.equal(isLinePersonalized(true, [], null), true);
+});
+
+const RETURN_LINES = [
+  { id: "a", productName: "Desenli Kılıf", quantity: 1, lineTotal: 4000, returnedQuantity: 0, personalized: isLinePersonalized(false, [], "Kamuflaj") },
+  { id: "b", productName: "Siyah Kılıf", quantity: 2, lineTotal: 6000, returnedQuantity: 0, personalized: isLinePersonalized(false, [], null) },
+];
+
+test("sunucu: desenli satır iade talebine eklenemez", () => {
+  const result = selectReturnLines("return", RETURN_LINES, { a: 1 });
+  assert.equal(result.ok, false);
+  assert.match(!result.ok ? result.error : "", /Desenli Kılıf.*cayma kapsamı dışında/);
+  // Desensiz satır seçilebilir; desenli satır 0 adetle gelirse yok sayılır.
+  const ok = selectReturnLines("return", RETURN_LINES, { a: 0, b: 1 });
+  assert.ok(ok.ok);
+  assert.deepEqual(ok.ok ? ok.selected.map((s) => [s.orderItemId, s.returnQuantity]) : [], [["b", 1]]);
+  // Sipariş iptali (kargodan önce) cayma değildir; desenli satır da iptal edilir.
+  const cancel = selectReturnLines("cancel", RETURN_LINES, {});
+  assert.ok(cancel.ok);
+  assert.equal(cancel.ok ? cancel.selected.length : 0, 2);
+});
+
+const PUBLISHED_TAIL =
+  "### Cayma hakkının kullanılamayacağı durumlar\r\n\r\n- Alıcının istekleri veya kişisel ihtiyaçları doğrultusunda hazırlanan ürünler.\r\n\r\nBu istisnalar, ürünün ayıplı (kusurlu) olması hâlinde 6502 sayılı Kanun'dan doğan haklarınızı etkilemez.\r\n\r\n## 8. Şikâyet";
+
+test("yasal metin: desenli satır varsa md. 15/1-ç istisna cümlesi ürünleri adıyla sayar", () => {
+  const lines = [
+    { name: "Canik Kılıf", variant: "Özel Desen", pattern: "Kamuflaj", addons: [], quantity: 1, lineTotal: 4000, personalized: true },
+    { name: "Palaska", variant: null, pattern: null, addons: [], quantity: 1, lineTotal: 900, personalized: false },
+  ];
+  const sentence = formatWithdrawalException(lines);
+  assert.ok(sentence);
+  assert.match(sentence, /md\. 15\/1-ç/);
+  assert.match(sentence, /Canik Kılıf \(Özel Desen, Desen: Kamuflaj\)/);
+  assert.doesNotMatch(sentence, /Palaska/);
+
+  const rendered = renderLegalTemplate(PUBLISHED_TAIL, { "siparis.cayma_istisnasi": sentence });
+  assert.match(rendered, /\*\*Bu siparişte:\*\* Bu siparişteki şu ürünler[^\n]*Kamuflaj[^\n]*\n\nBu istisnalar, ürünün ayıplı/);
+  // Desenli satır yok ya da sipariş dışı sayfa → satır hiç görünmez.
+  assert.equal(formatWithdrawalException([lines[1]]), null);
+  assert.doesNotMatch(renderLegalTemplate(PUBLISHED_TAIL, {}), /Bu siparişte/);
+});
+
+test("ödeme anındaki yasal sipariş: desenli satır kişiye özel işaretlenir", () => {
+  const order = legalOrderFromCheckout({
+    orderNumber: 1,
+    date: new Date("2026-12-15T10:00:00Z"),
+    customerName: "Test",
+    customerPhone: "05550000000",
+    customerEmail: null,
+    address: { neighborhood: "Mah.", line: "Sk.", district: "İlçe", city: "İl" },
+    billing: { type: "individual", name: null, taxOffice: null, sameAsShipping: true, addressLine: null, district: null, city: null },
+    lines: [
+      { productName: "Canik Kılıf", variantLabel: "Özel Desen", patternName: "Kamuflaj", addons: [], quantity: 1, lineTotal: 4000 },
+      { productName: "Canik Kılıf", variantLabel: "Siyah", patternName: null, addons: [], quantity: 1, lineTotal: 4000 },
+    ],
+    subtotal: 8000,
+    discountAmount: 0,
+    discountCode: null,
+    shippingFee: 0,
+    codFee: 0,
+    paymentDiscount: 0,
+    paymentDiscountPercent: null,
+    total: 8000,
+    paymentMethod: "Havale-EFT",
+  });
+  assert.deepEqual(order.lines.map((line) => line.personalized), [true, false]);
 });

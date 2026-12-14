@@ -8,7 +8,8 @@
  *    ENGELLENMEZ.
  *  - Süre mağaza ayarıdır ama 14 günün altına inemez (DB CHECK + burada).
  */
-import type { OrderReturnStatus, OrderStatus, PaymentStatus } from "../../supabase/types.ts";
+import type { OrderReturnKind, OrderReturnStatus, OrderStatus, PaymentStatus } from "../../supabase/types.ts";
+import type { RefundLineInput } from "./amounts.ts";
 
 export const MIN_RETURN_WINDOW_DAYS = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -64,9 +65,59 @@ export function canRequestReturn(
   return { allowed: true, deadline };
 }
 
-/** Kişiye özel kalem (ürün ya da seçilen ek ürün işaretliyse) cayma kapsamı dışında sayılır. */
-export function isLinePersonalized(productFlag: boolean | null | undefined, addonFlags: Array<boolean | null | undefined>): boolean {
-  return Boolean(productFlag) || addonFlags.some(Boolean);
+/**
+ * Kişiye özel kalem cayma kapsamı dışında sayılır (Mesafeli Sözleşmeler
+ * Yönetmeliği md. 15/1-ç). TEK kural; iade sunucusu, iade formu, sepet notu
+ * ve yasal metindeki istisna cümlesi hep bunu kullanır:
+ *  - ürün "kişiye özel" işaretliyse,
+ *  - seçilen ek ürünlerden biri işaretliyse,
+ *  - satırda müşterinin seçtiği bir desen varsa (migration 0081, pattern_name).
+ */
+export function isLinePersonalized(
+  productFlag: boolean | null | undefined,
+  addonFlags: Array<boolean | null | undefined>,
+  patternName?: string | null,
+): boolean {
+  return Boolean(productFlag) || addonFlags.some(Boolean) || Boolean(patternName?.trim());
+}
+
+/** Kişiye özel satırın yanında müşteriye gösterilen kısa not (ürün sayfası, sepet, ödeme özeti). */
+export const PERSONALIZED_NO_WITHDRAWAL_NOTE = "Kişiye özel üretildiği için bu seçenekte cayma hakkı yoktur.";
+/** İade formunda kilitli satırın gerekçesi. */
+export const PERSONALIZED_RETURN_REASON = "Kişiye özel hazırlandığı için cayma kapsamı dışında.";
+
+export interface ReturnSelectableLine {
+  id: string;
+  productName: string;
+  quantity: number;
+  lineTotal: number;
+  returnedQuantity: number;
+  personalized: boolean;
+}
+
+/**
+ * Talep kalemlerini seçer (saf; sunucu her talepte çalıştırır, istemciye
+ * güvenmez). İptal = kalan her şey; iade = müşterinin seçtikleri, kişiye özel
+ * satır seçilemez.
+ */
+export function selectReturnLines(
+  kind: OrderReturnKind,
+  lines: readonly ReturnSelectableLine[],
+  quantities: Record<string, number>,
+): { ok: true; selected: RefundLineInput[] } | { ok: false; error: string } {
+  const selected: RefundLineInput[] = [];
+  for (const line of lines) {
+    const remaining = line.quantity - line.returnedQuantity;
+    if (remaining <= 0) continue;
+    const quantity = kind === "cancel" ? remaining : Math.floor(Number(quantities[line.id] ?? 0));
+    if (!quantity) continue;
+    if (quantity < 0 || quantity > remaining) return { ok: false, error: "Geçersiz adet seçimi." };
+    if (kind === "return" && line.personalized) {
+      return { ok: false, error: `"${line.productName}" kişiye özel hazırlandığı için cayma kapsamı dışında.` };
+    }
+    selected.push({ orderItemId: line.id, lineTotal: line.lineTotal, quantity: line.quantity, returnQuantity: quantity, previouslyReturnedQuantity: line.returnedQuantity });
+  }
+  return { ok: true, selected };
 }
 
 /**

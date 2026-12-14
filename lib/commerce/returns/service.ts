@@ -5,8 +5,8 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { serverEnv } from "@/lib/config/env";
 import { logAuditEvent } from "@/lib/auth/audit-log";
 import type { OrderReturnKind, OrderReturnReason, OrderReturnStatus, OrderStatus, PaymentStatus } from "@/lib/supabase/types";
-import { computeFinalRefund, type RefundLineInput } from "@/lib/commerce/returns/amounts";
-import { canRequestCancel, canRequestReturn, isLinePersonalized, refundMethodFor } from "@/lib/commerce/returns/eligibility";
+import { computeFinalRefund } from "@/lib/commerce/returns/amounts";
+import { canRequestCancel, canRequestReturn, isLinePersonalized, refundMethodFor, selectReturnLines } from "@/lib/commerce/returns/eligibility";
 import { isValidTrIban, normalizeIban } from "@/lib/commerce/returns/iban";
 import { canTransition } from "@/lib/commerce/returns/state";
 
@@ -205,6 +205,7 @@ export async function loadReturnOrderContext(storeId: string, orderId: string): 
       personalized: isLinePersonalized(
         item.product_id ? productFlag.get(item.product_id) : false,
         itemAddons.map((a) => (a.addon_id ? addonFlag.get(a.addon_id) : false)),
+        item.pattern_name,
       ),
       returnedQuantity: returnedByItem.get(item.id) ?? 0,
     };
@@ -312,19 +313,10 @@ export async function createReturnRequest(input: CreateReturnInput): Promise<Cre
   const rule = kind === "cancel" ? eligibility.cancel : eligibility.return;
   if (!rule.allowed) return { ok: false, error: rule.reason };
 
-  // Kalemler: iptal = kalan her şey; iade = seçilenler (kişiye özel seçilemez).
-  const selected: RefundLineInput[] = [];
-  for (const line of context.lines) {
-    const remaining = line.quantity - line.returnedQuantity;
-    if (remaining <= 0) continue;
-    const quantity = kind === "cancel" ? remaining : Math.floor(Number(input.quantities[line.id] ?? 0));
-    if (!quantity) continue;
-    if (quantity < 0 || quantity > remaining) return { ok: false, error: "Geçersiz adet seçimi." };
-    if (kind === "return" && line.personalized) {
-      return { ok: false, error: `"${line.productName}" kişiye özel hazırlandığı için cayma kapsamı dışında.` };
-    }
-    selected.push({ orderItemId: line.id, lineTotal: line.lineTotal, quantity: line.quantity, returnQuantity: quantity, previouslyReturnedQuantity: line.returnedQuantity });
-  }
+  // Kalemler: iptal = kalan her şey; iade = seçilenler (kişiye özel — desenli dahil — seçilemez).
+  const selection = selectReturnLines(kind, context.lines, input.quantities);
+  if (!selection.ok) return selection;
+  const selected = selection.selected;
   // İptal sipariş düzeyindedir: kalemi olmayan (ör. elle/testle oluşturulmuş)
   // sipariş de iptal edilebilir. Kalemi olup hepsi zaten talepte/iade
   // edilmişse iptal anlamsızdır.

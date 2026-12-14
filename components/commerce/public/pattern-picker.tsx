@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Maximize2, X } from "lucide-react";
 import { PATTERN_PRINT_NOTE, type StorePattern } from "@/lib/commerce/patterns";
+import { PERSONALIZED_NO_WITHDRAWAL_NOTE } from "@/lib/commerce/returns/eligibility";
 import { storefrontMonoClasses } from "@/lib/utils/storefront-typography";
 
 /**
@@ -109,6 +110,7 @@ export function PatternPicker({
       )}
 
       <p className="mt-3 text-xs text-[#A3A3A3]">{PATTERN_PRINT_NOTE}</p>
+      <p data-personalized-note className="mt-1 text-xs text-[#A3A3A3]">{PERSONALIZED_NO_WITHDRAWAL_NOTE}</p>
 
       <PatternZoomDialog pattern={zoomed} onClose={() => setZoomed(null)} />
     </div>
