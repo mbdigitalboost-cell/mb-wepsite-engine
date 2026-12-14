@@ -14,13 +14,22 @@ interface ProductImageEditValues {
   storagePath: string;
   altText: string;
   sortOrder: number;
+  /** Vitrin V4 A.3 — görselin bağlı olduğu seçenek değeri; "" = genel. */
+  optionValueId?: string;
 }
 
 const EMPTY_EDIT_VALUES: ProductImageEditValues = {
   storagePath: "",
   altText: "",
   sortOrder: 0,
+  optionValueId: "",
 };
+
+/** "Grup: Değer" seçeneği (ör. "Renk: Siyah"). */
+export interface ProductImageOptionChoice {
+  id: string;
+  label: string;
+}
 
 interface ProductImageFormProps {
   /** "create" renders a real file picker; "edit" renders the existing storage_path read-only (not resubmittable as text) — see actions.ts's createProductImageAction/updateProductImageAction split. */
@@ -33,6 +42,12 @@ interface ProductImageFormProps {
   submitLabel: string;
   /** Faz 25 — yalnız "create": yüklenen görsel doğrudan bu varyanta (renge) bağlanır (createProductImageAction zaten variantId okuyor). */
   variantId?: string;
+  /**
+   * Vitrin V4 A.3 — "Bu görsel hangi seçeneğe ait?" menüsü. Ürünün seçeneği
+   * yoksa (boş dizi/undefined) menü çıkmaz ve alan gönderilmez (bağ korunur).
+   * Vitrinde o değer seçilince ana görsel bu görsele atlar; galeri daralmaz.
+   */
+  optionChoices?: ProductImageOptionChoice[];
 }
 
 /**
@@ -61,6 +76,7 @@ export function ProductImageForm({
   action,
   submitLabel,
   variantId,
+  optionChoices,
 }: ProductImageFormProps) {
   const [state, formAction, pending] = useActionState(action, initialProductImageFormState);
   const formId = useId();
@@ -128,6 +144,30 @@ export function ProductImageForm({
           <p className="text-xs text-[var(--admin-muted)]">Dosyayı değiştirmek için bu görseli silip yeniden yükleyin.</p>
         </>
       )}
+
+      {optionChoices && optionChoices.length > 0 ? (
+        <div>
+          <label htmlFor={`${formId}-optionValueId`} className="mb-1.5 block text-sm font-medium text-foreground">
+            Bu görsel hangi seçeneğe ait?
+          </label>
+          <select
+            id={`${formId}-optionValueId`}
+            name="optionValueId"
+            defaultValue={initialValues.optionValueId ?? ""}
+            className={inputClasses}
+          >
+            <option value="">Genel (hepsi)</option>
+            {optionChoices.map((choice) => (
+              <option key={choice.id} value={choice.id}>
+                {choice.label}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-foreground/50">
+            Vitrinde bu seçenek seçilince ana görsel bu fotoğrafa geçer; diğer fotoğraflar galeride kalır.
+          </p>
+        </div>
+      ) : null}
 
       <div>
         <label htmlFor={`${formId}-altText`} className="mb-1.5 block text-sm font-medium text-foreground">

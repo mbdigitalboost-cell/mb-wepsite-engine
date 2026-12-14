@@ -12,6 +12,9 @@ interface StoreProfileFormProps {
   initialValues: {
     displayName: string;
     description: string;
+    /** Vitrin V4 B.3 — ana sayfa <title> ve meta açıklama. */
+    seoTitle: string;
+    seoDescription: string;
     logoUrl: string;
     faviconUrl: string;
     phone: string;
@@ -54,6 +57,40 @@ export function StoreProfileForm({ customerId, storeId, initialValues }: StorePr
         </label>
         <textarea id={`${formId}-description`} name="description" rows={3} defaultValue={initialValues.description} className={inputClasses} />
       </div>
+
+      <fieldset className="space-y-3 rounded-md border border-[var(--admin-border)] p-3">
+        <legend className="px-1 text-sm font-medium text-foreground">Ana sayfa SEO</legend>
+        <div>
+          <label htmlFor={`${formId}-seoTitle`} className="mb-1.5 block text-sm font-medium text-foreground">
+            SEO başlığı
+          </label>
+          <input
+            id={`${formId}-seoTitle`}
+            name="seoTitle"
+            type="text"
+            maxLength={120}
+            defaultValue={initialValues.seoTitle}
+            className={inputClasses}
+          />
+          <p className="mt-1 text-xs text-foreground/50">
+            Arama sonuçlarındaki başlık. Mağaza adını içeriyorsa sonuna ayrıca eklenmez. Boşsa mağaza adı kullanılır.
+          </p>
+        </div>
+        <div>
+          <label htmlFor={`${formId}-seoDescription`} className="mb-1.5 block text-sm font-medium text-foreground">
+            SEO açıklaması
+          </label>
+          <textarea
+            id={`${formId}-seoDescription`}
+            name="seoDescription"
+            rows={2}
+            maxLength={320}
+            defaultValue={initialValues.seoDescription}
+            className={inputClasses}
+          />
+          <p className="mt-1 text-xs text-foreground/50">Boşsa yukarıdaki açıklama kullanılır.</p>
+        </div>
+      </fieldset>
 
       {/*
         FAZ 10 — dosya yükleme (Storage'a, lib/commerce/upload-store-branding-asset.ts

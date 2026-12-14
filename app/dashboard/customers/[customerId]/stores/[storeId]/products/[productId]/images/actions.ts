@@ -12,6 +12,43 @@ import type { ProductImageFormState } from "./form-state";
 const INVALID_PRODUCT_MESSAGE = "Geçersiz ürün.";
 const INVALID_VARIANT_MESSAGE = "Geçersiz varyant.";
 const INVALID_STORAGE_PATH_MESSAGE = "Geçersiz depolama yolu.";
+const INVALID_OPTION_VALUE_MESSAGE = "Geçersiz seçenek.";
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Vitrin V4 A.3 — "Bu görsel hangi seçeneğe ait?" (product_images.option_value_id,
+ * migration 0078). Boş = genel görsel (null). Dolu ise değer BU ürünün bir
+ * seçenek grubuna ait olmalı (store_id + product_id ile), aksi hâlde reddedilir.
+ * undefined = form alanı göndermedi → mevcut bağ korunur.
+ */
+async function readOptionValueId(
+  formData: FormData,
+  productId: string,
+  storeId: string,
+): Promise<{ ok: true; value: string | null | undefined } | { ok: false }> {
+  if (!formData.has("optionValueId")) return { ok: true, value: undefined };
+  const raw = formData.get("optionValueId");
+  const id = typeof raw === "string" ? raw.trim() : "";
+  if (!id) return { ok: true, value: null };
+  if (!UUID_PATTERN.test(id)) return { ok: false };
+  const supabase = await createSupabaseServerClient();
+  const { data: value } = await supabase
+    .from("option_values")
+    .select("id, option_group_id")
+    .eq("id", id)
+    .eq("store_id", storeId)
+    .maybeSingle();
+  if (!value) return { ok: false };
+  const { data: group } = await supabase
+    .from("option_groups")
+    .select("id")
+    .eq("id", value.option_group_id)
+    .eq("store_id", storeId)
+    .eq("product_id", productId)
+    .maybeSingle();
+  return group ? { ok: true, value: id } : { ok: false };
+}
 
 /**
  * M-1 fix — productImageFormSchema only checks that storagePath is a
@@ -154,6 +191,9 @@ export async function createProductImageAction(
     if (!validVariant) return { error: INVALID_VARIANT_MESSAGE };
   }
 
+  const optionValue = await readOptionValueId(formData, productId, storeId);
+  if (!optionValue.ok) return { error: INVALID_OPTION_VALUE_MESSAGE };
+
   const uploadResult = await uploadProductImage({ storeId, productId, file });
   if (!uploadResult.storagePath) {
     return { error: uploadResult.error ?? "Yükleme başarısız." };
@@ -181,6 +221,7 @@ export async function createProductImageAction(
       store_id: storeId,
       product_id: productId,
       variant_id: parsed.data.variantId || null,
+      option_value_id: optionValue.value ?? null,
       storage_path: parsed.data.storagePath,
       alt_text: parsed.data.altText || null,
       sort_order: parsed.data.sortOrder,
@@ -202,7 +243,7 @@ export async function createProductImageAction(
     action: "product_image.create",
     entityType: "product_image",
     entityId: image.id,
-    metadata: { productId, storagePath: parsed.data.storagePath, isPrimary: parsed.data.isPrimary },
+    metadata: { productId, storagePath: parsed.data.storagePath, isPrimary: parsed.data.isPrimary, optionValueId: optionValue.value ?? null },
   });
 
   revalidatePath(`/dashboard/customers/${customerId}/stores/${storeId}/products/${productId}/images`);
@@ -247,10 +288,15 @@ export async function updateProductImageAction(
     if (!validVariant) return { error: INVALID_VARIANT_MESSAGE };
   }
 
+  const optionValue = await readOptionValueId(formData, productId, storeId);
+  if (!optionValue.ok) return { error: INVALID_OPTION_VALUE_MESSAGE };
+
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase
     .from("product_images")
     .update({
+      // Vitrin V4 A.3 — alan gönderildiyse seçenek bağı yazılır (boş = genel).
+      ...(optionValue.value !== undefined ? { option_value_id: optionValue.value } : {}),
       // Faz 25 — düzenleme formu variantId alanı göndermez; alan YOKSA
       // mevcut renk bağı korunur (önceden her alt-metin düzenlemesi bağı
       // sessizce NULL'a çekerdi). Bağlama/kaldırma Varyantlar sekmesinden.
@@ -278,7 +324,7 @@ export async function updateProductImageAction(
     action: "product_image.update",
     entityType: "product_image",
     entityId: imageId,
-    metadata: { productId, storagePath: parsed.data.storagePath },
+    metadata: { productId, storagePath: parsed.data.storagePath, ...(optionValue.value !== undefined ? { optionValueId: optionValue.value } : {}) },
   });
 
   revalidatePath(`/dashboard/customers/${customerId}/stores/${storeId}/products/${productId}/images`);

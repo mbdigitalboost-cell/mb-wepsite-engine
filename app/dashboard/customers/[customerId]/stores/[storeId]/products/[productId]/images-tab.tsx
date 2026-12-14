@@ -9,7 +9,7 @@ import {
   setPrimaryImageAction,
   deleteProductImageAction,
 } from "./images/actions";
-import { ProductImageForm } from "./images/image-form";
+import { ProductImageForm, type ProductImageOptionChoice } from "./images/image-form";
 
 interface ProductImageRow {
   id: string;
@@ -17,6 +17,7 @@ interface ProductImageRow {
   alt_text: string | null;
   sort_order: number;
   is_primary: boolean;
+  option_value_id: string | null;
 }
 
 /**
@@ -69,12 +70,40 @@ export async function ImagesTab({
   await requireStoreAccess(storeId, customerId);
 
   const supabase = await createSupabaseServerClient();
-  const { data: images } = await supabase
-    .from("product_images")
-    .select("id, storage_path, alt_text, sort_order, is_primary")
-    .eq("product_id", productId)
-    .eq("store_id", storeId)
-    .order("sort_order", { ascending: true });
+  const [{ data: images }, { data: groups }] = await Promise.all([
+    supabase
+      .from("product_images")
+      .select("id, storage_path, alt_text, sort_order, is_primary, option_value_id")
+      .eq("product_id", productId)
+      .eq("store_id", storeId)
+      .order("sort_order", { ascending: true }),
+    supabase
+      .from("option_groups")
+      .select("id, name, sort_order")
+      .eq("product_id", productId)
+      .eq("store_id", storeId)
+      .order("sort_order", { ascending: true }),
+  ]);
+
+  // Vitrin V4 A.3 — "Grup: Değer" seçenekleri (ürünün kendi seçenek grupları).
+  const groupList = groups ?? [];
+  const { data: values } = groupList.length
+    ? await supabase
+        .from("option_values")
+        .select("id, option_group_id, value, sort_order")
+        .eq("store_id", storeId)
+        .in(
+          "option_group_id",
+          groupList.map((group) => group.id),
+        )
+        .order("sort_order", { ascending: true })
+    : { data: [] as Array<{ id: string; option_group_id: string; value: string; sort_order: number }> };
+  const optionChoices: ProductImageOptionChoice[] = groupList.flatMap((group) =>
+    (values ?? [])
+      .filter((value) => value.option_group_id === group.id)
+      .map((value) => ({ id: value.id, label: `${group.name}: ${value.value}` })),
+  );
+  const choiceLabelById = new Map(optionChoices.map((choice) => [choice.id, choice.label]));
 
   const rows = (images ?? []) as ProductImageRow[];
   const createAction = createProductImageAction.bind(null, customerId, storeId, productId);
@@ -100,7 +129,12 @@ export async function ImagesTab({
                         {image.alt_text?.trim() || `Görsel ${index + 1}`}{" "}
                         {image.is_primary ? <Badge variant="solid">Birincil</Badge> : null}
                       </p>
-                      <p className="text-xs text-[var(--admin-muted)]">Sıra: {image.sort_order}</p>
+                      <p className="text-xs text-[var(--admin-muted)]">
+                        Sıra: {image.sort_order}
+                        {optionChoices.length > 0
+                          ? ` · Seçenek: ${image.option_value_id ? (choiceLabelById.get(image.option_value_id) ?? "—") : "Genel (hepsi)"}`
+                          : null}
+                      </p>
 
                       <details className="mt-1">
                         <summary className="cursor-pointer list-none text-xs text-[var(--admin-muted)] underline-offset-2 hover:text-[var(--admin-text)] hover:underline">
@@ -113,7 +147,9 @@ export async function ImagesTab({
                               storagePath: image.storage_path,
                               altText: image.alt_text ?? "",
                               sortOrder: image.sort_order,
+                              optionValueId: image.option_value_id ?? "",
                             }}
+                            optionChoices={optionChoices}
                             action={updateAction}
                             submitLabel="Değişiklikleri Kaydet"
                           />
@@ -151,7 +187,13 @@ export async function ImagesTab({
         <div className="mt-4 border-t border-[var(--admin-border)] pt-4">
           <h2 className="text-sm font-semibold tracking-tight">Yeni Görsel</h2>
           <div className="mt-3">
-            <ProductImageForm mode="create" showIsPrimary action={createAction} submitLabel="+ Görsel Ekle" />
+            <ProductImageForm
+              mode="create"
+              showIsPrimary
+              action={createAction}
+              submitLabel="+ Görsel Ekle"
+              optionChoices={optionChoices}
+            />
           </div>
         </div>
       </div>

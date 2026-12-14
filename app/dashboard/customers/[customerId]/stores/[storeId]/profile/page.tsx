@@ -27,7 +27,7 @@ export default async function StoreProfilePage({
 
   const { data: profile } = await supabase
     .from("store_profiles")
-    .select("display_name, description, logo_url, favicon_url, phone, email, address, social_links, business_info")
+    .select("display_name, description, logo_url, favicon_url, phone, email, address, social_links, business_info, seo_title, seo_description")
     .eq("store_id", storeId)
     .maybeSingle();
 
@@ -46,6 +46,8 @@ export default async function StoreProfilePage({
           initialValues={{
             displayName: profile?.display_name ?? "",
             description: profile?.description ?? "",
+            seoTitle: profile?.seo_title ?? "",
+            seoDescription: profile?.seo_description ?? "",
             logoUrl: profile?.logo_url ?? "",
             faviconUrl: profile?.favicon_url ?? "",
             phone: profile?.phone ?? "",
