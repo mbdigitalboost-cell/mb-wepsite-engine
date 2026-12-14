@@ -51,6 +51,8 @@ export interface LegalStoreContext {
 export interface LegalOrderLine {
   name: string;
   variant: string | null;
+  /** Migration 0081 — seçilen özel desen adı (varsa "Desen: <ad>" olarak yazılır). */
+  pattern?: string | null;
   addons: string[];
   quantity: number;
   lineTotal: number;
@@ -100,7 +102,7 @@ function joinList(items: readonly string[]): string {
 export function formatOrderLines(lines: LegalOrderLine[]): string {
   return lines
     .map((line) => {
-      const extras = [line.variant, ...line.addons].filter((part): part is string => Boolean(part && part.trim()));
+      const extras = [line.variant, line.pattern?.trim() ? `Desen: ${line.pattern.trim()}` : null, ...line.addons].filter((part): part is string => Boolean(part && part.trim()));
       const label = extras.length > 0 ? `${line.name} (${extras.join(", ")})` : line.name;
       return `- ${label} × ${line.quantity} — ${formatTry(line.lineTotal)}`;
     })

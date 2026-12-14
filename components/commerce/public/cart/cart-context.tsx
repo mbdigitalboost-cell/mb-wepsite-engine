@@ -44,6 +44,9 @@ export interface CartItem {
   addonIds: string[];
   /** e.g. ["Yan Cep (+100,00 TL)"] — parallel to addonIds, display only. */
   addonLabels: string[];
+  /** Migration 0081 — seçilen özel desenin kimliği ve (yalnız gösterim için) adı; desen istemeyen satırda yok/null. Satır kimliğine girer: aynı ürün iki farklı desenle iki ayrı satırdır. */
+  patternId?: string | null;
+  patternName?: string | null;
   /** Unit price AT THE TIME OF ADDING (base + addon deltas) — snapshotted, not re-derived live, so a later price change in the dashboard doesn't retroactively alter an item already in the cart. */
   unitPrice: number;
   quantity: number;
@@ -176,10 +179,7 @@ export function CartProvider({ storeSlug, children }: { storeSlug: string; child
   return <CartStoreContext.Provider value={store}>{children}</CartStoreContext.Provider>;
 }
 
-export function makeCartLineId(productId: string, variantId: string | null, addonIds: string[]): string {
-  const sortedAddonIds = [...addonIds].sort();
-  return [productId, variantId ?? "-", ...sortedAddonIds].join("|");
-}
+export { makeCartLineId } from "@/lib/commerce/cart-line-id";
 
 export function useCart() {
   const store = useContext(CartStoreContext);

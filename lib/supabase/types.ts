@@ -1126,6 +1126,50 @@ export type Database = {
        * DİKKAT: is_active YOK, updated_at YOK — satırlar etkin olarak değişmez kimlikler
        * (sadece sort_order/silme değişir), bkz. migration'ın kendi header yorumu.
        */
+      /** Migration 0081 — mağazanın özel desen kataloğu (süblimasyon). Vitrin aktifleri okur. */
+      store_patterns: {
+        Row: {
+          id: string;
+          store_id: string;
+          name: string;
+          image_url: string;
+          thumb_url: string | null;
+          sort_order: number;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          store_id: string;
+          name: string;
+          image_url: string;
+          thumb_url?: string | null;
+          sort_order?: number;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          store_id?: string;
+          name?: string;
+          image_url?: string;
+          thumb_url?: string | null;
+          sort_order?: number;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "store_patterns_store_id_fkey";
+            columns: ["store_id"];
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       option_values: {
         Row: {
           id: string;
@@ -1133,6 +1177,7 @@ export type Database = {
           option_group_id: string;
           value: string;
           sort_order: number;
+          requires_pattern: boolean;
           created_at: string;
         };
         Insert: {
@@ -1141,6 +1186,7 @@ export type Database = {
           option_group_id: string;
           value: string;
           sort_order?: number;
+          requires_pattern?: boolean;
           created_at?: string;
         };
         Update: {
@@ -1149,6 +1195,7 @@ export type Database = {
           option_group_id?: string;
           value?: string;
           sort_order?: number;
+          requires_pattern?: boolean;
           created_at?: string;
         };
         Relationships: [
@@ -2128,6 +2175,8 @@ export type Database = {
           unit_price: number;
           quantity: number;
           line_total: number;
+          pattern_id: string | null;
+          pattern_name: string | null;
           created_at: string;
         };
         Insert: {
@@ -2141,6 +2190,8 @@ export type Database = {
           unit_price: number;
           quantity: number;
           line_total: number;
+          pattern_id?: string | null;
+          pattern_name?: string | null;
           created_at?: string;
         };
         Update: {
@@ -2154,6 +2205,8 @@ export type Database = {
           unit_price?: number;
           quantity?: number;
           line_total?: number;
+          pattern_id?: string | null;
+          pattern_name?: string | null;
           created_at?: string;
         };
         Relationships: [

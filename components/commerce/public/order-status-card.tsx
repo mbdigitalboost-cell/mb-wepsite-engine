@@ -5,6 +5,7 @@ import { Truck } from "lucide-react";
 import type { PublicOrderWithItems } from "@/lib/commerce/public/order-lookup";
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS } from "@/lib/commerce/order-status-labels";
 import { formatPrice } from "@/lib/utils/format-price";
+import { patternLabel } from "@/lib/commerce/patterns";
 import type { OrderStatus, PaymentStatus } from "@/lib/supabase/types";
 
 /**
@@ -82,6 +83,7 @@ export function OrderStatusCard({ order, storeSlug, detailHref }: { order: Publi
               <span className="text-[#A3A3A3]">
                 {item.productName}
                 {item.variantLabel ? ` (${item.variantLabel})` : ""}
+                {item.patternName ? ` · ${patternLabel(item.patternName)}` : ""}
                 {item.addonLabels.length > 0 ? ` · ${item.addonLabels.join(", ")}` : ""} × {item.quantity}
               </span>
               <span className="whitespace-nowrap text-[#F5F5F5]">{formatPrice(item.lineTotal)}</span>

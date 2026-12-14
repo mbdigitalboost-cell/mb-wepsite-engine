@@ -39,6 +39,7 @@ import { ProductCardSection } from "@/components/commerce/public/product-card";
 import { PurchaseInfoDetails } from "@/components/commerce/public/purchase-info-boxes";
 import { CampaignBanners } from "@/components/commerce/public/campaign-banners";
 import { ProductDetailClient } from "./product-detail-client";
+import { getPublicStorePatterns } from "@/lib/commerce/public/patterns";
 import { ProductDescriptionTabs } from "./product-description-tabs";
 
 
@@ -155,6 +156,8 @@ export default async function StoreProductPage({
     // Faz 39 — "kendi üretim" rozeti mağazanın kendi ayarından (boşsa rozet yok).
     getStorefrontTexts(store.id),
   ]);
+  // Özel desen listesi yalnız desen isteyen bir değeri olan üründe çekilir.
+  const patterns = optionGroups.some((group) => group.values.some((value) => value.requiresPattern)) ? await getPublicStorePatterns(store.id) : [];
   const category = categories.find((c) => c.id === product.categoryId) ?? null;
   const { paragraphs, features } = splitDescription(product.description);
   const models = product.models ?? [];
@@ -288,6 +291,7 @@ export default async function StoreProductPage({
           purchaseInfo={purchaseInfo}
           returnsHref={returnsHref}
           video={product.video}
+          patterns={patterns}
         />
 
         {/*

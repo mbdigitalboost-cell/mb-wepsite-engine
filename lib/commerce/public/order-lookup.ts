@@ -35,6 +35,8 @@ import type { Database, OrderStatus, PaymentStatus } from "@/lib/supabase/types"
 export interface PublicOrderItem {
   productName: string;
   variantLabel: string | null;
+  /** Migration 0081 — seçilen özel desen (sipariş anındaki ad kopyası). */
+  patternName: string | null;
   unitPrice: number;
   quantity: number;
   lineTotal: number;
@@ -103,7 +105,7 @@ async function attachItemsToOrders(
 
   const { data: itemRows, error: itemsError } = await admin
     .from("order_items")
-    .select("id, order_id, product_name, variant_label, unit_price, quantity, line_total")
+    .select("id, order_id, product_name, variant_label, pattern_name, unit_price, quantity, line_total")
     .eq("store_id", storeId)
     .in("order_id", orderIds)
     .order("created_at", { ascending: true });
@@ -141,6 +143,7 @@ async function attachItemsToOrders(
     list.push({
       productName: item.product_name,
       variantLabel: item.variant_label,
+      patternName: item.pattern_name,
       unitPrice: Number(item.unit_price),
       quantity: item.quantity,
       lineTotal: Number(item.line_total),

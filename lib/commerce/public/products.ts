@@ -64,6 +64,8 @@ export interface PublicOptionValue {
   id: string;
   value: string;
   sortOrder: number;
+  /** Migration 0081 — bu değer seçilince müşteri mağazanın desen listesinden bir desen seçmek zorunda. */
+  requiresPattern: boolean;
 }
 
 /** FAZ 1 — an option group (e.g. "Renk") with its nested, ordered values. */
@@ -607,7 +609,7 @@ export async function getPublicProductOptions(storeId: string, productId: string
   const groupIds = groups.map((g) => g.id);
   const { data: values, error: valuesError } = await client
     .from("option_values")
-    .select("id, option_group_id, value, sort_order")
+    .select("id, option_group_id, value, sort_order, requires_pattern")
     .eq("store_id", storeId)
     .in("option_group_id", groupIds)
     .order("sort_order", { ascending: true });
@@ -624,7 +626,7 @@ export async function getPublicProductOptions(storeId: string, productId: string
   const valuesByGroupId = new Map<string, PublicOptionValue[]>();
   for (const v of values ?? []) {
     const list = valuesByGroupId.get(v.option_group_id) ?? [];
-    list.push({ id: v.id, value: v.value, sortOrder: v.sort_order });
+    list.push({ id: v.id, value: v.value, sortOrder: v.sort_order, requiresPattern: v.requires_pattern === true });
     valuesByGroupId.set(v.option_group_id, list);
   }
 

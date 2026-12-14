@@ -7,6 +7,8 @@ import { trackAddToCart, trackViewItem } from "@/lib/tracking/store-events";
 import Image from "next/image";
 import { Check, ImageOff, Minus, Play, Plus, ShoppingCart } from "lucide-react";
 import { ProductVideoDialog } from "@/components/commerce/public/product-video-dialog";
+import { PatternPicker } from "@/components/commerce/public/pattern-picker";
+import { PATTERN_REQUIRED_MESSAGE, selectionRequiresPattern, type StorePattern } from "@/lib/commerce/patterns";
 import { youtubeThumbnailUrl, type YouTubeVideo } from "@/lib/commerce/youtube";
 import { formatPrice } from "@/lib/utils/format-price";
 import { computeConfiguredPrice, displayPriceFor, resolveRequiredAddonIds } from "@/lib/commerce/pricing";
@@ -54,6 +56,8 @@ interface ProductDetailClientProps {
   returnsHref: string;
   /** Ürün videosu (YouTube). null: video yok. Oynatıcı yalnız tıklanınca yüklenir. */
   video: YouTubeVideo | null;
+  /** Migration 0081 — mağazanın aktif desenleri; yalnız desen isteyen bir değer seçilince gösterilir. */
+  patterns: StorePattern[];
 }
 
 /**
@@ -100,6 +104,7 @@ export function ProductDetailClient({
   purchaseInfo,
   returnsHref,
   video,
+  patterns,
 }: ProductDetailClientProps) {
   const { addItem, subtotal: cartSubtotal } = useCart();
 
@@ -109,6 +114,7 @@ export function ProductDetailClient({
   const [justAdded, setJustAdded] = useState(false);
   const [activeImageId, setActiveImageId] = useState<string | null>(null);
   const [videoOpen, setVideoOpen] = useState(false);
+  const [selectedPatternId, setSelectedPatternId] = useState<string | null>(null);
 
   const requiredAddonIds = useMemo(() => new Set(resolveRequiredAddonIds(addons)), [addons]);
 
@@ -140,7 +146,11 @@ export function ProductDetailClient({
   const outOfStock = matchedVariant
     ? !matchedVariant.inStock
     : trackInventory && !hasVariants && (inventory?.stock ?? 0) <= 0;
-  const canAddToCart = !needsSelection && !selectionUnavailable && !outOfStock;
+  // Özel desen: desen isteyen değer seçiliyse desen zorunlu (sunucu da reddeder).
+  const requiresPattern = selectionRequiresPattern(optionGroups, Object.values(selectedOptionValueIdByGroup));
+  const selectedPattern = requiresPattern ? (patterns.find((p) => p.id === selectedPatternId) ?? null) : null;
+  const needsPattern = requiresPattern && !selectedPattern;
+  const canAddToCart = !needsSelection && !selectionUnavailable && !outOfStock && !needsPattern;
 
   // Faz 34 — seçim tamamlanmadan ürün kartıyla AYNI vitrin fiyatı (displayPriceFor):
   // önceden ürünün taban fiyatı görünüp renk seçilince varyant fiyatına zıplıyordu.
@@ -185,6 +195,8 @@ export function ProductDetailClient({
   function selectOptionValue(groupId: string, valueId: string) {
     const nextSelection = { ...selectedOptionValueIdByGroup, [groupId]: valueId };
     setSelectedOptionValueIdByGroup(nextSelection);
+    // Başka bir değere geçilince seçilen desen temizlenir.
+    if (selectedOptionValueIdByGroup[groupId] !== valueId) setSelectedPatternId(null);
     // Yeni seçimin eşleştiği varyant (fiyat motoruyla aynı kural) — eski variant_id bağı için.
     const nextVariant = computeConfiguredPrice({
       productPrice,
@@ -212,11 +224,13 @@ export function ProductDetailClient({
     const selectedAddons = addons.filter((a) => selectedAddonIds.includes(a.id));
     addItem(
       {
-        lineId: makeCartLineId(productId, variantId, selectedAddonIds),
+        lineId: makeCartLineId(productId, variantId, selectedAddonIds, selectedPattern?.id ?? null),
         productId,
         productSlug,
         productName,
         imageUrl: activeImage?.url ?? galleryImages[0]?.url ?? null,
+        patternId: selectedPattern?.id ?? null,
+        patternName: selectedPattern?.name ?? null,
         variantId,
         variantLabel: selectionLabel,
         addonIds: [...selectedAddonIds],
@@ -237,7 +251,9 @@ export function ProductDetailClient({
       ? "Bu seçenek şu an satışta değil"
       : outOfStock
         ? "Bu seçenek şu an stokta yok"
-        : null;
+        : needsPattern
+          ? PATTERN_REQUIRED_MESSAGE
+          : null;
 
   const addToCartLabel = justAdded ? "Sepete Eklendi ✓" : canAddToCart ? `Sepete Ekle — ${formatPrice(lineTotal)}` : blockingMessage ?? "Sepete Ekle";
 
@@ -406,6 +422,17 @@ export function ProductDetailClient({
               </div>
             );
           })}
+
+          {requiresPattern ? (
+            <PatternPicker
+              patterns={patterns}
+              selectedId={selectedPattern?.id ?? null}
+              onSelect={(id) => {
+                setSelectedPatternId(id);
+                setJustAdded(false);
+              }}
+            />
+          ) : null}
 
           {models.length > 0 ? (
             <div className="mt-6">

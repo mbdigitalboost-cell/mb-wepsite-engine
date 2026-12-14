@@ -41,7 +41,7 @@ export interface CheckoutLegalInput {
     district: string | null;
     city: string | null;
   };
-  lines: Array<{ productName: string; variantLabel: string | null; addons: Array<{ addonName: string }>; quantity: number; lineTotal: number }>;
+  lines: Array<{ productName: string; variantLabel: string | null; patternName?: string | null; addons: Array<{ addonName: string }>; quantity: number; lineTotal: number }>;
   subtotal: number;
   discountAmount: number;
   discountCode: string | null;
@@ -79,6 +79,7 @@ export function legalOrderFromCheckout(input: CheckoutLegalInput): LegalOrderCon
   const lines: LegalOrderLine[] = input.lines.map((line) => ({
     name: line.productName,
     variant: line.variantLabel,
+    pattern: line.patternName ?? null,
     addons: line.addons.map((addon) => addon.addonName),
     quantity: line.quantity,
     lineTotal: line.lineTotal,

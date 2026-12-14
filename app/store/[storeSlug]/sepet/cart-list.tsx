@@ -9,6 +9,7 @@ import { formatPrice } from "@/lib/utils/format-price";
 import { storefrontMonoClasses } from "@/lib/utils/storefront-typography";
 import { storefrontButtonClasses } from "@/lib/utils/storefront-button-classes";
 import { useCart } from "@/components/commerce/public/cart/cart-context";
+import { patternLabel } from "@/lib/commerce/patterns";
 import { refreshCartPricesAction, resolveCartProductImages } from "./actions";
 import { planCartRefresh, priceChangeNote, removalNote } from "@/lib/commerce/cart-refresh";
 import { FreeShippingProgress } from "@/components/commerce/public/cart/free-shipping-progress";
@@ -72,15 +73,17 @@ export function CartList({
   // fiyatlanır. Fiyatı değişen satırda not, satılamayan satır sebebiyle çıkar.
   const [priceNotes, setPriceNotes] = useState<Record<string, string>>({});
   const [removedNotes, setRemovedNotes] = useState<string[]>([]);
-  const refreshKey = JSON.stringify(items.map((item) => [item.lineId, item.productSlug, item.variantId, item.addonIds, item.unitPrice, item.productName]));
+  const refreshKey = JSON.stringify(
+    items.map((item) => [item.lineId, item.productSlug, item.variantId, item.addonIds, item.unitPrice, item.productName, item.patternId ?? null]),
+  );
 
   useEffect(() => {
-    const snapshot = JSON.parse(refreshKey) as Array<[string, string, string | null, string[], number, string]>;
+    const snapshot = JSON.parse(refreshKey) as Array<[string, string, string | null, string[], number, string, string | null]>;
     if (snapshot.length === 0) return;
     let cancelled = false;
     refreshCartPricesAction(
       storeSlug,
-      snapshot.map(([lineId, productSlug, variantId, addonIds]) => ({ lineId, productSlug, variantId, addonIds })),
+      snapshot.map(([lineId, productSlug, variantId, addonIds, , , patternId]) => ({ lineId, productSlug, variantId, addonIds, patternId })),
     )
       .then((results) => {
         if (cancelled) return;
@@ -208,6 +211,7 @@ export function CartList({
                     {item.productName}
                   </Link>
                   {item.variantLabel ? <p className="mt-0.5 text-xs text-[#A3A3A3]">{item.variantLabel}</p> : null}
+                  {item.patternName ? <p className="mt-0.5 text-xs text-[#A3A3A3]">{patternLabel(item.patternName)}</p> : null}
                   {item.addonLabels.length > 0 ? (
                     <p className="mt-0.5 text-xs text-[#A3A3A3]">{item.addonLabels.join(", ")}</p>
                   ) : null}

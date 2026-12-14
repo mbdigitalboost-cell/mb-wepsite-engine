@@ -16,6 +16,7 @@ import { ReturnRequestForm } from "./return-request-form";
 import { getOrderLegalAcceptance } from "@/lib/legal/order-acceptance";
 import { getOrderBankTransferDetails } from "@/lib/commerce/payments/bank-transfer-server";
 import { BankTransferBox } from "@/components/commerce/public/bank-transfer-box";
+import { patternLabel } from "@/lib/commerce/patterns";
 
 export const dynamic = "force-dynamic";
 
@@ -65,7 +66,7 @@ export default async function OrderDetailPage({
 
   const returnLines = context.lines.map((line) => ({
     id: line.id,
-    label: [line.productName, line.variantLabel, ...line.addonLabels].filter(Boolean).join(" · ") + ` (${line.quantity} adet)`,
+    label: [line.productName, line.variantLabel, patternLabel(line.patternName), ...line.addonLabels].filter(Boolean).join(" · ") + ` (${line.quantity} adet)`,
     remaining: Math.max(0, line.quantity - line.returnedQuantity),
     personalized: line.personalized,
   }));
@@ -122,6 +123,7 @@ export default async function OrderDetailPage({
                 <span>
                   {line.productName}
                   {line.variantLabel ? ` · ${line.variantLabel}` : ""}
+                  {line.patternName ? ` · ${patternLabel(line.patternName)}` : ""}
                   {line.addonLabels.length ? ` · ${line.addonLabels.join(", ")}` : ""} × {line.quantity}
                   {line.returnedQuantity ? <span className="ml-2 text-xs text-amber-400">({line.returnedQuantity} adet talepte/iade)</span> : null}
                 </span>

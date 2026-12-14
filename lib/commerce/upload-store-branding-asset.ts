@@ -18,7 +18,8 @@ import { verifyImageSignature } from "@/lib/commerce/product-image-signature";
  * bucket/migration GEREKMEDİ, aynı altyapı genişletildi.
  */
 /** `brand-models/${modelId}`: Silahını Seç model kartı görseli (migration 0079, brand_models.image_url). */
-export type StoreBrandingAssetType = "logo" | "favicon" | `brands/${string}` | `brand-models/${string}`;
+/** `patterns/${id}`: özel desen görseli (migration 0081, store_patterns.image_url). */
+export type StoreBrandingAssetType = "logo" | "favicon" | `brands/${string}` | `brand-models/${string}` | `patterns/${string}`;
 
 export interface UploadStoreBrandingAssetResult {
   publicUrl?: string;

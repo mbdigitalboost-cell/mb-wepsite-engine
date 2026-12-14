@@ -10,6 +10,8 @@ import {
 } from "@/lib/commerce/public/products";
 import { computeConfiguredPrice } from "@/lib/commerce/pricing";
 import { formatVariantLabel } from "@/lib/commerce/variant-label";
+import { resolveLinePattern, selectionRequiresPattern } from "@/lib/commerce/patterns";
+import { getPublicStorePatterns } from "@/lib/commerce/public/patterns";
 import { orderCartLinesSchema } from "@/lib/validation/order";
 
 /**
@@ -32,6 +34,9 @@ export interface ResolvedLine {
   quantity: number;
   lineTotal: number;
   addons: Array<{ addonId: string; addonName: string; priceDelta: number }>;
+  /** Migration 0081 — seçilen değer desen istiyorsa: aynı mağazanın aktif deseni; ad veritabanından kopya. */
+  patternId: string | null;
+  patternName: string | null;
 }
 
 export type ResolveCartResult = { ok: true; lines: ResolvedLine[]; subtotal: number } | { ok: false; error: string };
@@ -70,6 +75,11 @@ export async function resolveCartLines(storeId: string, rawCartItems: unknown): 
     ]);
     productDataBySlug.set(slug, { product, optionGroups, variants, addons });
   }
+
+  // Desenler yalnız bir satır desen gönderdiyse ya da desen isteyen bir değer
+  // içeriyorsa gerekir; tek sorgu, bu mağazanın aktif desenleri.
+  let storePatterns: Awaited<ReturnType<typeof getPublicStorePatterns>> | null = null;
+  const loadStorePatterns = async () => (storePatterns ??= await getPublicStorePatterns(storeId));
 
   const lines: ResolvedLine[] = [];
   const lineErrors: string[] = [];
@@ -142,6 +152,20 @@ export async function resolveCartLines(storeId: string, rawCartItems: unknown): 
           )
         : null;
 
+    // Özel desen: desen isteyen bir değer seçildiyse desen zorunlu ve bu
+    // mağazanın aktif desenlerinden olmalı; ad istemciden değil veritabanından.
+    const requiresPattern = selectionRequiresPattern(optionGroups, Object.values(selectedOptionValueIdByGroup));
+    const patternResult = resolveLinePattern({
+      productName: product.name,
+      requiresPattern,
+      patternId: line.patternId ?? null,
+      storePatterns: requiresPattern ? await loadStorePatterns() : [],
+    });
+    if (!patternResult.ok) {
+      lineErrors.push(patternResult.error);
+      continue;
+    }
+
     lines.push({
       productId: product.id,
       variantId: matchedVariant?.id ?? null,
@@ -151,6 +175,8 @@ export async function resolveCartLines(storeId: string, rawCartItems: unknown): 
       quantity: line.quantity,
       lineTotal: priced.totalPrice * line.quantity,
       addons: resolvedAddons,
+      patternId: patternResult.pattern?.id ?? null,
+      patternName: patternResult.pattern?.name ?? null,
     });
   }
 

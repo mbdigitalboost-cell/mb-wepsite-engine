@@ -26,7 +26,8 @@ import {
 } from "@/lib/validation/order";
 import { PROVINCES, ProvinceDistrictSelect, findProvinceByName } from "@/components/commerce/public/location-select";
 import { createOrderAction, previewCheckoutAction } from "./actions";
-import { initialCheckoutFormState, type CheckoutFormState } from "./form-state";
+import { initialCheckoutFormState, type CheckoutFormState, type CompletedOrderItem } from "./form-state";
+import { patternLabel } from "@/lib/commerce/patterns";
 import { CheckoutLegalConsent } from "./checkout-legal";
 import { trackBeginCheckout, trackPurchase } from "@/lib/tracking/store-events";
 
@@ -67,6 +68,8 @@ export interface CompletedOrderSummary {
   orderId?: string | null;
   /** Faz 40 (ek) — Havale/EFT siparişinde mağazanın hesap bilgileri (sunucudan); yoksa null. */
   bankTransfer?: BankTransferDetails | null;
+  /** Siparişteki ürün satırları (desen dahil); eski akışlarda yok. */
+  items?: CompletedOrderItem[];
 }
 
 /** Faz 32 — uygulanan kod ödeme akışı boyunca (sayfa yenilense de) korunur; erişilemezse sessizce yok sayılır. */
@@ -100,6 +103,7 @@ function toWireCartLine(item: CartItem) {
     productSlug: item.productSlug,
     variantId: item.variantId,
     addonIds: item.addonIds,
+    patternId: item.patternId ?? null,
     quantity: item.quantity,
   };
 }
@@ -470,6 +474,7 @@ export function CheckoutForm({
           contractUrl: state.contractUrl ?? null,
           orderId: state.orderId ?? null,
           bankTransfer: state.bankTransfer ?? null,
+          items: state.items,
         }
       : completedOrder;
 
@@ -511,6 +516,18 @@ export function CheckoutForm({
                 : ""}
             {formatPrice(successSummary.discountAmount)} indirim uygulandı.
           </p>
+        ) : null}
+        {successSummary.items && successSummary.items.length > 0 ? (
+          <ul data-order-items className="mt-3 space-y-1.5 border-b border-[#292929] pb-3 text-sm">
+            {successSummary.items.map((item, index) => (
+              <li key={index} className="text-[#F5F5F5]">
+                {item.name}
+                {item.variantLabel ? <span className="text-[#A3A3A3]"> ({item.variantLabel})</span> : null}
+                <span className="text-[#A3A3A3]"> × {item.quantity}</span>
+                {item.patternName ? <span className="block text-xs text-[#A3A3A3]">{patternLabel(item.patternName)}</span> : null}
+              </li>
+            ))}
+          </ul>
         ) : null}
         {/* Faz 31 — sunucunun kaydettiği kargo / kapıda ödeme ücreti ve toplam. */}
         {successSummary.total !== undefined ? (
@@ -1087,7 +1104,8 @@ export function CheckoutForm({
                   <li key={item.lineId} className="flex justify-between gap-3">
                     <span className="text-[#A3A3A3]">
                       {item.productName}
-                      {item.variantLabel ? ` (${item.variantLabel})` : ""} × {item.quantity}
+                      {item.variantLabel ? ` (${item.variantLabel})` : ""}
+                      {item.patternName ? ` · ${patternLabel(item.patternName)}` : ""} × {item.quantity}
                     </span>
                     <span className={`${storefrontMonoClasses} whitespace-nowrap text-[#F5F5F5]`}>{formatPrice(item.unitPrice * item.quantity)}</span>
                   </li>

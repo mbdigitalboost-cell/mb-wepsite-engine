@@ -123,6 +123,8 @@ export const orderCartLineSchema = z.object({
   productSlug: z.string().trim().min(1).max(150),
   variantId: z.string().uuid().nullable(),
   addonIds: z.array(z.string().uuid()).max(50),
+  /** Migration 0081 — seçilen değer desen istiyorsa desen kimliği; ad gönderilmez (sunucu veritabanından kopyalar). */
+  patternId: z.string().uuid().nullable().optional(),
   quantity: z.coerce.number().int().min(1, "Adet en az 1 olmalı.").max(999),
 });
 

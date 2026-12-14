@@ -261,6 +261,8 @@ export async function createOrderAction(
         unit_price: line.unitPrice,
         quantity: line.quantity,
         line_total: line.lineTotal,
+        pattern_id: line.patternId,
+        pattern_name: line.patternName,
       })
       .select("id")
       .single();
@@ -407,6 +409,7 @@ export async function createOrderAction(
     total: charges.grandTotal,
     contractUrl: contractSaved ? orderContractHref(storeSlug, store.id, order.id, Boolean(user)) : null,
     orderId: order.id,
+    items: resolvedLines.map((line) => ({ name: line.productName, variantLabel: line.variantLabel, patternName: line.patternName, quantity: line.quantity })),
     // Faz 40 (ek) — yalnız Havale/EFT siparişinde ve mağaza bilgiyi girmişse; yoksa null (bölüm gösterilmez).
     bankTransfer: await getOrderBankTransferDetails(store.id, {
       paymentMethod: parsedCustomer.data.paymentMethod,
@@ -600,7 +603,7 @@ export async function renderCheckoutContractsAction(
  */
 export async function refreshCartPricesAction(
   storeSlug: string,
-  lines: Array<{ lineId: string; productSlug: string; variantId: string | null; addonIds: string[] }>,
+  lines: Array<{ lineId: string; productSlug: string; variantId: string | null; addonIds: string[]; patternId?: string | null }>,
 ): Promise<ServerLinePrice[]> {
   const store = await getStoreBySlug(storeSlug);
   if (!store || !Array.isArray(lines)) return [];
@@ -609,7 +612,13 @@ export async function refreshCartPricesAction(
     const lineId = typeof line?.lineId === "string" ? line.lineId.slice(0, 400) : "";
     if (!lineId) continue;
     const resolved = await resolveCartLines(store.id, [
-      { productSlug: line.productSlug, variantId: line.variantId ?? null, addonIds: Array.isArray(line.addonIds) ? line.addonIds : [], quantity: 1 },
+      {
+        productSlug: line.productSlug,
+        variantId: line.variantId ?? null,
+        addonIds: Array.isArray(line.addonIds) ? line.addonIds : [],
+        patternId: typeof line.patternId === "string" ? line.patternId : null,
+        quantity: 1,
+      },
     ]);
     results.push(resolved.ok ? { lineId, ok: true, unitPrice: resolved.lines[0].unitPrice } : { lineId, ok: false, reason: resolved.error });
   }

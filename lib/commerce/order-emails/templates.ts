@@ -1,4 +1,5 @@
 import { parseLegalInline, parseLegalMarkdown } from "../../legal/markdown.ts";
+import { patternLabel } from "../patterns.ts";
 import type { RenderedEmail } from "./dispatch.ts";
 
 /**
@@ -56,6 +57,8 @@ export interface EmailStore {
 export interface EmailOrderItem {
   name: string;
   variantLabel: string | null;
+  /** Migration 0081 — seçilen özel desen (sipariş anındaki ad kopyası); yoksa null/yok. */
+  patternName?: string | null;
   addons: Array<{ name: string; priceDelta: number }>;
   quantity: number;
   unitPrice: number;
@@ -241,7 +244,9 @@ function itemsHtml(order: EmailOrder): string {
       const addons = item.addons
         .map((addon) => `<div style="font-size:12px;color:#71717a;">+ ${esc(addon.name)}${addon.priceDelta ? ` (${esc(formatMoney(addon.priceDelta))})` : ""}</div>`)
         .join("");
-      return `<tr><td style="${STYLE.cell}border-bottom:1px solid #f4f4f5;">${esc(itemLabel(item))}${addons}<div style="font-size:12px;color:#71717a;">${item.quantity} adet × ${esc(formatMoney(item.unitPrice))}</div></td><td style="${STYLE.cell}border-bottom:1px solid #f4f4f5;text-align:right;white-space:nowrap;">${esc(formatMoney(item.lineTotal))}</td></tr>`;
+      const pattern = patternLabel(item.patternName);
+      const patternRow = pattern ? `<div style="font-size:12px;color:#3f3f46;font-weight:600;">${esc(pattern)}</div>` : "";
+      return `<tr><td style="${STYLE.cell}border-bottom:1px solid #f4f4f5;">${esc(itemLabel(item))}${patternRow}${addons}<div style="font-size:12px;color:#71717a;">${item.quantity} adet × ${esc(formatMoney(item.unitPrice))}</div></td><td style="${STYLE.cell}border-bottom:1px solid #f4f4f5;text-align:right;white-space:nowrap;">${esc(formatMoney(item.lineTotal))}</td></tr>`;
     })
     .join("");
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${rows}</table>`;
@@ -274,6 +279,8 @@ function itemsText(order: EmailOrder): string[] {
   const lines: string[] = [];
   for (const item of order.items) {
     lines.push(`- ${itemLabel(item)} — ${item.quantity} adet × ${formatMoney(item.unitPrice)} = ${formatMoney(item.lineTotal)}`);
+    const pattern = patternLabel(item.patternName);
+    if (pattern) lines.push(`    ${pattern}`);
     for (const addon of item.addons) lines.push(`    + ${addon.name}${addon.priceDelta ? ` (${formatMoney(addon.priceDelta)})` : ""}`);
   }
   return lines;

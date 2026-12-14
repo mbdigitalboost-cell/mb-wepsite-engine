@@ -206,7 +206,7 @@ async function loadOrder(admin: Admin, storeId: string, orderId: string): Promis
 
   const { data: items } = await admin
     .from("order_items")
-    .select("id, product_name, variant_label, unit_price, quantity, line_total, created_at")
+    .select("id, product_name, variant_label, pattern_name, unit_price, quantity, line_total, created_at")
     .eq("order_id", orderId)
     .eq("store_id", storeId)
     .order("created_at", { ascending: true });
@@ -238,6 +238,7 @@ async function loadOrder(admin: Admin, storeId: string, orderId: string): Promis
       items: (items ?? []).map((item) => ({
         name: item.product_name,
         variantLabel: item.variant_label,
+        patternName: item.pattern_name,
         addons: (addons ?? []).filter((addon) => addon.order_item_id === item.id).map((addon) => ({ name: addon.addon_name, priceDelta: Number(addon.price_delta) })),
         quantity: item.quantity,
         unitPrice: Number(item.unit_price),

@@ -64,6 +64,8 @@ export interface ReturnOrderLine {
   id: string;
   productName: string;
   variantLabel: string | null;
+  /** Migration 0081 — seçilen özel desen (sipariş anındaki ad kopyası). */
+  patternName: string | null;
   addonLabels: string[];
   quantity: number;
   lineTotal: number;
@@ -145,7 +147,7 @@ export async function loadReturnOrderContext(storeId: string, orderId: string): 
   const [{ data: items }, { data: returns }] = await Promise.all([
     admin
       .from("order_items")
-      .select("id, product_id, product_name, variant_label, quantity, line_total")
+      .select("id, product_id, product_name, variant_label, pattern_name, quantity, line_total")
       .eq("order_id", orderId)
       .eq("store_id", storeId)
       .order("created_at", { ascending: true }),
@@ -196,6 +198,7 @@ export async function loadReturnOrderContext(storeId: string, orderId: string): 
       id: item.id,
       productName: item.product_name,
       variantLabel: item.variant_label,
+      patternName: item.pattern_name,
       addonLabels: itemAddons.map((a) => a.addon_name),
       quantity: item.quantity,
       lineTotal: Number(item.line_total),

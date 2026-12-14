@@ -1,5 +1,13 @@
 import type { BankTransferDetails } from "@/lib/commerce/payments/bank-transfer";
 
+/** Onay ekranındaki ürün satırı (sunucunun kaydettiği değerler; desen adı veritabanı kopyası). */
+export interface CompletedOrderItem {
+  name: string;
+  variantLabel: string | null;
+  patternName: string | null;
+  quantity: number;
+}
+
 export interface CheckoutFormState {
   status: "idle" | "error" | "success";
   error: string | null;
@@ -31,6 +39,8 @@ export interface CheckoutFormState {
   orderId?: string | null;
   /** Faz 40 (ek) — Havale/EFT siparişinde mağazanın hesap bilgileri; yoksa null. */
   bankTransfer?: BankTransferDetails | null;
+  /** Onay ekranında listelenen satırlar (yalnız başarıda). */
+  items?: CompletedOrderItem[];
 }
 
 export const initialCheckoutFormState: CheckoutFormState = {

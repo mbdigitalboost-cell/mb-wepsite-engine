@@ -49,6 +49,12 @@ async function loadCompletedOrder(storeId: string, storeSlug: string, sp: { sipa
     data: { user },
   } = await (await createSupabaseStorefrontServerClient()).auth.getUser();
   const isMember = Boolean(user && order.customer_user_id === user.id);
+  const { data: itemRows } = await admin
+    .from("order_items")
+    .select("product_name, variant_label, pattern_name, quantity, created_at")
+    .eq("order_id", orderId)
+    .eq("store_id", storeId)
+    .order("created_at", { ascending: true });
 
   return {
     orderNumber: order.order_number,
@@ -65,6 +71,7 @@ async function loadCompletedOrder(storeId: string, storeSlug: string, sp: { sipa
     orderId,
     // Faz 40 (ek) — kart siparişi Havale'ye çevrildiyse mağazanın hesap bilgileri (varsa).
     bankTransfer: await getOrderBankTransferDetails(storeId, { paymentMethod: order.payment_method, paymentStatus: order.payment_status, status: order.status }),
+    items: (itemRows ?? []).map((row) => ({ name: row.product_name, variantLabel: row.variant_label, patternName: row.pattern_name, quantity: row.quantity })),
   };
 }
 
