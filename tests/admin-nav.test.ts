@@ -69,7 +69,7 @@ test("findActiveKey", () => {
 test("ajans menüsü: admin ve mağaza kullanıcısı", () => {
   assert.deepEqual(
     buildAgencyNav(true).map((i) => i.href),
-    ["/dashboard", "/dashboard/customers", "/dashboard/stores", "/dashboard/websites", "/dashboard/belmonta", "/dashboard/users", "/dashboard/settings"],
+    ["/dashboard", "/dashboard/customers", "/dashboard/stores", "/dashboard/websites", "/dashboard/users", "/dashboard/settings"],
   );
   assert.deepEqual(
     buildAgencyNav(false).map((i) => i.href),

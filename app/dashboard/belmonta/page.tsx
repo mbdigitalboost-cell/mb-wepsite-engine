@@ -35,7 +35,10 @@ export default async function BelmontaHomePage({ searchParams }: { searchParams:
   );
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <Link href="/dashboard/websites" className="text-xs text-foreground/50 hover:text-foreground hover:underline">
+        ← Web Siteleri
+      </Link>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Belmont Gayrimenkul</h1>
           <p className="mt-1 text-sm text-foreground/60">

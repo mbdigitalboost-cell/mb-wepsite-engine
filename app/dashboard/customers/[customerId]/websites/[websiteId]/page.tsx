@@ -65,6 +65,15 @@ export default async function WebsiteDetailPage({
         </div>
       </dl>
 
+      {website.slug === "belmonta" ? (
+        <Link
+          href="/dashboard/belmonta"
+          className="mt-4 inline-block rounded-md bg-brand-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+        >
+          İlanları yönet →
+        </Link>
+      ) : null}
+
       <form action={toggleStatus} className="mt-4">
         <button
           type="submit"
