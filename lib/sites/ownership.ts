@@ -122,6 +122,8 @@ export const OWNERSHIP_RULES: readonly OwnershipRule[] = [
     note: "Yalnız Taktikalp mağazasının yasal metinlerini tohumlar (her ifade `where s.slug = 'taktikalp46'`).",
   },
 
+  { pattern: "supabase/platform/migrations/*belmonta*", owner: "belmonta", basis: "name", note: "Belmont ilanları: `belmonta_*` tabloları ve foto kovaları (panelden yönetim, Faz 2)." },
+
   // ───────────── Kârdayım (saas; app/lib/public/sites/karpanel otomatik) ─────────────
   { pattern: "supabase/platform/migrations/*karpanel*", owner: "karpanel", basis: "name", note: "Kârdayım'ın ayrı `karpanel` şeması (Faz 2a)." },
   { pattern: "app/api/webhooks/shopify/**", owner: "karpanel", basis: "exclusive", note: "route-policy: yalnız saas sitesinde açık; Kârdayım Shopify webhook'u." },
