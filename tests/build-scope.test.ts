@@ -40,6 +40,12 @@ const MATRIX: Array<[siteKey: string, ref: string, build: boolean]> = [
   ["taktikalp46", "belmonta-hero", false],
   ["belmonta", "taktikalp46-kampanya", false],
   ["belmonta", "petra-production", false],
+  // kibrisfile (kurumsal, main'den)
+  ["kibrisfile", "main", true],
+  ["kibrisfile", "kibrisfile-hesaplayici", true],
+  ["belmonta", "kibrisfile-hesaplayici", false],
+  ["kibrisfile", "belmonta-hero", false],
+  ["kibrisfile", "petra-production", false],
   // adı kurala uymayan dal: hiçbir projede derlenmez
   ["taktikalp46", "font-local", false],
   ["panel", "deneme", false],

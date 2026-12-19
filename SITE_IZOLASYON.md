@@ -17,6 +17,7 @@ MB Digital Boost bir ajanstır. Tek repo ve tek platform Supabase'i kullanılır
 | `petra` | Petra Mühendislik (kurumsal) | www.petramuhendislik.com | **`petra-production`** (ayrı, dondurulmuş dal) | `petra-muhendislik` | Petra'nın KENDİ Supabase'i `wahbjfhvizalenyxjywb` |
 | `karpanel` | Kârdayım (MB ürünü, saas; eski adı KârPanel) | www.kardayim.com (Cloudflare DNS; yedek karpanel-app.vercel.app) | `main` | `karpanel` | Platform Supabase'de ayrı `karpanel` şeması (Faz 2a'da kuruldu) |
 | `belmonta` | Belmont Gayrimenkul (kurumsal, appHome "sites") | www.belmontluxuryrealestate.com (Cloudflare DNS) | `main` | `belmonta-site` | v1 statik (lib/sites/belmonta); Faz 2'de platform DB + panel ilan yönetimi |
+| `kibrisfile` | Kıbrıs File / ANB Güvenlik Sistemleri (KKTC güvenlik filesi; kurumsal, appHome "sites") | www.kibrisfile.com (geçici; alan adı müşteriye sorulacak) | `main` | `kibrisfile-site` (henüz açılmadı) | Hizmet içeriği statik (lib/sites/kibrisfile); m² fiyatları platform DB `kibrisfile_prices` (panelden), DB boşsa koddaki varsayılanlar |
 
 **Gelecek siteler** (ör. Belmonta) §6'daki kontrol listesiyle eklenir.
 

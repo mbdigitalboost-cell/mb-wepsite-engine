@@ -142,6 +142,17 @@ const MATRIX: Array<[string, string, RouteDecision]> = [
   ["belmonta", "/api/revalidate", { type: "notFound", rewriteTo: "/sites/belmonta/__404" }],
   ["belmonta", "/robots.txt", next],
   ["belmonta", "/sitemap.xml", rewrite("/sites/belmonta/sitemap.xml")],
+  ["belmonta", "/sites/kibrisfile", { type: "notFound", rewriteTo: "/sites/belmonta/__404" }],
+  // kibrisfile (kurumsal, appHome "sites") — belmonta modeli.
+  ["kibrisfile", "/", rewrite("/sites/kibrisfile")],
+  ["kibrisfile", "/hizmet/balkon-filesi", rewrite("/sites/kibrisfile/hizmet/balkon-filesi")],
+  ["kibrisfile", "/sites/kibrisfile/hizmet/balkon-filesi", redirect("/hizmet/balkon-filesi", 308)],
+  ["kibrisfile", "/sites/belmonta/portfoy", { type: "notFound", rewriteTo: "/sites/kibrisfile/__404" }],
+  ["kibrisfile", "/store/taktikalp46", { type: "notFound", rewriteTo: "/sites/kibrisfile/__404" }],
+  ["kibrisfile", "/dashboard", redirect(`${PANEL}/dashboard`, 308)],
+  ["kibrisfile", "/api/forms/discovery-request", { type: "notFound", rewriteTo: "/sites/kibrisfile/__404" }],
+  ["kibrisfile", "/robots.txt", next],
+  ["kibrisfile", "/sitemap.xml", rewrite("/sites/kibrisfile/sitemap.xml")],
 ];
 
 for (const [key, pathname, expected] of MATRIX) {

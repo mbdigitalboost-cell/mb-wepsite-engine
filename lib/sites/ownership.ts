@@ -124,6 +124,9 @@ export const OWNERSHIP_RULES: readonly OwnershipRule[] = [
 
   { pattern: "supabase/platform/migrations/*belmonta*", owner: "belmonta", basis: "name", note: "Belmont ilanları: `belmonta_*` tabloları ve foto kovaları (panelden yönetim, Faz 2)." },
 
+  // ───────────── Kıbrıs File (kurumsal; app/lib/public/sites/kibrisfile otomatik) ─────────────
+  { pattern: "supabase/platform/migrations/*kibrisfile*", owner: "kibrisfile", basis: "name", note: "Kıbrıs File m² fiyatları: `kibrisfile_*` tabloları (panelden fiyat girişi)." },
+
   // ───────────── Kârdayım (saas; app/lib/public/sites/karpanel otomatik) ─────────────
   { pattern: "supabase/platform/migrations/*karpanel*", owner: "karpanel", basis: "name", note: "Kârdayım'ın ayrı `karpanel` şeması (Faz 2a)." },
   { pattern: "app/api/webhooks/shopify/**", owner: "karpanel", basis: "exclusive", note: "route-policy: yalnız saas sitesinde açık; Kârdayım Shopify webhook'u." },

@@ -184,6 +184,24 @@ export const SITES: readonly SiteDefinition[] = [
     // öneki şablonu rota yoludur, dosya adresi değil (tests/build-scope-imports.test.ts istisnası).
     sharedBuildInputs: [],
   },
+  {
+    // Kıbrıs File (ANB Güvenlik Sistemleri) — KKTC'de güvenlik filesi
+    // uygulayıcısı: inşaat/merdiven/galeri boşluğu, hastane ve kamu binası
+    // fileleri; balkon/pencere çocuk, kedi ve güvercin fileleri. Kurumsal
+    // "sites" sakini (belmonta modeli). Sitede m² fiyat hesaplayıcı (USD,
+    // fiyatlar panelden), teklif formu, WhatsApp, referans galerisi
+    // (kullanıcı, 2026-12-19). Marka adı "Kıbrıs File" (kullanıcı kararı).
+    // Alan adı henüz kesin değil: kibrisfile.com müşteriye sorulacak.
+    key: "kibrisfile",
+    kind: "corporate",
+    appHome: "sites",
+    displayName: "Kıbrıs File",
+    canonicalOrigin: "https://www.kibrisfile.com",
+    deployBranch: "main",
+    vercelProject: "kibrisfile-site",
+    leakTokens: ["kibris file", "kibrisfile", "anb güvenlik"],
+    sharedBuildInputs: [],
+  },
 ];
 
 /**
